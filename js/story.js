@@ -37,6 +37,13 @@ const ST_PLACES = {
    Пункт: ic, t — текст, n() → [сколько есть, сколько нужно] или ok() → да/нет, go — место из ST_PLACES, soon — ещё строим. */
 const stNum = v => Number.isFinite(v) ? v : 0;
 const stLv = k => stNum(save.coop.resc.lv[k]);
+// куплено за ракушки, а не подарено: в save.owned лежит и то и другое, но подарки в лавках не продаются
+// (gift:true у вещей, price:0 у мебели), поэтому старые сохранения считаются верно и без нового поля
+function stBought(id){
+  if(/^p[wf]_/.test(id)) return true;   // краски стен и пола (js/homeedit.js)
+  const s = shopItem(id); if(s) return !s.gift;
+  const f = furn(id); return !!f && f.price > 0;
+}
 const STORY = [
   {ic:'🩺', name:L('Доктор', 'Doctor'),
     about:L(`К льдине приплывают больные тюлени. Кто им поможет? Конечно, доктор ${pname()}!`, `Sick seals are swimming to the ice floe. Who will help them? Doctor ${pname()}, of course!`),
@@ -44,7 +51,7 @@ const STORY = [
     items:[
       {ic:'🩺', t:L('Вылечи первого пациента', 'Heal your first patient'), n:() => [save.progress, 1], go:'hosp'},
       {ic:'⭐', t:L('Отработай целую смену', 'Work a whole shift'), n:() => [save.shifts, 1], go:'hosp'},
-      {ic:'🛍️', t:L('Купи подарок в лавке', 'Buy something in the shop'), n:() => [save.owned.length, 1], go:'shop'},
+      {ic:'🛍️', t:L('Купи подарок в лавке', 'Buy something in the shop'), n:() => [save.owned.filter(stBought).length, 1], go:'shop'},
       {ic:'📷', t:L('Вылечи 10 пациентов', 'Heal 10 patients'), n:() => [save.progress, 10], go:'hosp'}
     ]},
   {ic:'🍼', name:L('Малыш', 'Pup'),
@@ -283,6 +290,7 @@ function stTodayList(){
 /* ---------- раз в пару секунд: лечили ли сегодня, новые главы, значок на 📖 ---------- */
 let stToldNews = false;
 function stCheck(){
+  if(typeof started === 'undefined') return;   // медленная загрузка: game.js ещё не пришёл, проверим через 2 с
   const st = save.story;
   if(save.progress > st.pg){ st.hd = stDay(); st.pg = save.progress; persist(); }
   if(save.progress < st.pg) st.pg = save.progress;   // загрузили другой код сохранения

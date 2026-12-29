@@ -11,7 +11,8 @@ const FN_POS = new V3(1000, 0, 1000);
 const fnAt = (x, z, y = 0) => new V3(FN_POS.x + x, 0.25 + y, FN_POS.z + z);
 const fnRoot = new THREE.Group(); fnRoot.visible = false; scene.add(fnRoot);
 const FN_SEATS = [[-1.05, -1.75], [1.05, -1.75], [-1.05, -0.45], [1.05, -0.45], [-1.05, 0.85], [1.05, 0.85]];   // x, z: слева и справа от стола
-const FN_HEAD = [0, -2.95];   // во главе стола — малыш
+const FN_HEAD = [0, -3.25];   // во главе стола — малыш
+const FN_HEAD_Y = 0.6, FN_PUP = 0.6;   // герой праздника сидит выше всех и крупнее гостей — виден из-за торта
 const FN_MIN = 2;
 const FN_CAM = {z:8.5, y:5.8, lz:-0.9, lzP:0.7, ly:0};   // камера: откуда (z, y) и куда смотрит; lzP — сдвиг, пока внизу панель с гостями            // столько гостей — и можно начинать
 
@@ -58,24 +59,28 @@ let FN = null;
 /* ---------- сцена: льдина, длинный стол с тортом, флажки, шарики, маяк с радугой ---------- */
 function fnBuild(){
   const G = new THREE.Group(); fnRoot.add(G);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), toon(0x6FC0DF)); water.rotation.x = -Math.PI/2; water.position.copy(fnAt(0, 0, -0.32)); G.add(water);
-  const floe = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.6, 28), toon(0xD6EAF5)), 1.01); floe.scale.z = 1.35; floe.position.copy(fnAt(0, -0.8, -0.3)); G.add(floe);
+  // свет в игре высветляет цвета ≈ в 1,45 раза: всё большое берём темнее 0xB0 по каналу, иначе белое на белом
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), toon(0x3F7F9E)); water.rotation.x = -Math.PI/2; water.position.copy(fnAt(0, 0, -0.32)); G.add(water);
+  const floe = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.6, 28), toon(0x7C98B0)), 1.01); floe.scale.z = 1.35; floe.position.copy(fnAt(0, -0.8, -0.3)); G.add(floe);
   // стол со скатертью
-  const top = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 4.3), toon(0xFFFDF8)), 1.02); top.position.copy(fnAt(0, -0.45, 0.42)); G.add(top);
-  const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.3, 4.36), toon(0xFFC9D8)); cloth.position.copy(fnAt(0, -0.45, 0.3)); G.add(cloth);
+  const top = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 4.3), toon(0xA8566E)), 1.02); top.position.copy(fnAt(0, -0.45, 0.42)); G.add(top);
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.3, 4.36), toon(0x7E4A62)); cloth.position.copy(fnAt(0, -0.45, 0.3)); G.add(cloth);
+  // светлая дорожка посередине — торт и тарелки читаются на розовой скатерти
+  const run = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.02, 4.1), toon(0xAE9C76)); run.position.copy(fnAt(0, -0.45, 0.49)); G.add(run);
   for(const [x, z] of [[-0.45, -2.3], [0.45, -2.3], [-0.45, 1.4], [0.45, 1.4]]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), toon(0xC9A479)); l.position.copy(fnAt(x, z, 0.2)); G.add(l); }
   // тарелки с рыбкой напротив мест
   for(const [x, z] of FN_SEATS){
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.04, 18), toon(0xFFFFFF)); p.position.copy(fnAt(x*0.3, z, 0.5)); G.add(p);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.04, 18), toon(0x8FA6B4)); p.position.copy(fnAt(x*0.3, z, 0.5)); G.add(p);
     const f = makeFish(); f.scale.setScalar(0.28); f.rotation.y = Math.PI/2; f.position.copy(fnAt(x*0.3, z, 0.56)); G.add(f);
-    const seat = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.14, 18), toon(0xFFE6A8)), 1.06); seat.position.copy(fnAt(x, z, 0.02)); G.add(seat);
+    const seat = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.14, 18), toon(0xB08A46)), 1.06); seat.position.copy(fnAt(x, z, 0.02)); G.add(seat);
   }
-  const head = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.18, 20), toon(0xFF9BB8)), 1.06); head.position.copy(fnAt(FN_HEAD[0], FN_HEAD[1], 0.03)); G.add(head);
+  const head = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.72, FN_HEAD_Y, 24), toon(0xA85070)), 1.04); head.position.copy(fnAt(FN_HEAD[0], FN_HEAD[1], FN_HEAD_Y/2 - 0.03)); G.add(head);
+  const crown = addOutline(new THREE.Mesh(STAR_GEO, toon(0xB08A30)), 1.1); crown.scale.setScalar(0.34); crown.position.copy(fnAt(FN_HEAD[0], FN_HEAD[1] + 0.72, FN_HEAD_Y*0.5)); G.add(crown);
   // торт: два яруса и три свечки
   const cake = new THREE.Group(); cake.position.copy(fnAt(0, -0.45, 0.5)); G.add(cake);
-  const t1 = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 24), toon(0xFFFFFF)), 1.05); t1.position.y = 0.12; cake.add(t1);
-  const cr = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.045, 6, 24), toon(0xFF9BB8)); cr.rotation.x = Math.PI/2; cr.position.y = 0.23; cake.add(cr);
-  const t2 = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 22), toon(0xFFC9D8)), 1.06); t2.position.y = 0.34; cake.add(t2);
+  const t1 = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 24), toon(0xAAA294)), 1.05); t1.position.y = 0.12; cake.add(t1);
+  const cr = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.045, 6, 24), toon(0xA85070)); cr.rotation.x = Math.PI/2; cr.position.y = 0.23; cake.add(cr);
+  const t2 = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 22), toon(0xB07288)), 1.06); t2.position.y = 0.34; cake.add(t2);
   const cherry = addOutline(new THREE.Mesh(SMALL, toon(0xD9527E)), 1.1); cherry.scale.setScalar(0.06); cherry.position.y = 0.5; cake.add(cherry);
   const flames = [];
   for(const a of [0, 2.1, 4.2]){
@@ -83,15 +88,15 @@ function fnBuild(){
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.puff, color:0xFFC247, transparent:true, depthWrite:false})); fl.scale.setScalar(0.13); fl.position.set(c.position.x, 0.62, c.position.z); cake.add(fl); flames.push(fl);
   }
   // флажки-гирлянда за столом
-  const flagCols = [0xFF9BB8, 0xFFE38A, 0x9FE3A8, 0x8FCBFF, 0xB9A0F2];
-  for(const x of [-2.3, 2.3]){ const pole = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 8), toon(0xFFFDF8)), 1.2); pole.position.copy(fnAt(x, -3.7, 1.05)); G.add(pole); }
+  const flagCols = [0xB05674, 0xB09440, 0x4E9A62, 0x4A7CB0, 0x705CA8];
+  for(const x of [-2.3, 2.3]){ const pole = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3, 8), toon(0x8A7458)), 1.2); pole.position.copy(fnAt(x, -4, 1.5)); G.add(pole); }
   for(let i = 0; i < 11; i++){
-    const k = i/10, x = -2.3 + k*4.6, y = 2.0 - Math.sin(k*Math.PI)*0.45;
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 3), toon(flagCols[i % 5])); fl.rotation.x = Math.PI; fl.position.copy(fnAt(x, -3.7, y - 0.15)); G.add(fl);
+    const k = i/10, x = -2.3 + k*4.6, y = 2.45 - Math.sin(k*Math.PI)*0.35;
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 3), toon(flagCols[i % 5])); fl.rotation.x = Math.PI; fl.position.copy(fnAt(x, -4, y - 0.15)); G.add(fl);
   }
   // шарики на ниточках
   const balloons = [];
-  for(const [x, z, c] of [[-1.9, -2.7, 0xFF9BB8], [1.9, -2.7, 0x8FCBFF], [-1.9, 1.8, 0xFFE38A], [1.9, 1.8, 0x9FE3A8]]){
+  for(const [x, z, c] of [[-1.9, -2.7, 0xB05674], [1.9, -2.7, 0x4A7CB0], [-1.9, 1.8, 0xB09440], [1.9, 1.8, 0x4E9A62]]){
     const b = new THREE.Group(); b.position.copy(fnAt(x, z)); G.add(b);
     const s = addOutline(new THREE.Mesh(SMALL, toon(c)), 1.08); s.scale.set(0.26, 0.31, 0.26); s.position.y = 1.55; b.add(s);
     const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.3, 4), toon(0x3B3A4A)); str.position.y = 0.65; b.add(str);
@@ -104,7 +109,7 @@ function fnBuild(){
     rb.add(new THREE.Mesh(new THREE.TorusGeometry(8 - i*0.3, 0.16, 8, 64, Math.PI), new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0.8, depthWrite:false})));
   });
   // малыш во главе стола
-  const me = coSealOf(coPetDesc()); me.root.scale.setScalar(0.36); me.root.position.copy(fnAt(FN_HEAD[0], FN_HEAD[1], 0.1)); G.add(me.root);
+  const me = coSealOf(coPetDesc()); me.root.scale.setScalar(FN_PUP); me.root.position.copy(fnAt(FN_HEAD[0], FN_HEAD[1], FN_HEAD_Y - 0.03)); G.add(me.root);
   return {G, cake, flames, balloons, me};
 }
 // гость садится на место i
@@ -213,7 +218,6 @@ function fnStep(dt){
   });
   updateSeal(S.me.seal || S.me, now, dt);
   if(FN.marks) FN.marks.forEach((m, i) => { const p = toScreen(fnAt(FN_SEATS[i][0], FN_SEATS[i][1], 0.45)); m.style.left = p.x + 'px'; m.style.top = p.y + 'px'; });
-  if(FN.cakeBtn){ const p = toScreen(fnAt(0, -0.45, 1.7)); FN.cakeBtn.style.left = p.x + 'px'; FN.cakeBtn.style.top = p.y + 'px'; }
   // камера: сверху-спереди вдоль стола; на узком экране — дальше. Внизу панель — сцена чуть выше
   const far = Math.max(1, Math.min(1.7, 0.62/camera.aspect)), zoom = FN.zoom;
   runCam.pos.lerp(fnAt(0, FN_CAM.z*far*zoom, FN_CAM.y*far*zoom), Math.min(1, dt*3));
@@ -251,8 +255,8 @@ async function fnParty(){
   burst(TEX.star, c, 24, 3, 0.3); burst(TEX.heart, c.clone().add(new V3(0, 0.3, 0)), 18, 2.6, 0.3);
   FN.seats.forEach(s => { if(s) s.hop = 0.5; });
   for(let k = 0; k < 3; k++) setTimeout(() => { if(FN){ burst(TEX.star, fnAt((Math.random() - 0.5)*3, -0.5 + (Math.random() - 0.5)*3, 1.5), 12, 2.4, 0.26); sfx.sparkle(); } }, 500 + k*450);
-  await wait(1.8); if(!FN) return false;
-  FN.photo = fnSnap(fnAt(0, -1.0, 0.5), 2.2);
+  await wait(2.6); if(!FN) return false;   // звёзды успевают погаснуть и не закрывают лица на фото
+  FN.photo = fnSnap(fnAt(0, -1.2, 0.7), 2.6);   // с запасом: фото показывается кружком, все за столом должны влезть
   await wait(0.5);
   return !!FN;
 }

@@ -136,10 +136,12 @@ async function btPrologue(i){
   if(!sc) return;
   sfx.paper();
   const P = ST_PLACES[sc.go];
-  const k = await talk(sc.lines(), {ch:i, btns:[{k:'go', t:`${P.ic} ${L('Идём', 'Let\'s go')} ▶`}, {k:'no', t:L('Потом', 'Later'), ghost:true}]});
+  const here = sc.go === 'pet' && petMode && !btIsle();   // уже в уголке малыша: идти некуда — зовём сразу играть
+  const k = await talk(sc.lines(), {ch:i, btns:[{k:'go', t:here ? `🎮 ${L('Поиграем', 'Let\'s play')} ▶` : `${P.ic} ${L('Идём', 'Let\'s go')} ▶`}, {k:'no', t:L('Потом', 'Later'), ghost:true}]});
   stCheck();
   if(k !== 'go') return toast(L(`Глава ${i + 1} ждёт в Книге острова 📖`, `Chapter ${i + 1} waits in the Island book 📖`), 3000);
   if(btIsle() && typeof islWalkTo === 'function'){ if(!islWalkTo(sc.go)) toast(L(`Ищи на острове: ${P.ic} ${P.name}`, `Look for it on the island: ${P.ic} ${P.name}`), 3000); }
+  else if(here){ if(!busy && mgRoot.hidden) petDo('fun'); }
   else stGo(sc.go);
 }
 
@@ -168,7 +170,7 @@ let btShown = null, btTimer = 0;
 const btQ = [];
 function btHide(){ clearTimeout(btTimer); btEl.hidden = true; btShown = null; }
 function btShow(o, html, ms){
-  btShown = o; btEl.innerHTML = html; btEl.className = 'beat ' + (o.cls || '');
+  btShown = o; btEl.innerHTML = html; btEl.className = 'beat ' + (o.cls || '') + ($('#card').offsetParent ? ' low' : '');   // карта пациента на экране — наклейка уходит вниз
   btEl.hidden = false; btEl.style.animation = 'none'; void btEl.offsetWidth; btEl.style.animation = '';
   clearTimeout(btTimer); if(ms) btTimer = setTimeout(btHide, ms);
 }
@@ -249,6 +251,8 @@ function btDayRow(){
 /* ---------- раз в 2 с (из stCheck): что нового показать; true — заняли экран, остальным зовам подождать ---------- */
 function btCheck(){
   btScan(); btDayScan();
+  // открылась сцена или окно поверх наклейки — убираем и покажем заново в спокойную минуту
+  if(btShown && (mgStage.querySelector('.mg-panel') || document.querySelector('.overlay:not(#story):not([hidden])'))){ btQ.unshift(btShown); btHide(); }
   if(tkOn || btShown) return !!tkOn;
   if(!btCalm()) return false;
   const st = save.story;

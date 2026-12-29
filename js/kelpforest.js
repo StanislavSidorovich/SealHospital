@@ -406,7 +406,7 @@ function kfHint(sec, role){
     case 0: return L('Калан-малыш Пуговка потерялся в подводном лесу! Силач ныряет ⬇️, Прыгун высоко выпрыгивает из воды ⬆️⬆️', 'Button the baby sea otter is lost in the kelp forest! The strong one dives ⬇️, the jumper leaps high out of the water ⬆️⬆️');
     case 1: return J ? L(`Ледяная стена до самого дна! ${nS} нырнёт и потянет рычаг на дне`, `An ice wall down to the bottom! ${nS} dives and pulls the lever on the seabed`)
       : L('Ледяная стена до самого дна! Нырни ⬇️ и потяни рычаг на дне 🔧', 'An ice wall down to the bottom! Dive ⬇️ and pull the lever on the seabed 🔧');
-    case 3: return J ? L(`Запрыгни на айсберг: из воды ⬆️ и ещё раз ⬆️. Потяни рычаг 🔧 — водоросли подо льдом откроются для ${nS}`, `Jump onto the iceberg: out of the water ⬆️ and again ⬆️. Pull the lever 🔧 — the kelp under the ice opens for ${nS}`)
+    case 3: return J ? L(`Запрыгни на айсберг: из воды ⬆️ и ещё раз ⬆️. Потяни рычаг 🔧 — водоросли подо льдом откроются для ${ruOf(nS)}`, `Jump onto the iceberg: out of the water ⬆️ and again ⬆️. Pull the lever 🔧 — the kelp under the ice opens for ${nS}`)
       : L(`Подо льдом — ворота из водорослей. ${nJ} откроет их рычагом на айсберге, а ты ныряй под айсберг ⬇️`, `Kelp gates under the ice. ${nJ} opens them with the lever on the iceberg — you dive under the iceberg ⬇️`);
     case 4: return J ? L('Толстая льдина! Запрыгни наверх и иди по ней ➡️', 'Thick ice! Jump on top and walk across ➡️')
       : L('Нырни под айсберг и толстую льдину ⬇️ и плыви ➡️', 'Dive under the iceberg and the thick ice ⬇️ and swim ➡️');

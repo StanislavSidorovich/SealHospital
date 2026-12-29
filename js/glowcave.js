@@ -496,7 +496,7 @@ function gcHint(sec, role){
       : L(`Нужны два луча сразу! Держи зеркало внизу 🪞, а ${nJ} — наверху на уступе`, `Two beams at once! Hold the mirror below 🪞 — ${nJ} holds the one up on the ledge`);
     case 7: return L('Лучик дома! 💗', 'Little Ray is home! 💗');
     case 8: return J ? L(`Сыплются сосульки! Держись поближе к ${solo ? 'Силачу' : 'напарнику'} 💪 — они разбиваются о его льдину 🧊. От тени — отходи`, `Icicles are falling! Stay close to ${nS} — they smash on the ice slab 🧊. Step away from shadows`)
-      : L(`Сыплются сосульки! Они разбиваются о твою льдину 🧊 — веди ${nJ} за собой к маме ➡️`, `Icicles are falling! They smash on your ice slab 🧊 — lead ${nJ} to mum ➡️`);
+      : L(`Сыплются сосульки! Они разбиваются о твою льдину 🧊 — веди ${ruOf(nJ)} за собой к маме ➡️`, `Icicles are falling! They smash on your ice slab 🧊 — lead ${nJ} to mum ➡️`);
     case 9: return J ? L(`Завал! ${nS} раскопает его ⛏️ — стой рядом, под льдиной`, `A rockfall! ${nS} digs through ⛏️ — stay close, under the slab`)
       : L('Завал! Копай ⛏️⛏️⛏️', 'A rockfall! Dig ⛏️⛏️⛏️');
   }
@@ -509,7 +509,7 @@ function gcStuck(dt){
   if(me.x > GC.pit[1] && me.x < 31 && pal.x < GC.pit[0] && !M[2].act){ key = 'stuckB'; say = L(`Подержи зеркало 🪞 — ${pal.name} перейдёт по лучу!`, `Hold the mirror 🪞 — ${pal.name} can cross on the beam!`); }
   else if(me.x < GC.pit[0] && me.x > 13.6 && pal.hold && gcNear(pal, M[1]) && !me.hold){ key = 'stuckA'; say = L(`${pal.name} держит зеркало — иди по лучу! ➡️`, `${pal.name} is holding the mirror — walk on the beam! ➡️`); }
   else if(GCW.esc === 2 && me.role === 'jump' && Math.abs(me.x - pal.x) > 2.5){ key = 'stuckE'; say = L('Держись поближе к напарнику 💪 — под его льдиной сосульки не страшны 🧊', `Stay close to ${pal.name} — icicles can't reach you under the slab 🧊`); }
-  else if(me.x > 42.2 && !GCW.esc && (M[4].act !== M[5].act)){ key = 'stuckC'; say = me.hold ? L(`Держи! Ждём второй луч от ${pal.name} ✨`, `Keep holding! Waiting for ${pal.name}'s beam ✨`) : L(`${pal.name} держит одно зеркало — возьми второе 🪞`, `${pal.name} holds one mirror — take the other one 🪞`); }
+  else if(me.x > 42.2 && !GCW.esc && (M[4].act !== M[5].act)){ key = 'stuckC'; say = me.hold ? L(`Держи! Ждём второй луч от ${ruOf(pal.name)} ✨`, `Keep holding! Waiting for ${pal.name}'s beam ✨`) : L(`${pal.name} держит одно зеркало — возьми второе 🪞`, `${pal.name} holds one mirror — take the other one 🪞`); }
   Q.stuckT = say ? (Q.stuckT || 0) + dt : 0;
   if(Q.stuckT > 2.5 && !Q.said.has(key)){ Q.said.add(key); mgHint(say); Q.hintT = now + 5; }
 }

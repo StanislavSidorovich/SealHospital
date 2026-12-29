@@ -555,7 +555,7 @@ function feHint(sec, role){
     : L('Он отступает! Ещё ближе — вдвоём ➡️', 'He\'s backing off! Closer still — together ➡️');
   switch(sec){
     case 0: return L('Мамы потеряшек устраивают праздник в вашу честь! Но ветер разнёс украшения — соберите их ➡️', 'The lost pups\' mums are throwing a party for you! But the wind blew the decorations away — gather them ➡️');
-    case 2: return J ? L(`Шарики улетели! Прыжок и ещё раз ⬆️⬆️. До самого высокого — с головы ${nS}`, `The balloons flew off! Jump, then once more ⬆️⬆️. The highest one — from ${nS}'s head`)
+    case 2: return J ? L(`Шарики улетели! Прыжок и ещё раз ⬆️⬆️. До самого высокого — с головы ${ruOf(nS)}`, `The balloons flew off! Jump, then once more ⬆️⬆️. The highest one — from ${nS}'s head`)
       : L(`Шарики высоко! Встань под самым высоким — ${nJ} запрыгнет тебе на голову 🎈`, `The balloons are high! Stand under the highest one — ${nJ} jumps on your head 🎈`);
     case 3: return J ? L(`Торт на санках — его повезёт ${nS}. А мост поднят: запрыгни на полку ⬆️⬆️ и потяни рычаг 🔧`, `The cake is on a sled — ${nS} pulls it. The bridge is up: jump onto the shelf ⬆️⬆️ and pull the lever 🔧`)
       : L('Торт на санках! Подойди и нажми 🛷 — повезёшь его на праздник', 'The cake is on a sled! Walk up and press 🛷 — pull it to the party');

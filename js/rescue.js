@@ -654,6 +654,8 @@ function rsNetWire(){
   net.onLost = () => { if(Q && Q.pal){ Q.pal.lost = true; mgHint(L('Связь пропала… подождём 🌊', 'Lost the connection… let\'s wait 🌊')); } };
   net.onBack = () => { if(Q && Q.pal){ Q.pal.lost = false; mgHint(''); toast(L('Снова вместе! 💗', 'Together again! 💗')); } };
 }
+// имя напарника в винительном и родительном падеже («веди Пинга», «луч от Прыгуна»); своё имя друга не склоняем
+const ruOf = n => /^(Пинг|Прыгун|Силач)$/.test(n) ? n + 'а' : n;
 function rsPalGone(){   // напарник ушёл: его тюлень остаётся — теперь им управляешь ты (🔄)
   if(!Q || !Q.pal || Q.mode !== 'net') return;
   toast(L('Напарник уплыл домой 👋 Теперь ты ведёшь обоих — 🔄', 'Your partner went home 👋 Now you lead both — 🔄'), 3600);

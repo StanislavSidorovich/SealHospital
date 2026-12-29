@@ -458,15 +458,17 @@ async function petDive(s, opt = {}){
 }
 async function dvIntro(){
   const n = save.pet.name, g = dvDef(dvGuest());
+  const calm = async () => { while(DV && mgStage.querySelector('.dv-card')) await wait(0.5); return !!DV; };   // открыта карточка — советы ждут
   if(!tipSeen('dive1')){
     tipDone('dive1');
     mgHint(L(`Держи палец на экране — ${n} плывёт за ним 🫧`, `Hold your finger on the screen — ${n} swims after it 🫧`));
-    await wait(4.5); if(!DV) return;
+    await wait(4.5); if(!await calm()) return;
     mgHint(L('Коснись морского жителя — сфотографируешь его для энциклопедии 📷', 'Tap a sea creature to take its photo for the sea book 📷'));
-    await wait(4.5); if(!DV) return;
+    await wait(4.5); if(!await calm()) return;
     toast(L('Тюлени умеют не дышать больше 20 минут — плавай сколько хочешь! 🫧', 'Seals can hold their breath for over 20 minutes — swim as long as you like! 🫧'), 3600);
-    await wait(3.5); if(!DV) return;
+    await wait(3.5); if(!await calm()) return;
   }
+  if(!await calm()) return;
   mgHint(L(`Сегодня в бухте гость: ${g.name} ${g.ic}`, `Today's guest in the bay: ${g.name} ${g.ic}`));
   await wait(3.5); if(DV && mgHintEl.textContent.includes(g.ic)) mgHint('');
 }

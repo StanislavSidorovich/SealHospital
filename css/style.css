@@ -955,7 +955,7 @@ body.sky-storm{--sky1:#8390AB;--sky2:#C3CBDA}
 .fn-go{margin-top:4px;width:100%}
 .fn-go:disabled{opacity:.55;filter:grayscale(.6)}
 .fn-ghost{position:fixed;z-index:60;font-size:44px;translate:-50% -70%;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(59,58,74,.35))}
-.fn-cake{position:absolute;width:76px;height:76px;translate:-50% -50%;border-radius:50%;border:3px solid var(--ink);background:var(--paper);box-shadow:0 5px 0 var(--ink);
+.fn-cake{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:88px;height:88px;translate:-50% 0;border-radius:50%;border:3px solid var(--ink);background:var(--pink);box-shadow:0 5px 0 var(--ink);
   font-size:38px;padding:0;z-index:2;animation:pulse 1s ease-in-out infinite}
 .fn-dip{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   max-width:460px;margin:0 auto;animation:rise .35s ease-out}
@@ -1065,9 +1065,9 @@ body.isle-on .mg{touch-action:none}
 /* 🎬 Сцены и шаги истории (js/beats.js): разговор героев внизу экрана, титул главы, наклейка «шаг истории», звезда дня */
 .talk{position:absolute;inset:0;z-index:20;touch-action:none;background:linear-gradient(to top,rgba(59,58,74,.34),rgba(59,58,74,0) 52%)}
 .tk-box{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);max-width:440px;margin:0 auto;box-sizing:border-box;
-  min-height:104px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:24px 16px 14px 16px;text-align:left}
+  min-height:104px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:28px 16px 14px 16px;text-align:left}
 .tk-box.in{animation:hintpop .25s ease-out}
-.tk-face{position:absolute;left:12px;top:-34px;width:62px;height:62px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+.tk-face{position:absolute;left:12px;top:-50px;width:62px;height:62px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
   display:grid;place-items:center;font-size:34px;line-height:1;background:#fff}
 .tk-box.in .tk-face{animation:tkHop .4s ease-out}
 @keyframes tkHop{40%{transform:translateY(-9px) rotate(-6deg)}}
@@ -1222,3 +1222,23 @@ body.talk-on .bd-duo{visibility:hidden}
 .bd-tip{margin:2px 0 8px;font-size:13px;font-weight:700;color:var(--soft);text-align:center}
 .bd-link{width:100%;font:600 13px/1.35 "Nunito",sans-serif;border:2px solid var(--ink);border-radius:12px;padding:8px;resize:none;box-sizing:border-box}
 .bd-del.bd-del-b{top:auto;bottom:-8px}   /* у присланного сверху — ✨ «новый» */
+/* 🧹 Ничего поверх дела (аудит 29.12): открыто меню игр — угол прячется, а меню помещается под подсказку */
+body:has(.mg-panel.fun-pick) .corner{visibility:hidden}
+body:has(.mg-panel.fun-pick) .vs-btn{display:none}
+.mg-panel.fun-pick{max-height:calc(100% - 90px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media (max-height:900px){
+  .mg-panel.fun-pick{padding:10px 12px 12px}
+  .mg-panel.fun-pick .picks{gap:7px}
+  .mg-panel.fun-pick .picks button{min-height:74px;padding-block:3px}
+  .mg-panel.fun-pick .picks .wide{min-height:52px}
+  .mg-panel.fun-pick .picks .ic{font-size:27px}
+  .mg-panel.fun-pick .picks b{font-size:19px}
+  .mg-panel.fun-pick .co-games.grid button{min-height:44px}
+}
+/* не влезло и листается — кнопка «Потом» всё равно на виду */
+.mg-panel.fun-pick>.row:last-child{position:sticky;bottom:-12px;background:var(--paper);padding:6px 0 8px;margin-bottom:-8px}
+/* карточка в бухте (правила Мглы, фото жителя) — подсказки ждут под ней */
+body:has(.mg-panel.dv-card) .mg-hint,body:has(.mg-panel.dv-card) #toast{visibility:hidden}
+/* наклейка «шаг истории»: не на сценах и окнах, а при пациенте — внизу, над инструментами, чтобы не лечь на карту */
+body:has(.mg-panel) .beat,body:has(.overlay:not(#story):not([hidden])) .beat{visibility:hidden}
+.beat.low{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
