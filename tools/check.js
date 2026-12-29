@@ -4,10 +4,10 @@
    Что смотрит:
    1) каждый js/*.js и sw.js разбирается без синтаксических ошибок;
    2) набор <script> в index.html = список CORE в sw.js = файлы в js/ (новый файл — во все места сразу; порядок в index.html важен, в CORE — нет);
-   3) поля сохранения: ключи sanitize() в data.js записаны и в шапке data.js, и в списке `sh.save` в CLAUDE.md;
+   3) поля сохранения: ключи sanitize() в data.js записаны и в шапке data.js, и в списке `sh.save` в ARCHITECTURE.md (или CLAUDE.md);
    4) иконки и файлы из manifest.json и sw.js существуют;
-   5) в CLAUDE.md нет устаревших утверждений (список — STALE ниже: дописывай сюда то, что уже исправляли);
-   6) (предупреждения) функции и переменные, названные в `CLAUDE.md` / `TESTING.md` как `имя(`, — есть ли они в коде;
+   5) в CLAUDE.md и ARCHITECTURE.md нет устаревших утверждений (список — STALE ниже: дописывай сюда то, что уже исправляли);
+   6) (предупреждения) функции и переменные, названные в `CLAUDE.md` / `ARCHITECTURE.md` / `TESTING.md` как `имя(`, — есть ли они в коде;
    7) (предупреждения) «Ты нашла» и подобное без pg() — род игрока (Фаза 11). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
@@ -44,9 +44,11 @@ const san = (code['data.js'].match(/function sanitize\(d\)\{[\s\S]*?return \{\.\
 const saveKeys = ['version', ...[...san.matchAll(/^\s+([a-z]+):/gm)].map(m => m[1])];
 if(saveKeys.length < 10) err('не смог прочитать ключи sanitize() в data.js (изменился формат? поправь регулярку в tools/check.js)');
 const dataHead = (code['data.js'].match(/сохранение живёт под одним ключом sh\.save: \{([^}]*)\}/) || [, ''])[1];
-const claude = rd('CLAUDE.md');
-const claudeKeys = (claude.match(/`sh\.save` = `\{([^}]*)\}/) || [, ''])[1];
-for(const [where, list] of [['шапке data.js', dataHead], ['CLAUDE.md («sh.save» = …)', claudeKeys]]){
+const DOCS = ['CLAUDE.md', 'ARCHITECTURE.md'].filter(f => fs.existsSync(path.join(ROOT, f)));
+// список sh.save сверяется в каждом файле, где он есть; нет ни в одном — ошибка
+const docKeys = DOCS.map(f => [`${f} («sh.save» = …)`, (rd(f).match(/`sh\.save` = `\{([^}]*)\}/) || [, ''])[1]]).filter(x => x[1]);
+if(!docKeys.length) err(`не нашёл список полей сохранения ни в одном из файлов: ${DOCS.join(', ')}`);
+for(const [where, list] of [['шапке data.js', dataHead], ...docKeys]){
   const have = new Set(list.split(/[,\s]+/).filter(Boolean));
   const miss = saveKeys.filter(k => !have.has(k)), extra = [...have].filter(k => !saveKeys.includes(k));
   if(!have.size) err(`не нашёл список полей сохранения в ${where}`);
@@ -65,14 +67,15 @@ const STALE = [
   [/service worker пока нет|service worker.{0,10}пока не/i, 'CLAUDE.md говорит, что service worker нет, а sw.js уже есть'],
   [/Игра обязана работать с `file:\/\/`.*(?!Artifact)$/m, null]
 ];
-for(const [re, msg] of STALE){ if(msg && re.test(claude) && fs.existsSync(path.join(ROOT, 'sw.js'))) err(msg); }
+const docText = DOCS.map(rd).join('\n');
+for(const [re, msg] of STALE){ if(msg && re.test(docText) && fs.existsSync(path.join(ROOT, 'sw.js'))) err(msg); }
 
 /* 6. имена из документации есть в коде? (предупреждения) */
 const toolsCode = fs.readdirSync(__dirname).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');   // makeSave() и MODES живут в tools/
 const all = Object.values(code).join('\n') + '\n' + html + '\n' + toolsCode;
 const defined = name => new RegExp(`(?:function\\s+${name}\\b|(?:const|let|var|class)\\s+${name}\\b|[\\s,{(]${name}\\s*[:=]|\\b${name}\\s*\\([^)]*\\)\\s*\\{|\\b${name}\\s*=>|\\b${name}\\b\\s*,\\s*\\w+\\s*\\)?\\s*=>)`).test(all) || new RegExp(`[{,]\\s*${name}\\s*[,}]`).test(all);
 const seen = new Set();
-for(const doc of ['CLAUDE.md', 'TESTING.md']){
+for(const doc of [...DOCS, 'TESTING.md']){
   const text = rd(doc).replace(/```[\s\S]*?```/g, '');
   for(const m of text.matchAll(/`([A-Za-z_$][\w$]*)\(/g)){
     const n = m[1]; if(seen.has(n)) continue; seen.add(n);
