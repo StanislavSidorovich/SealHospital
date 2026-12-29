@@ -89,7 +89,7 @@ function stMouth(o){   // открытый рот: вид спереди (x — 
   return {M, teeth, sore, glow, shell, shell0:shell.position.clone()};
 }
 async function spawnShark(){
-  S = null; setBusy(true);
+  S = null; guestP = {name:L('Акула', 'Shark'), f:true}; setBusy(true);
   $('#card').hidden = true; $('#tools').hidden = true; $('#wardrobe').hidden = true;
   const o = DV_MAKE.shark(); o.scale.setScalar(ST_SC); scene.add(o);
   const T = stMouth(o), fl = o.userData.fl, W = p => T.M.localToWorld(p.clone());
@@ -111,10 +111,7 @@ async function spawnShark(){
   const mouth = () => W(new V3(0, 0, 0));
   focusCam(mouth().add(new V3(0, 0.1, 0)), 3.2, 0, 0.2);
   // шаги лечения: касания на слое мини-игр; after() снимает касания прошлого шага
-  let offs = [];
-  const on = (type, fn) => { mgRoot.addEventListener(type, fn); offs.push(() => mgRoot.removeEventListener(type, fn)); };
-  const after = () => { offs.forEach(f => f()); offs = []; };
-  mgCleanup.push(() => after());
+  const {on, off:after} = mgTouch();
   const step = (fn) => new Promise(res => on('pointerdown', e => { if(e.target.closest('button, .mg-panel')) return; fn(e, () => { after(); res(); }); }));
   const near = (e, v, r) => { const q = toScreen(v); return Math.hypot(e.clientX - q.x, e.clientY - q.y) < r; };
 
@@ -250,7 +247,7 @@ async function spawnShark(){
   floatText(L('Пока-пока! 💗', 'Bye-bye! 💗'), new V3(4, 1.2, 0), '#D9527E');
   await tween(1.3, k => { o.position.x = 3.6 + k*7; }, ease.io);
   scene.remove(o);
-  mgClose(); setBusy(false);
+  mgClose(); guestP = null; setBusy(false);
   if(shift.n === SHIFT_SIZE - 1 && !shift.event){ shift.event = true; await runEvent(); }
   if(shift.n >= SHIFT_SIZE) return showResults();
   return spawnPatient();

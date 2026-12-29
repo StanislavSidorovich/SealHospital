@@ -433,7 +433,8 @@ async function fnGo(){
   if(!park && (busy || !mgRoot.hidden)) return toast(L('Сначала закончи то, что начала 🙂', 'Finish what you started first 🙂'));
   $('#story').hidden = true; document.body.classList.remove('story-on');
   if(homeMode) homeExit();
-  if(!petMode){ goPet(true); await wait(0.9); }
+  isleFrom = null;   // праздник — в уголке, и после него остаёмся там
+  if(!petMode){ goPet(true, true); await wait(0.9); }
   for(let i = 0; i < 40 && busy; i++) await wait(0.1);
   if(!petMode || busy || !mgRoot.hidden) return;
   fnRun();

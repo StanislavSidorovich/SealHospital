@@ -31,7 +31,7 @@ const cvOpen = k => cvSv().open.includes(k);
 
 /* ---------- ущелье на острове: две скалы и стена с входом (по верху не пройти — даже с шариком) ---------- */
 const CV_ROCK = [[25, 28.5, -19.5, -7.5], [31, 34.5, -19.5, -7.5], [28.5, 31, -19.5, -16.2]];   // x0, x1, z0, z1
-const CV_ROCK_H = 4.45, CV_MOUTH = {x:29.75, z:-14.4};
+const CV_ROCK_H = 4.45, CV_MOUTH = {x:29.75, z:-14.4}, CV_OUT = {x:CV_MOUTH.x, z:-11.5};   // CV_OUT — где встаём, выйдя из пещеры
 for(const [x0, x1, z0, z1] of CV_ROCK) ISL_SOLID.push({x:(x0 + x1)/2, z:(z0 + z1)/2, w:x1 - x0, d:z1 - z0, h:CV_ROCK_H});
 
 // скала: коробка с «помятыми» гранями (одинаковые точки сдвигаются одинаково — без щелей), гранёный toon
@@ -360,7 +360,7 @@ async function cvEnter(){
   Object.assign(R, {at:CV_POS, ground:cvGround, bounce:cvBounce, push:null, goal:null, tgt:null, hold:false, air:false, vy:0, fly:false, slide:0, yaw:Math.PI, camOn:false});
   R.pos.set(CV_EXIT[0], 0, CV_EXIT[1] - 3.4); R.vel.set(0, 0, 0);
   roamPose(R, 0); roamCam(R, 0);
-  islHud(); cvIntro();
+  islHud(); cvIntro(); islHomeB(); navHold();
 }
 // обратно на остров, к входу в ущелье
 function cvExit(){
@@ -368,9 +368,9 @@ function cvExit(){
   const R = I.R;
   sfx.whoosh(); flash(); cvOff();
   islRoot.visible = true; if(I.ping) I.ping.s.root.visible = true;
-  I.cave = null; I.near = null; I.go.hidden = true; mgHint('');
+  I.cave = null; I.near = null; I.go.hidden = true; mgHint(''); islHomeB(); navHold();
   Object.assign(R, {at:ISL_POS, ground:islGround, bounce:islBounce, push:islPush, goal:null, tgt:null, hold:false, air:false, vy:0, fly:false, slide:0, yaw:0, camOn:false});
-  R.pos.set(CV_MOUTH.x, islGround(CV_MOUTH.x, -11.5), -11.5); R.vel.set(0, 0, 0);
+  R.pos.set(CV_OUT.x, islGround(CV_OUT.x, CV_OUT.z), CV_OUT.z); R.vel.set(0, 0, 0);
   roamPose(R, 0); roamCam(R, 0);
   cvIslShow(); islHud();
 }

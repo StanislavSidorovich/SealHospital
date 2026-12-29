@@ -13,10 +13,7 @@ const bearDue = () => ((save.coop.resc && save.coop.resc.lv && save.coop.resc.lv
 
 /* ---------- общие приёмы лечения (DOM-слой #mg) ---------- */
 function gsKit(){
-  let offs = [];
-  const on = (type, fn, el = mgRoot) => { el.addEventListener(type, fn); offs.push(() => el.removeEventListener(type, fn)); };
-  const off = () => { offs.forEach(f => f()); offs = []; };
-  mgCleanup.push(off);
+  const {on, off} = mgTouch();
   const near = (e, v, r) => { const q = toScreen(v); return Math.hypot(e.clientX - q.x, e.clientY - q.y) < r; };
   return {on, off, near,
     // поводить пальцем по месту (промыть, намазать): need — сколько пикселей «натереть»
@@ -85,7 +82,7 @@ function gsKit(){
 }
 // общий визит: прилетел/пришёл → шаги лечения → погладить → фото, ракушки → «следующий пациент»
 async function gsVisit(G){
-  S = null; setBusy(true);
+  S = null; guestP = G.name; setBusy(true);
   $('#card').hidden = true; $('#tools').hidden = true; $('#wardrobe').hidden = true;
   const o = G.o; scene.add(o);
   mgOpen('', {hintBottom:true});
@@ -128,7 +125,7 @@ async function gsVisit(G){
   floatText(L('Пока-пока! 💗', 'Bye-bye! 💗'), G.top(), '#D9527E'); sfx.whoosh();
   await G.leave();
   scene.remove(o);
-  mgClose(); setBusy(false);
+  mgClose(); guestP = null; setBusy(false);
   if(shift.n === SHIFT_SIZE - 1 && !shift.event){ shift.event = true; await runEvent(); }
   if(shift.n >= SHIFT_SIZE) return showResults();
   return spawnPatient();
@@ -146,7 +143,7 @@ async function spawnBlot(){
   const sore = gsSprite(GS_SCRATCH, 0.3); sore.position.set(0.32, 0.55, 0.5); o.add(sore);
   const at = () => o.localToWorld(new V3(0.32, 0.55, 0.55)), top = () => o.localToWorld(new V3(0, 1.5, 0));
   let pout = 1;
-  return gsVisit({o,
+  return gsVisit({o, name:{name:L('Клякса', 'Blot'), f:true},
     who:L('Кто это приполз? 🐙', 'Who is this crawling in? 🐙'),
     toast:L('Клякса пришла в больницу — у неё царапинка 🐙', 'Blot came to the hospital — she has a scratch 🐙'),
     hello:L('Доктор, я закрывала бочку и поцарапалась… 🥺', 'Doctor, I was closing the barrel and got scratched… 🥺'),
@@ -195,7 +192,7 @@ async function spawnBear(){
   let lift = 0;
   const band = addOutline(new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.08, 8, 24), toon(0xFFFDF8)), 1.1);
   band.rotation.x = Math.PI/2; band.scale.setScalar(0.01); band.visible = false; U.paw.add(band);
-  return gsVisit({o,
+  return gsVisit({o, name:{name:L('Мишка', 'Bear'), f:false},
     who:L('Кто это топает? 🐾', 'Who is stomping over here? 🐾'),
     toast:L('Белый медведь пришёл в больницу — болит лапа 🐻‍❄️', 'The polar bear came to the hospital — his paw hurts 🐻‍❄️'),
     hello:L('Здравствуйте… Занозу вынули, а лапка всё болит… 🥺', 'Hello… The splinter is out, but my paw still hurts… 🥺'),

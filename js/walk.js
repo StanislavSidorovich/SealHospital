@@ -608,10 +608,8 @@ async function trickOops(s){
 // жест: ждём, пока обработчик вернёт true; обработчики снимаются сами
 function gesture(types){
   return new Promise(r => {
-    const on = {}, off = () => { for(const k in on) mgRoot.removeEventListener(k, on[k]); };
-    for(const k in types) on[k] = e => { if(types[k](e)){ off(); r(); } };
-    for(const k in on) mgRoot.addEventListener(k, on[k]);
-    mgCleanup.push(off);
+    const T = mgTouch();
+    for(const k in types) T.on(k, e => { if(types[k](e)){ T.off(); r(); } });
   });
 }
 // DOM-подсказка, приклеенная к точке сцены на время одного повтора; возвращает «убрать»

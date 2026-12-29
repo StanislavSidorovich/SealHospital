@@ -437,12 +437,15 @@ $('#btnStart').addEventListener('click', async () => {
   if(adoptPending()) adopt(); else startShift();   // сыгравших смену у льдины ждёт малыш (Фаза 3)
   if(mailWaiting && save.progress && !adoptPending()) setTimeout(() => { if(mailWaiting && !mailOpen) toast(L('💌 Тебе письмо от папы! Нажми на почтовый ящик', '💌 You have a letter from Dad! Tap the mailbox'), 3400); }, 1200);
 });
-$('#btnIntroPet').addEventListener('click', async () => {
+async function introPet(isle){
   ac(); sfx.good(); keepSave(); $('#intro').hidden = true;
   if(started) return; started = true;
   try{ await document.fonts.load('40px Pangolin'); }catch(e){}
   goPet(true);
-});
+  if(isle && petMode && !busy){ funPre = 'isle'; petDo('fun'); }   // 🏝️ сразу гулять: уголок даже не мелькнёт (js/island.js)
+}
+$('#btnIntroPet').addEventListener('click', () => introPet());
+$('#btnIntroIsle').addEventListener('click', () => introPet(true));
 
 /* ---------------- camera & loop ---------------- */
 const camBase = new V3(), camTarget = new V3();
@@ -515,12 +518,14 @@ function frame(ts){
     }
   }
   shiftTick(t, dt);
+  const at0 = twPlace; if(at0 === 'hosp') twPlace = 'free';   // малыш, почта, Пинг живут сами: пауза больницы (mgPark) их не касается
   petTick(t, dt); walkTick(t); homeTick(t, dt); mailTick(t, dt); advTick(t, dt); if(typeof gsTick === 'function') gsTick(t, dt);
   if(typeof holTick === 'function') holTick(t, dt);
   if(typeof nbTick === 'function') nbTick(t, dt);   // сосед Пинг (js/neighbors.js)   // старый index.html из кеша может ещё не знать про holidays.js
   if(typeof gullIsleTick === 'function') gullIsleTick(t, dt);   // чайка напарника порхает над уголком (js/gull.js)
   if(typeof visitTick === 'function') visitTick(t, dt);   // «Остров в гостях» (js/visit.js)
   if(typeof stTick === 'function') stTick(t);   // флажок над больницей (js/story.js)
+  if(at0 === 'hosp' && twPlace === 'free') twPlace = 'hosp';
   statTick(dt);
   updateParts(dt);
   renderer.render(scene, camera);
@@ -540,7 +545,7 @@ function whoFinish(name, g){
   if(!whoFromSettings) $('#intro').hidden = false;
 }
 function applyPname(){
-  $('#introText').textContent = L(`Доктор ${pname()}, к тебе приплывают пациенты! За смену — три тюленя: осмотри, вылечи, обними и уложи спать. За каждого — ракушки 🐚 для лавки.`,
+  $('#introText').textContent = save.pet ? L(`Доктор ${pname()}, куда сегодня?`, `Doctor ${pname()}, where to today?`) : L(`Доктор ${pname()}, к тебе приплывают пациенты! За смену — три тюленя: осмотри, вылечи, обними и уложи спать. За каждого — ракушки 🐚 для лавки.`,
     `Doctor ${pname()}, patients are swimming in! Three seals per shift: check them, heal them, hug them and tuck them in. Every patient earns you shells 🐚 for the shop.`);
 }
 function renderPlayers(){
@@ -588,7 +593,7 @@ $('#btnInstall').addEventListener('click', async () => {
 
 buildTools(); renderMute(); renderMusic(); renderAlbumCount(); renderBucket();
 if(save.progress){ const st = $('#introStat'); st.textContent = L(`Ты уже ${pg('вылечил', 'вылечила')} пациентов: ${save.progress} · ракушек: ${save.shells} 🐚`, `Patients healed: ${save.progress} · shells: ${save.shells} 🐚`); st.hidden = false; $('#btnStart').textContent = L('Начать смену', 'Start a shift'); }
-if(save.pet){ $('#introStat').textContent += ` · ${save.pet.name} ${petMissed() ? L(gg('соскучился', 'соскучилась'), 'misses you') : L('ждёт тебя', 'is waiting for you')} 🦭`; $('#btnIntroPet').hidden = false; }
+if(save.pet){ $('#introStat').textContent += ` · ${save.pet.name} ${petMissed() ? L(gg('соскучился', 'соскучилась'), 'misses you') : L('ждёт тебя', 'is waiting for you')} 🦭`; $('#btnIntroPet').hidden = $('#btnIntroIsle').hidden = false; $('#btnStart').classList.add('ghost'); $('#intro').classList.add('has-pet'); }   // малыш есть — главная кнопка «На остров»
 else if(adoptPending()){ $('#introStat').textContent += L(' · Кто-то ждёт тебя у льдины…', ' · Someone is waiting for you by the ice…'); $('#btnStart').textContent = L('Открыть больницу', 'Open the hospital'); }
 renderPetBtn();
 

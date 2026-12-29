@@ -497,11 +497,60 @@ async function islChat(o){
 }
 
 /* ---------- прогулка ---------- */
-let ISL = null, isleSay = '', isleAt = null;   // isleAt — вернулись из игры: встаём там, откуда ушли
-const ISL_BACK = new Set(['walk', 'run', 'road', 'rescue', 'slide', 'dive', 'chase', 'swim', 'storm', 'build']);   // после этих игр возвращаемся на остров, к тому же знаку
+let ISL = null, isleSay = '', isleAt = null;   // isleAt — вернулись: встаём там, откуда ушли
+/* 🏝️ Откуда пришли — туда и вернулись. Ушла с острова куда угодно (игра, иглу, больница, игра вдвоём) — isleFrom помнит место;
+   любой выход оттуда зовёт isleReturn() (goPet, homeLeave) или isleBackSoon() (после игры: ждёт спокойной минуты).
+   Можно и по цепочке: остров → иглу → больница → остров. Забывается, когда снова на острове или когда позвали именно в уголок. */
+let isleFrom = null, isleSoon = false;
+let navT = 0;   // двойное быстрое нажатие на выход: второе касание приходится уже на другую кнопку в том же углу — не считаем его
+const navHold = () => { navT = performance.now() + 450; }, navFast = () => performance.now() < navT;
+$('#corner').addEventListener('click', e => { if(navFast()){ e.stopPropagation(); e.preventDefault(); } }, true);
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function isleReturn(){
+  if(!isleFrom || ISL || !petMode || homeMode || busy || !mgRoot.hidden || !petSeal) return false;
+  isleAt = isleFrom; isleFrom = null; funPre = 'isle'; petDo('fun');
+  return true;
+}
+async function isleBackSoon(){
+  if(!isleFrom || isleSoon) return;
+  isleSoon = true;
+  for(let calm = 0; isleFrom && petMode && !homeMode && !ISL && calm < 4; ){   // ушла в больницу или в иглу — вернёмся уже оттуда
+    await pause(100);
+    calm = busy || !mgRoot.hidden || tkOn || (V && V.game) || document.querySelector('.overlay:not([hidden])') ? 0 : calm + 1;
+    if(calm === 4) isleReturn();
+  }
+  isleSoon = false;
+}
+// лавка и почта открываются прямо поверх острова: уходить с него незачем
+const islWin = () => !!ISL && !ISL.guest && !ISL.cave && !ISL.fishing;
+function islShop(k){
+  ISL.over = true; ISL.R.vel.set(0, 0, 0); mgHint('');
+  if(k === 'shop') openShop(); else openMail();
+}
+function islOverStep(){   // окно открыто — малыш стоит и ждёт; закрыли — надеваем обновки
+  const I = ISL, R = I.R; if(!I.over) return;
+  R.hold = false; R.tgt = R.goal = null; R.key.set(0, 0, 0); R.jumpQ = false; I.idleT = 0;
+  if(shopOpen || mailOpen) return;
+  I.over = false; navHold(); I.gear.off(); I.gear = gearDress(I.s); islHud();
+}
+// кнопка в углу: в пещере — на остров, на рыбалке — закончить, иначе — домой; у гостя — попрощаться
+function islHomeB(){
+  const I = ISL, b = I && I.homeB; if(!b) return;
+  const [ic, t] = I.fishing ? ['✕', L('Закончить рыбалку', 'Stop fishing')] : I.guest ? ['👋', L('Попрощаться', 'Say goodbye')]
+    : I.cave ? ['🏝️', L('На остров', 'To the island')] : ['🏠', L('Домой', 'Home')];
+  b.innerHTML = `<span aria-hidden="true">${ic}</span>`; b.setAttribute('aria-label', t);
+}
+function islHomeTap(){
+  const I = ISL; if(!I || navFast()) return;
+  if(I.fishing){ sfx.tap(); return I.quit.go(); }
+  if(I.guest) return vsByeTap();
+  sfx.tap();
+  if(I.cave) return cvExit();
+  I.done(null);
+}
 // o.guest — в гостях у хозяйки острова (js/isleduo.js): свой тюлень, её звёздочки, в игры — только вместе; o.at — где появиться
 async function isleGo(s, o = {}){
-  const G = !!o.guest, sv = save.isl, back = G ? null : isleAt; if(!G) isleAt = null;
+  const G = !!o.guest, sv = save.isl, back = G ? null : isleAt; if(!G) isleAt = isleFrom = null;
   if(!back && !G){ sv.n++; persist(); }
   const cam0 = camOffWant.clone();
   sfx.whoosh(); flash();
@@ -530,15 +579,18 @@ async function isleGo(s, o = {}){
   islQuestShow();
   const jump = mgNode('button', 'isl-jump', '<span aria-hidden="true">⤴</span>'); jump.setAttribute('aria-label', L('Прыжок', 'Jump'));
   mgOn(jump, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); roamJump(ISL.R); });
+  mgOn(mgRoot, 'pointerdown', e => { if(performance.now() < navT - 100) e.stopImmediatePropagation(); });   // хвост двойного касания: малыш никуда не уходит
   roamControls(ISL.R, mgRoot, islHit);
   const homeB = document.createElement('button'); homeB.id = 'btnRunHome'; homeB.className = 'round home';
-  homeB.innerHTML = `<span aria-hidden="true">${G ? '👋' : '🏠'}</span>`; homeB.setAttribute('aria-label', G ? L('Попрощаться', 'Say goodbye') : L('Домой', 'Home')); $('#corner').prepend(homeB);
+  $('#corner').prepend(homeB); ISL.homeB = homeB; islHomeB(); navHold();
   let done; const fin = new Promise(r => done = r); ISL.done = done;
-  homeB.addEventListener('click', () => { if(ISL && ISL.fishing) return; if(G) return vsByeTap(); sfx.tap(); done(null); }); ISL.homeB = homeB;
+  homeB.addEventListener('click', islHomeTap);
   mgTick(dt => { if(ISL) islStep(dt); });
   if(!G) islIntro(!!back);
   const k = await fin;
-  const at = {x:ISL.R.pos.x, z:ISL.R.pos.z};
+  if(ISL.fishing){ ISL.quit.go(); for(let i = 0; i < 35 && ISL.fishing; i++) await wait(0.1); }   // позвали играть посреди рыбалки: малыш сперва выныривает
+  if(shopOpen) closeShop(); if(mailOpen) mailClose();
+  const at = ISL.cave ? {...CV_OUT} : {x:ISL.R.pos.x, z:ISL.R.pos.z};   // из пещеры — вернёмся к её входу
   if(typeof iduEnd === 'function') iduEnd();
   // обратно в уголок малыша
   mgClose(); homeB.remove(); flash();
@@ -550,23 +602,17 @@ async function isleGo(s, o = {}){
   camOff.copy(cam0); camOffWant.copy(cam0);
   s.root.position.copy(PET_SPOT); s.root.rotation.set(0, 0, 0); s.happyUntil = now + 3;
   if(G) return;
+  navHold();
+  if(k && k !== 'pet') isleFrom = at;
   if(k === 'duo') return false;   // уходим в игру вдвоём прямо с острова (vsStart в visit.js) — прогулка не кончилась, вернёмся сюда же
   if(k && k !== 'pet'){
     const S = ST_PLACES[k]; isleSay = L(`Идём: ${S.ic} ${S.name}!`, `Off we go: ${S.ic} ${S.name}!`);
-    (async () => {   // когда уголок доиграет «наигрался», идём туда, куда выбрали на острове (как «Идём ▶» в книге)
-      for(let i = 0; i < 80 && (busy || !mgRoot.hidden); i++) await wait(0.1);
-      if(busy || !mgRoot.hidden || !petMode) return;
-      await stGo(k);
-      if(!ISL_BACK.has(k)) return;
-      // игра кончилась (или её отложили) — снова на остров, к тому же знаку: остров — место, откуда ходят в игры
-      const open = () => busy || !mgRoot.hidden || !!document.querySelector('.overlay:not([hidden])');
-      await wait(0.3);
-      while(open() && petMode && !homeMode) await wait(0.2);
-      await wait(0.5);
-      if(open() || !petMode || homeMode || ISL) return;
-      isleAt = at; funPre = 'isle'; petDo('fun');
+    (async () => {   // petDo закончит с прогулкой — и сразу идём, куда выбрали (как «Идём ▶» в книге); вспышка ещё на экране, уголка не видно
+      for(let i = 0; i < 80 && (busy || !mgRoot.hidden); i++) await pause(i ? 100 : 0);
+      if(petMode && !busy && mgRoot.hidden){ if(!['hosp', 'home'].includes(k)) toast(isleSay, 2200); await stGo(k); }
+      isleBackSoon();   // не вышло туда попасть — тоже обратно
     })();
-    if(ISL_BACK.has(k)){ toast(isleSay, 2200); return false; }   // ушли в игру и вернёмся: прогулка ещё не кончилась — малыш не «нагулялся» (petDo не считает её сыгранной)
+    return false;   // прогулка ещё не кончилась — малыш не «нагулялся» (petDo не считает её сыгранной)
   } else isleSay = L(`${gg('Нагулялся', 'Нагулялась')} по острову! Лапки в снегу — пора купаться 🛁`, 'What a walk around the island! Snowy flippers — bath time 🛁');
 }
 // можно ли сейчас туда: false — да; 'hide' — места нет; иначе текст про замок
@@ -665,7 +711,7 @@ function islHit(cx, cy){
 /* ---------- кадр ---------- */
 function islStep(dt){
   const I = ISL, R = I.R, P = R.pos, U = islRoot.userData;
-  I.t += dt;
+  I.t += dt; islOverStep();
   if(typeof iduStep === 'function'){ iduStep(dt); if(!ISL) return; }   // 🗺️ вдвоём (js/isleduo.js): второй тюлень, салки, спинка
   if(I.cave){ if(!I.qEl.hidden || !I.arrow.hidden) I.qEl.hidden = I.arrow.hidden = true; I.qT = 0; cvStep(dt); return; }   // 🗝️ в пещере — свой мир (js/cave.js)
   if(!(typeof iduRideStep === 'function' && iduRideStep(dt))) roamStep(R, dt);   // на спинке у второго — везут
@@ -747,7 +793,7 @@ function islGoShow(){
     : `<button class="btn">${name} ▶</button>`;
   el.hidden = false; sfx.tick();
   const b = el.querySelector('button');
-  if(b) b.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); if(ISL) ISL.done(o.k); });
+  if(b) b.addEventListener('click', e => { e.stopPropagation(); if(!ISL || ISL.over) return; sfx.tap(); if(o.k === 'shop' || o.k === 'mail') islShop(o.k); else ISL.done(o.k); });
 }
 function islStarGot(st){
   if(ISL.guest){ if(typeof iduStarSeen === 'function') iduStarSeen(st); return; }   // в гостях звёздочки хозяйки: не берём, а показываем ей
@@ -774,11 +820,11 @@ function islPick(F){
 }
 async function islFish(o){
   const I = ISL; if(!I || I.fishing) return;
-  I.fishing = true; I.fishT = I.fishT || {};
+  I.fishing = true; I.fishT = I.fishT || {}; I.quit = fishQuit(); islHomeB();   // ✕ в углу — закончить рыбалку
   if(typeof iduFishBeat === 'function') iduFishBeat();   // 🗺️ вдвоём: второй видит, что рыбачу, и ждёт рядом
   const R = I.R, s = I.s, F = o.F, sv = save.sea;
   if(!sv.d) sv.d = {d:'', n:0};
-  I.go.hidden = true; I.homeB.hidden = true;
+  I.go.hidden = true;
   const st = mgStash();
   R.hold = false; R.tgt = null; R.goal = null; R.vel.set(0, 0, 0); R.key.set(0, 0, 0); R.slide = 0;
   // малыш подходит к лунке и поворачивается к ней, камера — сбоку-сверху, чтобы видно было и малыша, и поплавок
@@ -791,11 +837,12 @@ async function islFish(o){
   mgTick(camT);
   await tween(0.5, k => { R.pos.lerpVectors(from, to, k); R.yaw = yaw0 + dyaw*k; roamPose(R, 0.016); }, ease.out);
   if(!tipSeen('islfish')){ tipDone('islfish'); toast(L('У каждой рыбалки — своя редкая рыбка. А ночью 🌙 клюёт светящаяся!', 'Every fishing spot has its own rare fish. And at night 🌙 a glowing one bites!'), 3200); }
-  const c = await fishCast({hole:ISL_POS.clone().add(hole), cam:[mid, 3], pick:() => islPick(F), diver:s});
+  const c = await fishCast({hole:ISL_POS.clone().add(hole), cam:[mid, 3], pick:() => islPick(F), diver:s, quit:I.quit});
   unfocusCam();
+  if(!c){ I.fishT[F.k]--; return islFishEnd(I, st); }   // ушла раньше: рыбка уплыла, забросом не считаем
   // северная — малышу на обед (сыт — в ведёрко домой), гостьи и редкие — в «Рыбки моря» и в океанариум
   const p = save.pet, hungry = !!p && !I.guest && p.needs.food < 0.95;   // в гостях (js/isleduo.js) улов — в свою коллекцию и в ведёрко
-  const ate = await fishLand(c, () => hungry ? worldOf(s, s.mouthLocal) : headTop(s).add(new V3(0, 1.2, 0)));
+  const ate = await fishLand(c, () => hungry ? worldOf(s, s.mouthLocal) : headTop(s).add(new V3(0, 1.2, 0)), I.quit);
   if(ate && hungry){
     p.needs.food = Math.min(1, p.needs.food + 0.34);
     s.mouthO.visible = true; s.smile.visible = false; sfx.chomp(); floatText(L('Ням!', 'Nom!'), headTop(s));
@@ -813,11 +860,14 @@ async function islFish(o){
   if(sh) addShells(sh, toScreen(headTop(s)));
   if(c.fresh && save.home.rooms && save.home.rooms.ocean) floatText(L('🐠 Поплыла в океанариум!', '🐠 Off to the oceanarium!'), headTop(s), '#2F7FB8');
   hop(s, 0.3, 0.4); s.happyUntil = now + 2;
-  // обратно гулять: камера плавно возвращается за спину
-  if(!ISL) return;
+  islFishEnd(I, st);
+}
+// обратно гулять, на то же место: камера плавно возвращается за спину
+function islFishEnd(I, st){
+  if(ISL !== I) return;
   mgRestore(st); islHud();
-  R.cam.copy(runCam.pos); R.camLook.copy(runCam.look);
-  I.fishing = false; I.homeB.hidden = false; I.near = null; I.idleT = 0;
+  I.R.cam.copy(runCam.pos); I.R.camLook.copy(runCam.look);
+  I.fishing = false; I.near = null; I.idleT = 0; islHomeB(); navHold();
 }
 // Пинг бродит у домика; малыш рядом — увязывается следом, далеко ушла — возвращается домой
 function islPingStep(dt){

@@ -291,7 +291,7 @@ function objThumb(obj, dir, light = {hemi:0.75, sun:0.7}){
 let shopTab = 'wear', shopSel = null, shopOpen = false;
 const shopTabOf = it => it.kind === 'decor' || it.kind === 'gear' ? it.kind : 'wear';
 function openShop(){
-  if(!mgRoot.hidden || busy) return toast(L('Сначала закончи лечение, потом загляни в лавку 🐚', 'Finish the treatment first, then visit the shop 🐚'));
+  if(!islWin() && (!mgRoot.hidden || busy)) return toast(L('Сначала закончи лечение, потом загляни в лавку 🐚', 'Finish the treatment first, then visit the shop 🐚'));
   sfx.tap(); shopOpen = true; shopSel = null; renderShop(); $('#shop').hidden = false;
 }
 function closeShop(){ shopOpen = false; $('#shop').hidden = true; }

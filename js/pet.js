@@ -282,8 +282,9 @@ function renderPetBar(){
 }
 function renderPetBtn(){
   const b = $('#btnPet'); b.hidden = !save.pet; if(!save.pet) return;
-  $('#petIc').textContent = petMode ? '🏥' : '🦭';
-  b.setAttribute('aria-label', petMode ? L('В больницу', 'To the hospital') : L('Мой малыш', 'My pup'));
+  const isle = !petMode && !!isleFrom;   // пришли с острова — эта же кнопка ведёт обратно на него
+  $('#petIc').textContent = petMode ? '🏥' : isle ? '🏝️' : '🦭';
+  b.setAttribute('aria-label', petMode ? L('В больницу', 'To the hospital') : isle ? L('На остров', 'To the island') : L('Мой малыш', 'My pup'));
   const grow = growPending();
   $('#petAlert').textContent = grow ? '✨' : '!';
   $('#petAlert').hidden = petMode || !(grow || NEED_KEYS.some(k => save.pet.needs[k] < 0.35));
@@ -304,18 +305,31 @@ function petGive(n){
 
 /* ---------- переключатель «Больница / Мой малыш» ---------- */
 function setPetMode(on){
-  petMode = on; document.body.classList.toggle('pet-mode', on);
+  petMode = on; twPlace = on ? 'pet' : 'hosp'; document.body.classList.toggle('pet-mode', on);
   camOffWant.copy(on ? PET_POS.clone().add(petView()) : new V3()); unfocusCam();
   $('#night').classList.toggle('on', on && !!petSeal && petSeal.sleeping);
   renderPetBtn();
 }
-function goPet(on){
+// stay — нужен именно уголок (игра из книжки, праздник), даже если в больницу пришли с острова
+let goSoon = 0;
+function goPet(on, stay){
   if(on === petMode || !save.pet) return;
-  if(on && mgCanPark()) mgPark();   // лупа или лечение подождут: вернёшься — продолжишь с того же места (minigames.js)
+  if(on && mgCanPark()) mgPark();   // лечение, гость, событие смены подождут: вернёшься — продолжишь с того же места (minigames.js)
+  else if(on && !petMode && !stay && (busy || !mgRoot.hidden)){   // миг, который нельзя прервать, — не отказываем: уйдём сами, как только можно
+    toast(L('Секундочку — и пойдём! 🐾', 'Just a second — and off we go! 🐾'));
+    if(!goSoon) goSoon = setInterval(() => { if(petMode || !(busy || !mgRoot.hidden) || mgCanPark()){ clearInterval(goSoon); goSoon = 0; goPet(true); } }, 200);
+    return;
+  }
   if(busy || !mgRoot.hidden) return toast(L('Сначала закончи то, что начала 🙂', 'Finish what you started first 🙂'));
   if(homeMode) homeExit();   // из домика — сразу в больницу
-  sfx.whoosh(); setPetMode(on);
-  if(!on && mgUnpark()) return toast(L(`${S.p.name} ${S.p.f ? 'ждала' : 'ждал'} тебя! Продолжаем 🩺`, `${S.p.name} waited for you! Let's go on 🩺`), 2400);
+  sfx.whoosh(); setPetMode(on); navHold();
+  if(!on && isleFrom) camOff.copy(camOffWant);   // с острова — сразу в больницу, без проезда над уголком
+  if(!on && mgParked){
+    flash(); camOff.copy(camOffWant); mgUnpark(); camFocus.k = camFocus.want;   // всё идёт дальше сразу — и камера сразу на месте
+    const w = mgWho();
+    return toast(w ? L(`${w.name} ${w.f ? 'ждала' : 'ждал'} тебя! Продолжаем 🩺`, `${w.name} waited for you! Let's go on 🩺`) : L('С возвращением! Продолжаем 🩺', 'Welcome back! Let\'s go on 🩺'), 2400);
+  }
+  if(on && !stay && isleFrom){ save.pet.seen = Date.now(); return void isleReturn(); }   // в больницу пришли с острова — на то же место (js/island.js)
   if(on){
     const missed = petMissed(); save.pet.seen = Date.now();
     wishT = Math.max(wishT, now + 4);   // желание — после приветствия, а не вместо него

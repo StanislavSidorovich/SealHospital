@@ -423,11 +423,11 @@ async function pengThanks(){
   ], {btns:can ? [{k:'go', t:L('🐧 Играем вместе ▶', '🐧 Let\'s play ▶')}, {k:'no', t:L('Потом', 'Later'), ghost:true}] : null});
   if(k !== 'go') return false;
   shift = null; setBusy(false);   // остальных пациентов позовёт новая смена
-  goPet(true); await wait(0.9);
+  goPet(true, true); await wait(0.9);
   for(let i = 0; i < 40 && busy; i++) await wait(0.1);
   if(!petMode || busy) return true;
   if(pengFrom && CO_GAMES[pengFrom]) coGame = pengFrom;
-  funPre = 'coop'; petDo('fun');
+  funPre = 'coop'; petDo('fun'); isleBackSoon();
   return true;
 }
 async function pengBye(s){

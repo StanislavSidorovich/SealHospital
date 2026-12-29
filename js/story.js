@@ -513,6 +513,7 @@ async function stGo(k){
   const park = P.pet && mgCanPark();   // лупа или лечение подождут, как по кнопке малыша (goPet в pet.js)
   if(!park && (busy || !mgRoot.hidden)) return toast(L('Сначала закончи то, что начала 🙂', 'Finish what you started first 🙂'));
   $('#story').hidden = true; document.body.classList.remove('story-on');
+  if(k === 'pet') isleFrom = null;   // позвали именно в уголок
   if(k === 'shop') return openShop();
   if(k === 'mail') return openMail();
   if(k === 'hosp'){
@@ -521,17 +522,18 @@ async function stGo(k){
     return;
   }
   if(homeMode && k !== 'home') homeExit();
-  if(!petMode){ goPet(true); await wait(0.9); }
+  if(!petMode){ goPet(true, true); await wait(0.9); }
   for(let i = 0; i < 40 && busy; i++) await wait(0.1);   // малыш может радостно встречать — ждём
   if(!petMode || busy || !mgRoot.hidden) return;
   if(k === 'pet'){
     if(nbIn() && !nbQuest().ok) toast(L(`Пинг просит: ${pingAsk(nbQuest().id).ask()}`, `Ping asks: ${pingAsk(nbQuest().id).ask()}`), 4200);
     return;
   }
-  if(k === 'home') return homeEnter();
+  if(k === 'home'){ await homeEnter(); return isleBackSoon(); }   // зашла — подождёт, пока выйдет (homeLeave)
   if(k === 'road' || k === 'rescue' || k === 'storm'){ coGame = k; funPre = 'coop'; }
   else funPre = k;   // walk, run, dive, chase — как в «Поиграть» (js/walk.js)
   petDo('fun');
+  isleBackSoon();   // пришли с острова — после игры на то же место
 }
 
 /* ---------- кнопки ---------- */

@@ -337,10 +337,7 @@ async function bdGuestEnter(){
 // хозяйка: «🧱 Стройка» из 🎮 или «да» на папино приглашение — идём на площадку; с острова — через знак, чтобы вернуться к нему же
 function bdVisitGo(){
   if(typeof BD !== 'undefined' && BD) return;
-  if(typeof ISL !== 'undefined' && ISL && !ISL.guest){
-    if(ISL.cave || ISL.fishing) return toast(L('Сначала выйди из пещеры 🗝️ — и пойдём на площадку', 'Leave the cave first 🗝️ — then off to the playground'), 3000);
-    return ISL.done('build');
-  }
+  if(typeof ISL !== 'undefined' && ISL && !ISL.guest) return ISL.done('build');   // и из пещеры, и с рыбалки (isleGo всё закончит сам)
   stGo('build');
 }
 if(typeof CO_GAMES !== 'undefined') CO_GAMES.build = {ic:'🧱', name:() => L('Стройка', 'Builder'), only:'visit',   // только в гостях: в «Вместе» вкладки нет

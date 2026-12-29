@@ -79,7 +79,7 @@ function mailShow(part){   // 'env' | 'read' | 'box'
 }
 function mailClose(){ mailOpen = false; mailEl.hidden = true; mailCur = null; }
 function openMail(){
-  if(busy || !mgRoot.hidden) return toast(L('Сначала закончи то, что начала, потом почитай письмо 💌', 'Finish what you started first, then read the letter 💌'));
+  if(!islWin() && (busy || !mgRoot.hidden)) return toast(L('Сначала закончи то, что начала, потом почитай письмо 💌', 'Finish what you started first, then read the letter 💌'));
   mailRefresh();
   if(mailWaiting) mailEnvelope(mailWaiting); else mailBox();
 }

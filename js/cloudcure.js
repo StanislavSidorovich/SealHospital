@@ -63,7 +63,7 @@ async function cfSecret(c, at){
 /* ---------- 3. Больница: Туча — пациентка ---------- */
 const cloudDue = () => cfSave().cure === 1 && !!shift && shift.n < SHIFT_SIZE;
 async function spawnCloud(){
-  S = null; setBusy(true);
+  S = null; guestP = {name:L('Туча', 'Cloud'), f:true}; setBusy(true);
   $('#card').hidden = true; $('#tools').hidden = true; $('#wardrobe').hidden = true;
   const c = makeCloud(), u = c.userData; cloudKind(c, false); c.scale.setScalar(CF_SC); scene.add(c);
   u.mouth.rotation.z = 0; u.brows.forEach(b => b.rotation.z *= -0.6);   // не сердитая — несчастная
@@ -90,10 +90,7 @@ async function spawnCloud(){
   focusCam(CF_POS.clone().add(new V3(0, -0.3, 0)), 5.4, 0, 0.2);
   await wait(1.8);
 
-  let offs = [];
-  const on = (type, fn, el = mgRoot) => { el.addEventListener(type, fn); offs.push(() => el.removeEventListener(type, fn)); };
-  const after = () => { offs.forEach(f => f()); offs = []; };
-  mgCleanup.push(() => after());
+  const {on, off:after} = mgTouch();
   const near = (e, v, r) => { const q = toScreen(v); return Math.hypot(e.clientX - q.x, e.clientY - q.y) < r; };
 
   // 1) поймай чих платочком: Туча надувается «ап… ап…» — коснись её ротика, пока не чихнула
@@ -224,7 +221,7 @@ async function spawnCloud(){
   sfx.whoosh(); floatText(L('Пока-пока! 💗', 'Bye-bye! 💗'), c.position.clone().add(new V3(0, 1.4, 0)), '#D9527E');
   await tween(1.6, k => { c.position.x = k*6; c.position.y = CF_POS.y + k*4; rb.scale.setScalar(Math.max(0.01, 1 - k)); }, ease.io);
   scene.remove(c); scene.remove(rb);
-  mgClose(); setBusy(false);
+  mgClose(); guestP = null; setBusy(false);
   if(shift.n === SHIFT_SIZE - 1 && !shift.event){ shift.event = true; await runEvent(); }
   if(shift.n >= SHIFT_SIZE) return showResults();
   return spawnPatient();

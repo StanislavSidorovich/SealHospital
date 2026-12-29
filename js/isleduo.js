@@ -69,12 +69,12 @@ function iduTake(m){
   const np = new V3(+m.x || 0, +m.y || 0, +m.z || 0), gap = now - q.t;
   if(gap > 0.02 && gap < 1) q.v.copy(np).sub(q.p).divideScalar(gap).clampLength(0, 16); else q.v.set(0, 0, 0);
   if(gap >= 1) q.snap = true;
-  q.p.copy(np); q.r = +m.r || 0; q.ix = +m.ix || 0; q.iy = +m.iy || 0; q.iz = +m.iz || 0; q.sw = !!m.sw; q.f = +m.f || 0; q.cv = !!m.cv; q.fi = !!m.fi; q.t = now;
+  q.p.copy(np); q.r = +m.r || 0; q.ix = +m.ix || 0; q.iy = +m.iy || 0; q.iz = +m.iz || 0; q.sw = !!m.sw; q.f = +m.f || 0; q.cv = !!m.cv; q.fi = !!m.fi; q.wn = m.wn | 0; q.t = now;
 }
 function iduSend(){
   const R = ISL.R, s = ISL.s;
   netSend({t:'ip', x:iduR2(R.pos.x), y:iduR2(R.pos.y), z:iduR2(R.pos.z), r:iduR2(R.yaw), ix:iduR2(s.inner.rotation.x), iy:iduR2(s.inner.position.y),
-    iz:iduR2(s.inner.rotation.z), sw:s.swimming ? 1 : 0, f:iduR2(s.flap || 0), cv:ISL.cave ? 1 : 0, fi:ISL.fishing ? 1 : 0});
+    iz:iduR2(s.inner.rotation.z), sw:s.swimming ? 1 : 0, f:iduR2(s.flap || 0), cv:ISL.cave ? 1 : 0, fi:ISL.fishing ? 1 : 0, wn:ISL.over ? (mailOpen ? 2 : 1) : 0});   // wn — открыто окно: 1 лавка, 2 почта
 }
 // рыбачу: islStep стоит (mgStash), а второй должен видеть, где я, — шлём сами, пока не кончится (зовёт islFish)
 function iduFishBeat(){
@@ -91,7 +91,7 @@ function iduStart(){
   if(!lbl){ lbl = textSprite(V.name, '#3E8DB8'); scene.add(lbl); }
   lbl.scale.set(2.3, 0.86, 1); lbl.visible = false;
   const tagSp = new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex('✋'), transparent:true, depthWrite:false})); tagSp.scale.setScalar(0.95); tagSp.visible = false; scene.add(tagSp);
-  const waitTex = {cave:emojiTex('🗝️'), fish:emojiTex('🎣')};
+  const waitTex = {cave:emojiTex('🗝️'), fish:emojiTex('🎣'), shop:emojiTex('🛍️'), mail:emojiTex('💌')};
   const waitSp = new THREE.Sprite(new THREE.SpriteMaterial({map:waitTex.cave, transparent:true, depthWrite:false})); waitSp.scale.setScalar(1.3); waitSp.visible = false; scene.add(waitSp);
   const bar = mgNode('div', 'idu-bar', `
     <button class="round vs-play" aria-label="${L('Играем вместе', 'Play together')}">🎮</button>
@@ -295,7 +295,7 @@ const iduMouth = () => ISL_POS.clone().add(islRoot.userData.cave.pos);
 // у меня: хозяйка в пещере — над входом 🗝️ и её имя; рыбачит — 🎣 над ней. Возвращает, чего ждём: 'cave' | 'fish' | ''
 function iduWaitStep(q){
   const I = ISL, D = I.duo, fresh = q && now - q.t < 2.5;
-  const k = fresh && !I.cave && islRoot.userData.cave ? (q.cv ? 'cave' : q.fi ? 'fish' : '') : '';
+  const k = fresh && !I.cave && islRoot.userData.cave ? (q.cv ? 'cave' : q.fi ? 'fish' : ['', 'shop', 'mail'][q.wn] || '') : '';
   // хозяйка ушла в пещеру — скажем ей, что второй ждёт снаружи
   if(!I.guest && !!I.cave !== D.inCave){
     D.inCave = !!I.cave;
@@ -306,8 +306,10 @@ function iduWaitStep(q){
     if(k){ D.waitSp.material.map = D.waitTex[k]; D.waitSp.material.needsUpdate = true; }
     if(k && I.guest){
       mgHint(k === 'cave' ? L(`${V.name} в пещере 🗝️ Иди следом — вход в скалах, стрелка покажет!`, `${V.name} is in the cave 🗝️ Follow — the entrance is in the rocks, the arrow shows the way!`)
-        : L(`${V.name} ловит рыбку 🎣 Подожди рядом!`, `${V.name} is fishing 🎣 Wait nearby!`));
-      setTimeout(() => { if(iduOn() && /🗝️|🎣/.test(mgHintEl.textContent)) mgHint(''); }, 5000);
+        : k === 'fish' ? L(`${V.name} ловит рыбку 🎣 Подожди рядом!`, `${V.name} is fishing 🎣 Wait nearby!`)
+        : k === 'shop' ? L(`${V.name} выбирает в лавке 🛍️ Подожди рядом!`, `${V.name} is looking around the shop 🛍️ Wait nearby!`)
+        : L(`${V.name} читает письмо 💌 Подожди рядом!`, `${V.name} is reading a letter 💌 Wait nearby!`));
+      setTimeout(() => { if(iduOn() && /🗝️|🎣|🛍️|💌/.test(mgHintEl.textContent)) mgHint(''); }, 5000);
     }
   }
   D.waitSp.visible = !!k;

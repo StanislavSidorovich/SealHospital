@@ -148,7 +148,7 @@ function vsByeTap(){   // 👋 — два раза: случайно не уйт
   V.byeT = now; toast(L('Нажми 👋 ещё раз — и попрощаемся', 'Tap 👋 again to say goodbye'), 2800);
 }
 const vsIsle = () => typeof iduOn === 'function' && iduOn();   // гуляем по острову вдвоём (js/isleduo.js): панели — поверх острова
-const vsCanUi = () => V && !V.game && (vsIsle() ? !V.panel && !ISL.fishing && !ISL.cave && !document.body.classList.contains('talk-on')
+const vsCanUi = () => V && !V.game && (vsIsle() ? !V.panel && !ISL.fishing && !ISL.cave && !ISL.over && !document.body.classList.contains('talk-on')
   : V.role === 'guest' ? V.view && !V.panel : petMode && !homeMode && !busy && mgRoot.hidden);
 // 🎮 выбрать игру и позвать второго
 async function vsPick(){
@@ -238,10 +238,8 @@ async function vsStart(g){
   if(g === 'build'){ v.inv = v.ask = null; if(v.role === 'host') bdVisitGo(); return; }   // 🧱 не игра, а место: хозяйка идёт туда, гость — следом сам (js/buildduo.js)
   v.game = g; v.inv = null; v.ask = null;
   const host = v.role === 'host';
-  // гуляли по острову (js/isleduo.js) — сначала уходим с острова; хозяйка после игры вернётся на то же место, гость — за ней
-  let back = null;
+  // гуляли по острову (js/isleduo.js) — сначала уходим с острова; хозяйка после игры вернётся на то же место (isleFrom, из пещеры — ко входу), гость — за ней
   if(typeof ISL !== 'undefined' && ISL){
-    if(host && !ISL.cave) back = {x:ISL.R.pos.x, z:ISL.R.pos.z};
     ISL.done(host ? 'duo' : null);
     for(let i = 0; i < 50 && (ISL || (host && busy)); i++) await wait(0.1);
     if(V !== v) return;
@@ -256,15 +254,13 @@ async function vsStart(g){
   if(host){
     const s = petSeal; if(s){ s.root.position.copy(PET_SPOT); s.happyUntil = now + 3; setMood(s, 'happy'); }
     setBusy(false); if(save.pet) petRefresh();
+    v.game = null; isleBackSoon();   // и если визит кончился, пока играли
   }
   if(V !== v){ if(v.done) v.done(); return; }   // пока играли, визит кончился
   v.game = null;
   if(!net.peer || net.peer.destroyed || !net.conn) return vsEnd('lost');
   vsWire();
   if(!host) return vsGuestView(true);   // хозяйка вернётся на остров — гость пойдёт за ней сам (iduTick)
-  if(!back) return;
-  for(let i = 0; i < 60 && (busy || !mgRoot.hidden); i++) await wait(0.1);
-  if(V === v && !v.game && petMode && !homeMode && !busy && mgRoot.hidden && !(typeof ISL !== 'undefined' && ISL) && save.pet){ isleAt = back; funPre = 'isle'; petDo('fun'); }
 }
 function vsEnd(why){
   const v = V; if(!v) return;
@@ -375,8 +371,9 @@ async function doorLetIn(P, back){
   // гуляет по острову — гость приплывает прямо туда (js/isleduo.js; из пещеры — подождёт у входа)
   const p = DR.peer; DR.peer = null;
   netClose(true); net.host = true; net.peer = p; DR.owned = p; net.code = DR.code; netWire(P.c);
-  mgOpen(L('Здороваемся… 👋', 'Saying hello… 👋'));
-  const pal = await coHello('visit'); mgClose();
+  const isl = typeof ISL !== 'undefined' && !!ISL;   // на острове слой мини-игр занят прогулкой: только тост, иначе она бы закрылась
+  if(isl) toast(L('Здороваемся… 👋', 'Saying hello… 👋')); else mgOpen(L('Здороваемся… 👋', 'Saying hello… 👋'));
+  const pal = await coHello('visit'); if(!isl) mgClose();
   if(!pal || !pal.want || pal.want === 'visit'){ toast(L('Не получилось поздороваться. Попробуйте ещё раз 🌊', 'Could not say hello. Try again 🌊')); netClose(true); return; }
   visitHost(pal);
   if(V){ V.door = true; V.gid = P.gid; doorLastSet(P.gid); if(back) toast(L(`${V.name} снова с тобой! 💗`, `${V.name} is back with you! 💗`), 3000); }
@@ -653,6 +650,7 @@ function vsGuestView(on, v = V){
     homeB.addEventListener('click', vsByeTap); v.homeB = homeB;
     runCam.on = true; homeLights(false);
     const p0 = save.pet; save.pet = {name:v.name}; try{ drawSign(); }finally{ save.pet = p0; }   // на табличке — имя её малыша
+    if(v.h && v.h.w === 'away') v.w = '';   // вернулся на льдину, а хозяйка в больнице — подпись «подожди» показать снова
     v.pos.copy(VS_SEA); v.sw = true; v.arr = 'swim'; v.tgt = null; v.yaw = Math.PI/2; v.said = '';
     v.me.root.visible = true; v.me.swimming = true; v.me.inner.rotation.set(0, 0, 0);
     const off = vsView(); runCam.pos.copy(camBase).add(off); runCam.look.copy(camTarget).add(off);

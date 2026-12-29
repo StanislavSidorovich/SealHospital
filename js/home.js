@@ -515,6 +515,7 @@ function homeHouseHit(e){
   ray.setFromCamera(ndc, camera);
   return ray.intersectObject(h, true).length > 0;
 }
+// с острова (isleFrom) — сразу внутрь: до двери малыш уже дошёл там
 async function homeEnter(){
   if(homeMode || !petMode || !petSeal || !save.pet) return;
   if(busy || !mgRoot.hidden) return toast(L('Сначала закончи то, что начала 🙂', 'Finish what you started first 🙂'));
@@ -523,7 +524,7 @@ async function homeEnter(){
   if(s.sleeping) await petWake();
   // малыш бежит к двери своего иглу
   const door = PET_POS.clone().add(new V3(-1.3, 0.25, -0.9));
-  await waddleTo(s, door, 0.7);
+  if(!isleFrom) await waddleTo(s, door, 0.7);
   sfx.whoosh(); flash();
   homeMode = true; document.body.classList.add('home-mode'); homeRoot.visible = true;
   scene.fog = null; snow.visible = false; homeLights(true); homeEdit = false; homeLight = true;
@@ -562,7 +563,8 @@ function homeExit(){
 function homeLeave(){
   if(!homeMode) return;
   if(busy || !mgRoot.hidden) return toast(L('Сначала закончи то, что начала 🙂', 'Finish what you started first 🙂'));
-  sfx.whoosh(); homeExit();
+  sfx.whoosh(); homeExit(); navHold();
+  if(isleReturn()) return;   // пришли с острова — на то же место (js/island.js)
   floatText(L('Гулять!', 'Outside!'), headTop(petSeal)); hop(petSeal, 0.3, 0.4);
 }
 function renderHomeBtn(){

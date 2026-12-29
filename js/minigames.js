@@ -8,7 +8,7 @@ let mgCleanup = [];
 
 // card:true — карта пациента остаётся на экране (подсказку тогда лучше опустить вниз: hintBottom)
 function mgOpen(hint, {card = false, hintBottom = false} = {}){
-  mgStage.innerHTML = ''; mgEnding = false; mgRoot.hidden = false; $('#toast').hidden = true;   // тост не должен закрывать панель мини-игры
+  mgStage.innerHTML = ''; mgRoot.hidden = false; $('#toast').hidden = true;   // тост не должен закрывать панель мини-игры
   document.body.classList.add('mg-on'); document.body.classList.toggle('mg-card', card);
   mgHintEl.classList.toggle('bottom', hintBottom);
   mgHint(hint);
@@ -22,20 +22,41 @@ function mgHint(text){
   if(mgHintEl.textContent === text) return;
   mgHintEl.textContent = text; mgHintEl.classList.remove('pop'); void mgHintEl.offsetWidth; mgHintEl.classList.add('pop');
 }
-function mgOn(el, type, fn){ el.addEventListener(type, fn); const off = () => el.removeEventListener(type, fn); off.on = [el, type, fn]; mgCleanup.push(off); }
+// возвращает «снять насовсем»; sleep — что сделать, если мини-игру откладывают (mgPark)
+function mgOn(el, type, fn, sleep){
+  el.addEventListener(type, fn);
+  const off = () => el.removeEventListener(type, fn); off.on = [el, type, fn]; off.sleep = sleep; mgCleanup.push(off);
+  return () => { off(); off.on = null; };
+}
+// касания одного шага лечения: on(тип, обработчик, где) … off() — снять все разом.
+// Отложили игру с пальцем на экране — pointercancel приходит сам: вещь возвращается на место, а не «прилипает»
+function mgTouch(){
+  let offs = []; const ids = new Set();
+  return {
+    on(type, fn, el = mgRoot){
+      const f = type === 'pointerdown' ? e => { ids.add(e.pointerId); fn(e); } : fn;
+      offs.push(mgOn(el, type, f, type === 'pointercancel' ? () => { for(const id of ids) fn({type, pointerId:id}); } : null));
+    },
+    off(){ offs.forEach(f => f()); offs = []; ids.clear(); }
+  };
+}
 
-/* Смену можно оставить посреди лупы или лечения и сбегать к малышу (goPet в pet.js): мини-игра «засыпает» —
-   её узлы, покадровые обработчики и касания откладываются в сторону и возвращаются, когда придёшь обратно.
-   mgEnding — игра уже решена и вот-вот закроется сама: тогда не откладываем, иначе вернули бы закрытую игру. */
-let mgParked = null, mgEnding = false;
-function mgCanPark(){ return !mgParked && !mgEnding && !petMode && !!S && (S.stage === 'diagnose' || S.stage === 'treat') && !mgRoot.hidden; }
+/* Уйти из больницы можно в любой миг: посреди лупы, лечения, гостя-пациента, события смены (goPet в pet.js).
+   Больница целиком «засыпает»: узлы и касания мини-игры, покадровые обработчики, busy и все её паузы и анимации (tweens с at:'hosp') —
+   поэтому ничего не откроется и не подвинет камеру поверх острова. Вернулась — всё идёт дальше с того же мига. */
+let mgParked = null, guestP = null;   // guestP — гость-пациент без карточки: {name, f} (Акула, Туча, Клякса, медведь)
+const mgOver = () => [...document.querySelectorAll('.overlay')].some(o => !o.hidden && o.id !== 'story');   // открыт альбом, лавка, итоги… («Книга острова» закрывается сама)
+function mgCanPark(){ return !mgParked && !petMode && !!shift && (busy || !mgRoot.hidden) && !(typeof tkOn !== 'undefined' && tkOn) && !mgOver(); }
 function mgPark(){
-  const p = mgParked = {nodes:[...mgStage.childNodes], ticks:[...mgTicks], clean:mgCleanup, hint:mgHintEl.textContent, busy,
+  mgCleanup.forEach(f => f.on && f.sleep && f.sleep());   // палец на экране считаем отпущенным: его «отпустила» услышит уже остров
+  const held = [];
+  for(let i = tweens.length - 1; i >= 0; i--) if(tweens[i].at === 'hosp'){ const tw = tweens.splice(i, 1)[0]; tw.gone = now - tw.t0; held.unshift(tw); }
+  const p = mgParked = {nodes:[...mgStage.childNodes], ticks:[...mgTicks], clean:mgCleanup, hint:mgHintEl.textContent, busy, held, open:!mgRoot.hidden,
     bottom:mgHintEl.classList.contains('bottom'), card:document.body.classList.contains('mg-card'),
     focus:{want:camFocus.want, center:camFocus.center.clone(), size:camFocus.size, lift:camFocus.lift, up:camFocus.up}};
   p.clean.forEach(f => f.on && f());   // касания снимаем, остальную уборку просто откладываем
   p.nodes.forEach(n => n.remove()); mgTicks.clear(); mgCleanup = [];
-  mgHintEl.textContent = ''; mgRoot.hidden = true; document.body.classList.remove('mg-on', 'mg-card');
+  mgHintEl.textContent = ''; mgRoot.hidden = true; document.body.classList.remove('mg-on', 'mg-card'); $('#toast').hidden = true;
   setBusy(false);
 }
 function mgUnpark(){
@@ -43,12 +64,15 @@ function mgUnpark(){
   mgStage.innerHTML = ''; p.nodes.forEach(n => mgStage.appendChild(n));
   p.ticks.forEach(f => mgTicks.add(f));
   p.clean.forEach(f => f.on && f.on[0].addEventListener(f.on[1], f.on[2])); mgCleanup = p.clean;
-  mgRoot.hidden = false; document.body.classList.add('mg-on'); document.body.classList.toggle('mg-card', p.card);
+  p.held.forEach(tw => { tw.t0 = now - tw.gone; tweens.push(tw); });
+  mgRoot.hidden = !p.open; document.body.classList.toggle('mg-on', p.open); document.body.classList.toggle('mg-card', p.open && p.card);
   mgHintEl.classList.toggle('bottom', p.bottom); mgHint(p.hint);
   focusCam(p.focus.center, p.focus.size, p.focus.lift, p.focus.up); camFocus.want = p.focus.want;
   setBusy(p.busy);
   return true;
 }
+// кто ждал в больнице — для «ждала тебя!»; null — обычная пауза (событие смены, пациент уже здоров)
+const mgWho = () => S ? (['arriving', 'diagnose', 'treat', 'reveal', 'hug'].includes(S.stage) ? S.p : null) : guestP;
 // спрятать открытую мини-игру (узлы, покадровые обработчики, касания), чтобы внутри неё сыграть другую, и вернуть как было
 // (рыбалка посреди прогулки по острову: fishCast сам открывает и закрывает свой слой)
 function mgStash(){
@@ -153,7 +177,7 @@ async function mgMedicine(s){
     if(step < recipe.length) mgHint(step === 1 ? L('Так! Теперь следующий', 'Yes! Now the next one') : L('Ещё один!', 'One more!'));
     else finish();
   }));
-  await done; mgEnding = true;
+  await done;
   panel.querySelector('.spoon').classList.add('full'); sfx.good(); mgHint(L('Готово! Даём лекарство', 'Done! Giving the medicine'));
   await wait(0.8);
   panel.classList.add('away'); await wait(0.35);
@@ -268,7 +292,11 @@ const HUNT_SEAL = `<svg viewBox="0 0 120 80" aria-hidden="true">
   <path d="M90 46 q2 3 4 0 q2 3 4 0" fill="none" stroke="#3B3A4A" stroke-width="2.5" stroke-linecap="round"/>
   <g class="whisk" stroke="#3B3A4A" stroke-width="2" stroke-linecap="round"><path d="M98 42 L116 36"/><path d="M99 45 L118 45"/><path d="M98 48 L116 54"/></g>
 </svg>`;
-async function sealHunt(fd, first){
+// кнопка «закончить рыбалку» (остров): go() — уйти; до «Хап!» рыбка просто уплывает, после — улов доигрывается сам
+function fishQuit(){ const q = {hit:false}; q.p = new Promise(r => q.go = () => { q.hit = true; r(); }); return q; }
+// quit — fishQuit() или null; вернёт false, если ушли раньше, чем поймали
+async function sealHunt(fd, first, quit){
+  const left = async p => { await (quit ? Promise.race([p, quit.p]) : p); if(!quit || !quit.hit) return false; mgClose(); return true; };
   const lvl = fd.steps.length + (fd.food ? 0 : 1), slow = first ? 1.3 : 1;
   mgOpen(L('Ныряем за рыбкой!', 'Let’s dive for a fish!'));
   const ui = mgNode('div', 'hunt', `
@@ -292,9 +320,9 @@ async function sealHunt(fd, first){
   // 1) нырок
   say.textContent = L('Нажми — и ныряй! ⤵', 'Tap to dive! ⤵');
   btns.innerHTML = `<button class="btn">⤵ ${L('Нырок!', 'Dive!')}</button>`;
-  await new Promise(r => mgOn(btns.firstChild, 'click', r));
+  if(await left(new Promise(r => mgOn(btns.firstChild, 'click', r)))) return false;
   sfx.splash(); ui.classList.add('under'); S.y = 40; place(); dot(0);
-  await wait(0.5);
+  if(await left(wait(0.5))) return false;
   // 2) усы в темноте
   F.x = 18 + Math.random()*64; F.y = 62 + Math.random()*20; place();
   ui.classList.add('dark');
@@ -303,7 +331,7 @@ async function sealHunt(fd, first){
   const need = (1.1 + lvl*0.25)*slow, s0 = {x:S.x, y:S.y};
   let on = false, got = 0, ringT = 0;
   hold(btns.firstChild, () => { on = true; ui.classList.add('feel'); }, () => { on = false; ui.classList.remove('feel'); });
-  await new Promise(res => mgTick(function tick(dt){
+  if(await left(new Promise(res => mgTick(function tick(dt){
     if(!on) return;
     got += dt; const k = Math.min(1, got/need);
     S.f = F.x >= s0.x ? 1 : -1; S.x = s0.x + (F.x - S.f*20 - s0.x)*k*0.85; S.y = s0.y + (F.y - s0.y)*k*0.85; place();
@@ -314,26 +342,26 @@ async function sealHunt(fd, first){
       setTimeout(() => c.remove(), 1200); sfx.tick();
     }
     if(k >= 1){ mgTicks.delete(tick); res(); }
-  }));
+  })))) return false;
   ui.classList.remove('dark', 'feel'); ui.classList.add('seen'); dot(1);
   say.textContent = L('Вот она! 🐟', 'There it is! 🐟');
-  await wait(0.6);
+  if(await left(wait(0.6))) return false;
   // 3) погоня: стрелка показывает, куда рыбка метнётся
   const N = Math.min(5, lvl + 1);   // 3–5 рывков
   btns.innerHTML = `<button class="btn hunt-lr" data-d="-1" aria-label="${L('Влево', 'Left')}">◀</button><button class="btn hunt-lr" data-d="1" aria-label="${L('Вправо', 'Right')}">▶</button>`;
-  let dir = 0, left = N;
+  let dir = 0, rest = N;
   const next = () => {
     dir = F.x < 28 ? 1 : F.x > 72 ? -1 : Math.random() < 0.5 ? -1 : 1;
     arrow.textContent = dir < 0 ? '◀' : '▶'; arrow.classList.remove('pop'); void arrow.offsetWidth; arrow.classList.add('pop');
-    say.textContent = L(`Куда вильнёт? Жми туда же! Ещё ${left}`, `Which way? Tap the same way! ${left} more`);
+    say.textContent = L(`Куда вильнёт? Жми туда же! Ещё ${rest}`, `Which way? Tap the same way! ${rest} more`);
   };
   near(); next();
-  await new Promise(res => btns.querySelectorAll('button').forEach(b => mgOn(b, 'click', () => {
-    if(!left) return;
+  if(await left(new Promise(res => btns.querySelectorAll('button').forEach(b => mgOn(b, 'click', () => {
+    if(!rest) return;
     if(+b.dataset.d !== dir){ sfx.bad(); wiggle(fish); mgHint(L('Рыбка вильнула в другую сторону! Смотри на стрелку', 'The fish went the other way! Watch the arrow')); return; }
-    sfx.whoosh(); F.x += dir*(16 + Math.random()*8); F.y = Math.max(55, Math.min(85, F.y + (Math.random() - 0.5)*14)); near(); left--; mgHint('');
-    if(left) next(); else { arrow.textContent = ''; res(); }
-  })));
+    sfx.whoosh(); F.x += dir*(16 + Math.random()*8); F.y = Math.max(55, Math.min(85, F.y + (Math.random() - 0.5)*14)); near(); rest--; mgHint('');
+    if(rest) next(); else { arrow.textContent = ''; res(); }
+  }))))) return false;
   dot(2);
   // 4) подкрасться и хапнуть: держи — кружок сжимается, отпусти внутри точки
   const zone = (fd.food ? 0.32 : 0.25)*(first ? 1.2 : 1), T = 1.5*slow;
@@ -343,7 +371,7 @@ async function sealHunt(fd, first){
   let r = 1, press = false;
   const setR = () => { ring.style.setProperty('--r', r); ring.classList.toggle('ok', r <= zone); };
   setR();
-  await new Promise(res => {
+  if(await left(new Promise(res => {
     const miss = t => { r = 1; setR(); sfx.bad(); wiggle(fish); mgHint(t); near(); };
     hold(btns.firstChild, () => { press = true; mgHint(''); }, () => {
       if(!press) return; press = false;
@@ -356,14 +384,13 @@ async function sealHunt(fd, first){
       if(r <= 0) miss(L('Ой, рыбка заметила! Отпускай, когда кружок в точке', 'Oops, the fish noticed! Let go when the ring is in the dot'));
       setR();
     });
-  });
+  }))) return false;
   ui.classList.remove('snap'); ui.classList.add('caught'); S.x = F.x - S.f*6; place();
   sfx.chomp(); dot(3); say.textContent = L('Хап! Поймали! 🐟', 'Snap! Got it! 🐟');
-  mgEnding = true;
   await wait(0.5);
   S.x = 50; S.y = 4; F.x = 50; F.y = 4; place();   // наверх, к лунке
   await wait(0.55);
-  mgClose();
+  mgClose(); return true;
 }
 // тюлень прыгает в лунку и потом выныривает обратно (малыш на своей лунке и на острове)
 async function huntDiveIn(s, hole){
@@ -384,7 +411,8 @@ async function huntDiveOut(s, b, hole){
 }
 // hole — лунка, cam — [центр, размер, lift] для focusCam, pick — кто клюнет (рыбалка на острове выбирает сама),
 // diver — кто ныряет (малыш: прыгает в лунку и выныривает; без него — ныряем «за кадром», например в больнице)
-async function fishCast({hole, cam, pick = pickCatch, diver = null}){
+// quit (fishQuit) — можно уйти раньше: тогда вернёт null, а малыш просто выныривает
+async function fishCast({hole, cam, pick = pickCatch, diver = null, quit = null}){
   focusCam(...cam);
   const fd = pick(), first = !save.sea.n;
   const splash = (n = 6, sp = 1) => burst(TEX.puff, hole.clone().add(new V3(0, 0.1, 0)), n, sp, 0.4);
@@ -392,7 +420,7 @@ async function fishCast({hole, cam, pick = pickCatch, diver = null}){
   if(!diver){ sfx.splash(); splash(8, 1.2); }
   // пока малыш под водой — из лунки поднимаются пузырьки
   mgTick(dt => { if(Math.random() < dt*6) emit(TEX.dot, hole.clone().add(new V3((Math.random() - 0.5)*0.5, 0.05, (Math.random() - 0.5)*0.5)), {v:new V3(0, 0.9, 0), life:0.6, size:0.12, grow:0.3}); });
-  await sealHunt(fd, first);
+  if((quit && quit.hit) || !await sealHunt(fd, first, quit)){ sfx.splash(); if(diver) await huntDiveOut(diver, back, hole); return null; }
   sfx.splash(); splash(12, 1.8);
   const fish = makeSeaFish(fd); fish.position.copy(hole); fish.scale.setScalar(1.4); scene.add(fish);
   // улов записываем сразу: вдруг вкладку закроют посреди полёта рыбки
@@ -408,7 +436,7 @@ async function fishCast({hole, cam, pick = pickCatch, diver = null}){
 // карточка «новая рыбка»: картинка, имя, короткий факт (первый улов каждого вида)
 const seaThumbs = {};
 function seaThumb(fd){ return seaThumbs[fd.id] || (seaThumbs[fd.id] = objThumb(makeSeaFish(fd), new V3(0, 0.15, 1))); }
-async function seaCard(fd){
+async function seaCard(fd, quit){
   mgOpen(fd.food ? L('Новая рыбка!', 'A new fish!') : fd.isle ? L('Редкая рыбка! ✨', 'A rare fish! ✨') : L('Привет из тёплых морей!', 'Hello from the warm seas!'));
   const panel = mgNode('div', 'mg-panel walk-end sea-card', `
     <img src="${seaThumb(fd)}" alt="${fd.name}">
@@ -421,13 +449,13 @@ async function seaCard(fd){
     <p class="got">${L(`Рыбки моря: ${save.sea.got.length} из ${SEA_FISH.length}`, `Sea fish: ${save.sea.got.length} of ${SEA_FISH.length}`)}</p>
     <button class="btn" id="seaOk">${L('Ура!', 'Yay!')}</button>`);
   sfx.good();
-  await new Promise(r => mgOn(panel.querySelector('#seaOk'), 'click', r));
+  await Promise.race([new Promise(r => mgOn(panel.querySelector('#seaOk'), 'click', r)), ...(quit ? [quit.p] : [])]);
   sfx.tap(); panel.classList.add('away'); await wait(0.25); mgClose();
 }
 // после улова: новая рыбка — карточка; южная гостья улетает в ведёрко (оттуда — в аквариум), северная — на обед
 // eatAt() — куда лететь рыбке на обед (рот); возвращает true, если рыбку съели
-async function fishLand(c, eatAt){
-  if(c.fresh) await seaCard(c.fd);
+async function fishLand(c, eatAt, quit){
+  if(c.fresh) await seaCard(c.fd, quit);
   else floatText(c.fd.name + '!', c.fish.position.clone().add(new V3(0, 0.5, 0)), '#2F7FB8');
   if(c.fd.food){
     await flyTo(c.fish, c.fish.position.clone(), eatAt(), 0.8, 1.2, 10);
@@ -483,7 +511,7 @@ async function mgScarf(s){
   const wiggleScarf = () => { sfx.pop(); tween(0.3, k => s.scarf.scale.setScalar(1 + Math.sin(k*Math.PI)*0.12), ease.lin); };
   panel.querySelectorAll('.swatch').forEach(b => mgOn(b, 'click', () => { color = b.dataset.c; render(); wiggleScarf(); }));
   panel.querySelectorAll('.pat').forEach(b => mgOn(b, 'click', () => { pattern = b.dataset.p; render(); wiggleScarf(); }));
-  await new Promise(r => mgOn(panel.querySelector('#scarfDone'), 'click', r)); mgEnding = true;
+  await new Promise(r => mgOn(panel.querySelector('#scarfDone'), 'click', r));
   panel.classList.add('away'); await wait(0.3);
   mgClose();
   S.scarf = {color, pattern};
@@ -571,7 +599,7 @@ async function mgLupa(s, ailments, onFound, onSecret){
     // долго ничего не находится — подсвечиваем, где искать
     if(left.size && now - lastFind > 7){ const c = toScreen(worldOf(s, new V3())), p = hotNear(s, [...left][0], c.x, c.y).p; target.hidden = false; place(target, p.x, p.y); }
   });
-  await done; mgEnding = true;
+  await done;
   await wait(0.6);
   mgClose();
 }
@@ -663,7 +691,7 @@ async function strokeHug(s, e0, hint, o = {}){
     if(now - t0 < 0.3 && p < 0.3) mgHint(L('Не отпускай — погладь пальчиком ♡', 'Don\'t let go — stroke with your finger ♡'));
     down = null;
   };
-  mgOn(window, 'pointerup', up); mgOn(window, 'pointercancel', up);
+  mgOn(window, 'pointerup', up); mgOn(window, 'pointercancel', up, () => { down = null; });
   if(e0 && on(e0)) start(e0);
   mgTick(dt => {
     const q = toScreen(at());

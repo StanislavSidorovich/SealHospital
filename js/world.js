@@ -249,7 +249,10 @@ function updateParts(dt){
 let now = 0; const tweens = [];
 const ease = { io:k => k<0.5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2, out:k => 1 - Math.pow(1 - k, 3), lin:k => k,
   back:k => 1 + 2.7*Math.pow(k - 1, 3) + 1.7*Math.pow(k - 1, 2) };
-function tween(dur, fn, e = ease.io){ return new Promise(res => tweens.push({t0:now, dur, fn, e, res})); }
+// где началось движение: 'hosp' — больница, 'pet' — малыш и всё, что от него (setPetMode в pet.js), 'free' — само по себе (frame в game.js).
+// Ушли из больницы посреди дела — всё её ('hosp') замирает и потом продолжается с того же мига (mgPark в minigames.js)
+let twPlace = 'hosp';
+function tween(dur, fn, e = ease.io){ return new Promise(res => tweens.push({t0:now, dur, fn, e, res, at:twPlace})); }
 const wait = s => tween(s, () => {});
 function updateTweens(){
   for(let i = tweens.length - 1; i >= 0; i--){
