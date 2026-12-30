@@ -1,13 +1,12 @@
 /* ---------------- 🌪️ Великий шторм (Спринт 5, задача 7 — глава 8 «Книги острова») ----------------
    Одна угроза, с которой не подружишься: стихия. Шторм и большая вода идут на остров, и все объединяются.
    Четыре части, каждая — своя маленькая игра на 1,5–3 минуты; прошла часть — «Дальше ▶» или домой (прогресс не теряется):
-   1. 🚨 Тревога — малыши-потеряшки испугались: подойди — идут за тобой цепочкой, отведи в иглу-убежище.
-      Поперёк льдины катятся волны: полоса заранее синеет, чайка кричит «Волна!». Плюх — малыши разбегаются рядом.
-   2. 🛟 Спасаем всех — акула тянет плот, мы плывём за ним по 4 полосам (как «Дорога»): соседи на отколотых льдинках
-      (медведь, мама-калан, черепаха, краб, мама Лучика, пингвинёнок) — подплыви, и они прыгают на плот. Валы — прыгать,
-      айсберги — объезжать. Проплыли мимо соседа — он появится снова.
-   3. 🗼 Держим маяк — волны бьют в ледяную стену перед маяком: трещина → большая трещина → протекает. Коснись блока —
-      тюлень бежит и ставит новую льдинку. Чинишь — шторм слабеет (полоска), протекло — чуть назад.
+   1. 🚨 Тревога — море лезет на льдину: малыши идут за тобой цепочкой в иглу. Волны катятся по полосам (чайка кричит
+      «Волна!»), а дважды — во всю льдину: сухо только за спиной медведя.
+   2. 🛟 Спасаем всех — открытое море, мы на плоту. Соседа подняло на гребень — коснись, летит спасательный круг; потом
+      тяни верёвку пальцем вниз. Спасённые тянут вместе с тобой. Промах — акула принесёт круг обратно.
+   3. 🗼 Держим маяк — волна выше стены: чиним трещины, а на волну-великана зовём друзей (Туча, акула, медведь, Клякса);
+      в третий раз — всех сразу, и толкаем её вместе.
    4. 🌈 Глаз бури — темно, Клякса светит, Туча держит ветер. Подъём по винтовой лестнице маяка: 🌬️ ветер — держи палец
       на экране, иначе сдует на пару ступенек. Наверху — крути пальцем вокруг лампы → маяк загорелся, шторм уходит, радуга.
    Проиграть нельзя: ошибка откатывает чуть назад, после 2–3 промахов сами приходят друзья (мама Пипы, медведь, Туча).
@@ -61,7 +60,8 @@ function smFxStep(dt){
   }
   if(k > 0.5 && (SM.boltT -= dt) <= 0){ SM.boltT = 6 + Math.random()*6; SM.flashK = 1; setTimeout(smThunder, 280); }
   SM.flashK = Math.max(0, SM.flashK - dt*4);
-  HEMI.intensity = SM.light + SM.flashK*0.7; sun.intensity = SM.light*0.9 + SM.flashK*0.3;
+  SM.t += dt; if(SM.sea){ SM.sea.u.uT.value = SM.t; SM.sea.u.uL.value = 0.72 + SM.light*0.5 + SM.flashK*0.25; }
+  HEMI.intensity = SM.light + SM.flashK*(SM.part < 3 ? 0.3 : 0.7); sun.intensity = SM.light*0.9 + SM.flashK*0.3;
 }
 // гром — мягкий и далёкий (не пугаем)
 function smThunder(){ if(!SM || typeof noise !== 'function') return; noise(1.5, {vol:0.09, freq:170, type:'lowpass', att:0.05}); tone(55, 1.1, {type:'triangle', vol:0.06, to:42, att:0.06}); }
@@ -101,12 +101,167 @@ function smIgloo(sc = 1){
 function smWater(col = 0x4F86A8){
   const w = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), toon(col)); w.rotation.x = -Math.PI/2; w.position.copy(smAt(0, 0, -0.32)); SM.grp.add(w); return w;
 }
-// круглый вал воды с пеной сверху (вдоль x); len — длина
-function smRoll(len, r = 0.38){
-  const g = new THREE.Group();
-  const w = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), toon(0x6FC0DF)), 1.06); w.rotation.z = Math.PI/2; g.add(w);
-  const f = new THREE.Mesh(new THREE.CylinderGeometry(r*0.55, r*0.55, len + 0.1, 12), toon(0xFFFFFF)); f.rotation.z = Math.PI/2; f.position.set(0, r*0.62, r*0.2); g.add(f);
+/* ---------- настоящее море: одна сетка, волны считает видеокарта (smSeaY — та же формула для всего, что плавает) ---------- */
+// кружево пены: края «ячеек» (один раз на всю игру)
+let smLace = null;
+function smLaceTex(){
+  if(smLace) return smLace;
+  let r = 11; const rnd = () => (r = (r*16807) % 2147483647)/2147483647, N = 26, pts = Array.from({length:N}, () => [rnd()*128, rnd()*128]);
+  smLace = canvasTex(128, (g, w) => {
+    const im = g.createImageData(w, w);
+    for(let y = 0; y < w; y++) for(let x = 0; x < w; x++){
+      let a = 1e9, b = 1e9;
+      for(const [px, py] of pts){ let dx = Math.abs(px - x), dy = Math.abs(py - y); if(dx > 64) dx = 128 - dx; if(dy > 64) dy = 128 - dy; const d = Math.sqrt(dx*dx + dy*dy); if(d < a){ b = a; a = d; } else if(d < b) b = d; }
+      const v = Math.max(0, 255 - (b - a)*26), i = (y*w + x)*4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  });
+  smLace.wrapS = smLace.wrapT = THREE.RepeatWrapping; return smLace;
+}
+const SM_K = 0.68, SM_W = 1.65;   // длина вала ≈9 м, период ≈3,8 с, катится к камере
+// amp — высота волн, rect = [x, z, полширины, полдлины] — вокруг чего кипит пена (льдина, плот, берег)
+function smSea(amp, rect = [0, 0, 0, 0], calm = 0){   // calm = 1 — под rect вода спокойная (не лезет сквозь льдину)
+  const m = new THREE.ShaderMaterial({fog:true, uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {
+    uT:{value:0}, uA:{value:amp}, uL:{value:1}, uB:{value:new THREE.Vector3(-99, 2.6, 0)}, uR:{value:new THREE.Vector4(...rect)}, uF:{value:smLaceTex()}, uC:{value:calm}}),
+  vertexShader:`uniform float uT, uA, uC; uniform vec3 uB; uniform vec4 uR; varying vec2 vP; varying float vH, vB;
+    #include <fog_pars_vertex>
+    void main(){
+      vec2 p = position.xz; vP = p;
+      float s = sin(p.y*${SM_K} - uT*${SM_W} + 0.5*sin(p.x*0.32 + uT*0.2)); s = 2.0*pow((s + 1.0)*0.5, 1.6) - 1.0;
+      vH = s*0.7 + sin(p.y*1.05 + p.x*0.75 - uT*2.1)*0.18 + sin(p.x*1.3 - p.y*0.4 + uT*1.5)*0.12;
+      float d = (p.y - uB.x)/uB.y; vB = exp(-d*d);
+      vec2 q = abs(p - uR.xy) - uR.zw; float land = uC*(1.0 - smoothstep(-0.6, 0.9, max(q.x, q.y)));
+      vec4 mvPosition = modelViewMatrix*vec4(p.x, mix(vH*uA + vB*uB.z, -0.12, land), p.y, 1.0);
+      gl_Position = projectionMatrix*mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`uniform float uT, uA, uL; uniform vec3 uB; uniform vec4 uR; uniform sampler2D uF; varying vec2 vP; varying float vH, vB;
+    #include <fog_pars_fragment>
+    void main(){
+      vec2 w = vP + 0.35*vec2(sin(vP.y*1.9 + uT*0.7), sin(vP.x*1.7 - uT*0.6)) + 0.14*vec2(sin(vP.y*4.7), cos(vP.x*4.3 + uT));   // кружево волнистое, а не прямые трещины
+      float l1 = texture2D(uF, w*0.085 + vec2(uT*0.012, -uT*0.05)).r, l2 = texture2D(uF, w*0.19 + vec2(-uT*0.02, -uT*0.09)).r;
+      float h = vH + vB*uB.z*0.9 + (l1 - 0.35)*0.35;
+      vec3 c = mix(vec3(0.16, 0.36, 0.52), vec3(0.22, 0.47, 0.63), step(-0.35, h));
+      c = mix(c, vec3(0.32, 0.61, 0.75), step(0.2, h)); c = mix(c, vec3(0.50, 0.77, 0.85), step(0.62, h));
+      float foam = smoothstep(0.35, 1.0, vH + vB*uB.z*0.25)*(0.35 + uA*0.5) + 0.09;   // на гребнях пена гуще
+      if(uR.z > 0.0){ vec2 q = abs(vP - uR.xy) - uR.zw; float e = length(max(q, 0.0)); foam += 0.95*(1.0 - smoothstep(0.1, 1.1 + 0.25*sin(uT*1.8 + vP.x + vP.y), e)); }
+      float f = smoothstep(1.02, 1.1, foam + max(l1, l2*0.92)*0.95);
+      c = mix(c, vec3(0.95, 0.985, 1.0), f);
+      gl_FragColor = vec4(c*uL, 1.0);
+      #include <fog_fragment>
+    }`});
+  const geo = new THREE.PlaneGeometry(64, 74, 40, 96); geo.rotateX(-Math.PI/2); geo.translate(0, 0, -16);
+  const w = new THREE.Mesh(geo, m); w.frustumCulled = false; w.position.copy(smAt(0, 0, -0.32)); SM.grp.add(w);
+  SM.sea = {m, u:m.uniforms}; return w;
+}
+function smSeaY(x, z){
+  const u = SM.sea.u, t = SM.t; let s = Math.sin(z*SM_K - t*SM_W + 0.5*Math.sin(x*0.32 + t*0.2)); s = 2*Math.pow((s + 1)*0.5, 1.6) - 1;
+  const d = (z - u.uB.value.x)/u.uB.value.y;
+  return (s*0.7 + Math.sin(z*1.05 + x*0.75 - t*2.1)*0.18 + Math.sin(x*1.3 - z*0.4 + t*1.5)*0.12)*u.uA.value + Math.exp(-d*d)*u.uB.value.z - 0.32;
+}
+/* ---------- волна с гребнем: загнутый профиль, белая губа, пухлая пена. Стоит вдоль x, падает в сторону +z. ----------
+   set(f, lean): f(0…1) — рост волны по длине (так медведь «разрезает» её), lean — насколько завалилась вперёд */
+const SM_PROF = [[-1.25, 0], [-0.95, 0.12], [-0.68, 0.34], [-0.44, 0.62], [-0.2, 0.86], [0.06, 0.98], [0.3, 0.99], [0.5, 0.88], [0.6, 0.7], [0.5, 0.68], [0.36, 0.72], [0.2, 0.62], [0.12, 0.42], [0.16, 0.2], [0.42, 0.02], [0.7, -0.05]];
+const smPuffGeo = new THREE.SphereGeometry(1, 9, 7), smM4 = new THREE.Matrix4();
+function smBreaker(len, h){
+  const J = Math.max(10, Math.round(len*4)), K = SM_PROF.length, geo = new THREE.BufferGeometry(), pos = new Float32Array((J + 1)*K*3), col = new Float32Array((J + 1)*K*3), idx = [];
+  const C = [[0.2, 0.5, 0.7], [0.32, 0.67, 0.84], [0.5, 0.83, 0.93], [1, 1, 1]];
+  for(let j = 0; j <= J; j++) for(let k = 0; k < K; k++){
+    const lip = k >= 6 + (j % 3 === 0 ? 1 : 0) && k <= 9, c = C[lip ? 3 : k >= 4 && k <= 11 ? 2 : k === 3 || k === 12 || k === 13 && j % 2 ? 1 : 0]; col.set(c, (j*K + k)*3);
+    if(j < J && k < K - 1){ const a = j*K + k, b = a + K; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
+  const g = new THREE.Group(), mesh = new THREE.Mesh(geo, new THREE.MeshToonMaterial({color:0xFFFFFF, vertexColors:true, side:THREE.DoubleSide})); mesh.frustumCulled = false; g.add(mesh);
+  const n = Math.round(len*(h > 2 ? 3 : 4.5)), pf = new THREE.InstancedMesh(smPuffGeo, toon(0xFFFFFF), n); pf.frustumCulled = false; g.add(pf);
+  const end = q => Math.pow(Math.sin(Math.PI*Math.min(1, Math.max(0, q)*0.94 + 0.03)), 0.5);   // к краям сходит на нет
+  let tick = 0;
+  g.userData = {h, set(f = () => 1, lean = 0){
+    const at = (q, u, v) => { const s = end(q)*f(q)*g.userData.h, w = 1 + 0.05*Math.sin(q*len*2.6 + now*5); return [(q - 0.5)*len, v*s*w, (u + lean*v*v)*Math.max(0.25, Math.min(1, s/h))*h*0.8]; };
+    for(let j = 0; j <= J; j++) for(let k = 0; k < K; k++) pos.set(at(j/J, SM_PROF[k][0], SM_PROF[k][1]), (j*K + k)*3);
+    geo.attributes.position.needsUpdate = true; if(tick++ % 4 === 0) geo.computeVertexNormals();   // блики можно и пореже
+    for(let i = 0; i < n; i++){
+      const q = (i + 0.5)/n, a = i*2.4, p = at(q, 0.42 + 0.12*Math.sin(a), 0.93 + 0.05*Math.cos(a*1.7)), s = Math.min(0.34, 0.13 + 0.08*h)*(0.75 + 0.35*Math.sin(a*3.1 + now*4))*Math.min(1, end(q)*f(q)*1.3);
+      smM4.makeScale(s, s*0.85, s).setPosition(p[0], p[1], p[2]); pf.setMatrixAt(i, smM4);
+    }
+    pf.instanceMatrix.needsUpdate = true;
+  }};
+  g.userData.set(); return g;
+}
+function smFoamAt(x, z, y, v, size = 0.5){ emit(TEX.puff, smAt(x, z, y), {v, g:2, life:0.6, size, grow:1}); }
+// надпись, которую не срежет край экрана
+function smFloat(t, pos, col){
+  const p = pos.clone(), d = camera.position.distanceTo(p), hw = d*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*camera.aspect;
+  const k = Math.max(1, Math.min(hw*0.92, d*0.115*(t.length > 16 ? 1.45 : 1))/0.95), m = Math.max(0, hw - 0.98*k), c = camera.position.x;   // вдали — крупнее, длинная — шире
+  p.x = Math.max(c - m, Math.min(c + m, p.x)); floatText(t, p, col); parts[parts.length - 1].sp.scale.set(1.9*k, 0.71*k, 1);
+}
+// льдина с неровным краем и снегом сверху
+function smFloe(hx, hz, seed = 1){
+  const sh = new THREE.Shape(), n = 44;
+  for(let i = 0; i <= n; i++){
+    const a = i/n*Math.PI*2, c = Math.cos(a), s = Math.sin(a), k = 1 + 0.025*Math.sin(a*5 + seed) + 0.02*Math.sin(a*9 + seed*2), e = 0.3;
+    const x = Math.sign(c)*Math.pow(Math.abs(c), e)*hx*k, y = Math.sign(s)*Math.pow(Math.abs(s), e)*hz*k; i ? sh.lineTo(x, y) : sh.moveTo(x, y);
+  }
+  const geo = new THREE.ExtrudeGeometry(sh, {depth:0.5, bevelEnabled:true, bevelSize:0.08, bevelThickness:0.08, bevelSegments:1}); geo.rotateX(-Math.PI/2); geo.translate(0, -0.58, 0);
+  const top = toon(0xFFFFFF); top.map = smSnowTex();
+  return addOutline(new THREE.Mesh(geo, [top, toon(0x9CCBE6)]), 1.012);
+}
+let smSnow = null;
+function smSnowTex(){   // сугробики, голубые окошки льда и трещинки; координаты — метры, картинка повторяется
+  if(smSnow) return smSnow;
+  let r = 5; const rnd = () => (r = (r*16807) % 2147483647)/2147483647;
+  smSnow = canvasTex(256, (g, w) => {
+    g.fillStyle = '#C6DBE8'; g.fillRect(0, 0, w, w);
+    const all = fn => { for(const dx of [-w, 0, w]) for(const dy of [-w, 0, w]){ g.save(); g.translate(dx, dy); fn(); g.restore(); } };
+    for(let i = 0; i < 9; i++){ const x = rnd()*w, y = rnd()*w, s = 14 + rnd()*20; all(() => { g.fillStyle = '#A9C5D8'; g.beginPath(); g.ellipse(x + 3, y + 5, s, s*0.5, 0.2, 0, 7); g.fill(); g.fillStyle = '#DCEAF2'; g.beginPath(); g.ellipse(x, y, s, s*0.5, 0.2, 0, 7); g.fill(); }); }
+    for(let i = 0; i < 2; i++){ const x = rnd()*w, y = rnd()*w, s = 13 + rnd()*8; all(() => { g.fillStyle = '#8BC0DF'; g.beginPath(); g.ellipse(x, y, s, s*0.6, 0.4, 0, 7); g.fill(); g.strokeStyle = '#D6EEFA'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 2, y - 5); g.stroke(); }); }
+    g.fillStyle = '#FFFFFF'; for(let i = 0; i < 24; i++) g.fillRect(rnd()*w, rnd()*w, 2, 2);
+  });
+  smSnow.wrapS = smSnow.wrapT = THREE.RepeatWrapping; smSnow.repeat.set(0.22, 0.22); return smSnow;
+}
+// смешная ошибка: после «плюха» на макушке остаётся морская звезда, потом соскакивает
+function smStarHat(o){
+  if(!o.seal || o.hat) return;
+  const s = smBake(DV_MAKE.starfish()); s.scale.setScalar(0.75); s.position.y = 2.15; o.root.add(s); o.hat = s;
+  setTimeout(() => { o.root.remove(s); o.hat = null; if(SM) emit(TEX.star, o.root.getWorldPosition(new V3()).add(new V3(0, 0.9, 0)), {v:new V3(0.8, 2, 0), g:5, life:0.7, size:0.22, spin:6}); }, 2600);
+}
+// склеить неподвижную модель (20–30 кусочков) в 3 сетки: мультяшная, плоская, контур. Прозрачное, с картинкой и keep не трогаем
+const smBakeMat = {toon:null, flat:null};
+function smBake(g, keep = []){
+  if(!smBakeMat.toon){ smBakeMat.toon = new THREE.MeshToonMaterial({color:0xFFFFFF, vertexColors:true}); smBakeMat.flat = new THREE.MeshBasicMaterial({color:0xFFFFFF, vertexColors:true}); }
+  const B = {toon:[], flat:[], ink:[]}, skip = new Set(keep.filter(Boolean)), gone = [];
+  const walk = (o, m) => {
+    if(skip.has(o) || !o.visible) return; if(o !== g){ o.updateMatrix(); m = m.clone().multiply(o.matrix); }
+    const t = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material;
+    if(t && !t.transparent && !t.map && !t.vertexColors){ B[t === outlineMat ? 'ink' : t.type === 'MeshToonMaterial' ? 'toon' : 'flat'].push([o.geometry, m, t.color]); gone.push(o); }
+    for(const c of o.children) walk(c, m);
+  };
+  walk(g, new THREE.Matrix4());
+  for(const o of gone){ const e = new THREE.Object3D(); e.position.copy(o.position); e.quaternion.copy(o.quaternion); e.scale.copy(o.scale); for(const c of o.children.slice()) e.add(c); if(o.parent){ o.parent.add(e); o.parent.remove(o); } }   // пустышка держит то, что не склеили
+  const v = new V3(), N = new THREE.Matrix3();
+  for(const [k, list] of Object.entries(B)){
+    if(!list.length) continue;
+    const nv = list.reduce((a, [q]) => a + q.attributes.position.count, 0), pos = new Float32Array(nv*3), nor = new Float32Array(nv*3), col = new Float32Array(nv*3), idx = []; let b = 0;
+    for(const [q, m, c] of list){
+      const p = q.attributes.position, n = q.attributes.normal, flip = m.determinant() < 0; N.getNormalMatrix(m);
+      for(let i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i).applyMatrix4(m).toArray(pos, (b + i)*3); if(n) v.fromBufferAttribute(n, i).applyMatrix3(N).normalize().toArray(nor, (b + i)*3); c.toArray(col, (b + i)*3); }
+      const J = q.index ? q.index.array : null, cnt = J ? J.length : p.count; for(let i = 0; i < cnt; i += 3){ const A = J ? J[i] : i, D = J ? J[i + 1] : i + 1, E = J ? J[i + 2] : i + 2; idx.push(b + A, b + (flip ? E : D), b + (flip ? D : E)); }
+      b += p.count;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
+    if(k !== 'ink'){ geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+    g.add(new THREE.Mesh(geo, k === 'ink' ? outlineMat : smBakeMat[k]));
+  }
   return g;
+}
+const smTail = sh => sh.children.find(c => c.position.x === -1.0);   // хвост акулы машет — его не склеиваем
+function smShark(sc){ const s = DV_MAKE.shark(); smBake(s, [smTail(s)]); s.scale.setScalar(sc); return s; }
+function smTower(sc){ const l = smLighthouse(), u = l.userData; smBake(l, [u.lamp]); l.scale.setScalar(sc); return l; }
+// друзья из команды
+function smBear(sc){ const b = feBearMake(), u = b.userData; if(u.shard) u.shard.visible = false; if(u.brows) u.brows.forEach(o => o.visible = false); smBake(b); b.scale.setScalar(sc); return b; }
+function smBlot(sc){ const b = smBake(glOctoModel()); b.scale.setScalar(sc); const l = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.puff, color:0xC9B6FF, transparent:true, depthWrite:false, opacity:0.55})); l.scale.setScalar(6); b.add(l); return b; }
+// круг света под ногами: «сюда!»
+function smSpot(rx, rz, col = 0xFFD66B){
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0, depthWrite:false})); m.rotation.x = -Math.PI/2; m.scale.set(rx, rz, 1); return m;
 }
 
 /* ---------- тюлени и друзья на сцене ---------- */
@@ -170,11 +325,12 @@ const smBotMay = (lead, add = 0) => (SM.P.bt || 0) + add < (SM.P.mt || 0) + lead
 function smBotWait(o, ru, en){
   const P = SM.P; if(P.waitSaid && now < P.waitSaid) return;
   P.waitSaid = now + 7;
-  floatText(L(ru, en), (o.root ? o.root.getWorldPosition(new V3()) : smAt(o.x, o.z)).add(new V3(0, 1.2, 0)), '#D9527E');
+  (SM.part < 3 ? smFloat : floatText)(L(ru, en), (o.root ? o.root.getWorldPosition(new V3()) : smAt(o.x, o.z)).add(new V3(0, 1.2, 0)), '#D9527E');
 }
 
 /* =====================================================================================================
-   Часть 1. 🚨 Тревога: отведи малышей в иглу-убежище, волны катятся поперёк льдины
+   Часть 1. 🚨 Тревога — море лезет на льдину: отведи малышей в иглу-убежище.
+   Волны катятся по полосам (чайка предупреждает), а дважды приходит волна во всю льдину: сухо только за спиной медведя
    ===================================================================================================== */
 const P1_DOOR = {x:0, z:-3.95}, P1_W = 3.25, P1_ZB = 4.8, P1_ZT = -3.5;
 const P1_PUPS = [
@@ -187,29 +343,37 @@ const P1_PUPS = [
   {n:L('Пушинка', 'Fluff'), c:0xF3EEE4, sc:'#FFB86B', at:[-1.4, -2.9]}
 ];
 const P1_WARN = 1.9, P1_GAP = 3.8, P1_V = 2.7, P1_CHAIN = 2;   // за хвостик держатся не больше двоих
+const P1_BIG = [2, 5], P1_BWARN = 4.2, P1_BZ = 0.5;   // после скольких спасённых — волна во всю льдину; сколько она собирается; где встаёт медведь
+const P1_BHOME = {x:2.5, z:-3.5};
 const P1 = {
   helpAt:2,
   intro:() => [L('Небо потемнело… Идёт Великий шторм! 🌪️', 'The sky went dark… The Great Storm is coming! 🌪️'),
-    L('Малыши испугались! Подойди — пойдут за тобой (по двое). Отведи всех в иглу-убежище 🏠', 'The little ones are scared! Walk up — they follow you (two at a time). Lead everyone to the igloo shelter 🏠'),
-    L('Синяя полоса — сейчас прокатится волна! Уходи с неё 🌊', 'A blue stripe means a wave is coming! Step off it 🌊')],
+    L('Подойди к малышам — пойдут за тобой, по двое. Веди в иглу 🏠', 'Walk up to the little ones — they follow you, two at a time. Lead them to the igloo 🏠'),
+    L('Синяя полоса — тут прокатится волна! 🌊', 'A blue stripe — a wave will roll here! 🌊')],
   setup(){
     const G = SM.grp, P = SM.P;
-    smWater();
-    const floe = addOutline(new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.6, 11.8), toon(0xD6EAF5)), 1.01); floe.position.copy(smAt(0, -0.3, -0.3)); G.add(floe);
-    const ig = smIgloo(1.05); ig.position.copy(smAt(0, -5.3)); G.add(ig); P.ig = ig;
-    for(const [x, z, s] of [[-2.8, -4.6, 0.55], [2.8, -4.4, 0.6]]){ const i2 = smIgloo(s); i2.position.copy(smAt(x, z)); i2.rotation.y = -x*0.12; G.add(i2); }
-    const lh = smLighthouse(); lh.scale.setScalar(0.6); lh.position.copy(smAt(-3.6, -17, -0.3)); G.add(lh);
+    smSea(0.26, [0, -0.3, 3.7, 5.8], 1);
+    const floe = smFloe(3.75, 5.9); floe.position.copy(smAt(0, -0.3, 0)); G.add(floe);
+    const ig = smIgloo(1.05); smBake(ig, [ig.userData.door]); ig.position.copy(smAt(0, -5.3)); G.add(ig); P.ig = ig;
+    ig.userData.door.material.color.setHex(0xFFC861);   // в убежище горит свет
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.puff, color:0xFFD98A, transparent:true, depthWrite:false, opacity:0.7})); gl.scale.setScalar(2.1); gl.position.copy(smAt(0, -3.7, 0.75)); G.add(gl); P.doorGlow = gl;
+    for(const [x, z, s] of [[-2.8, -4.6, 0.55], [2.8, -4.6, 0.55]]){ const i2 = smBake(smIgloo(s)); i2.position.copy(smAt(x, z)); i2.rotation.y = -x*0.12; G.add(i2); }
+    const lh = smTower(0.6); lh.position.copy(smAt(-3.6, -17, -0.3)); G.add(lh);
     P.pups = P1_PUPS.map((d, i) => {
       let root, seal = null, off = 0;
-      if(d.otter){ root = DV_MAKE.otter(); root.scale.setScalar(0.42); off = -Math.PI/2; }
-      else if(d.peng){ seal = makePenguin({name:'', f:true, color:d.peng}); seal.root.scale.setScalar(0.22); root = seal.root; }
-      else { seal = rsSealLook({c:d.c}, d.sc, 0.24); root = seal.root; }
+      if(d.otter){ root = smBake(DV_MAKE.otter()); root.scale.setScalar(0.55); off = -Math.PI/2; }
+      else if(d.peng){ seal = makePenguin({name:'', f:true, color:d.peng}); seal.root.scale.setScalar(0.26); root = seal.root; }
+      else { seal = rsSealLook({c:d.c}, d.sc, 0.28); root = seal.root; }
       const a = smActor(root, seal, 'pup', d.at[0] + (Math.random() - 0.5)*0.5, d.at[1] + (Math.random() - 0.5)*0.4, off);
       a.yaw = 0; return Object.assign(a, {i, n:d.n, c:0, ord:0, inSh:false, callT:now + 2 + i*1.3, shake:0});
     });
     const ms = smMe(); SM.me = smActor(ms.root, ms, 'me', SM.host ? -0.6 : 0.6, 4);
-    P.waves = []; P.waveT = 4.5; P.dir = 1; P.ord = 0; P.inSh = 0; P.sendT = 0;
-    P.gull = makeGull(); P.gull.scale.setScalar(0.8); G.add(P.gull); P.gullAt = smAt(3.4, -11, 3.8); P.gull.position.copy(P.gullAt);
+    P.waves = []; P.waveT = 3.2; P.dir = 1; P.ord = 0; P.inSh = 0; P.sendT = 0; P.big = null; P.bigN = 0;
+    P.gull = makeGull(); P.gull.scale.setScalar(0.8); P.gull.children.forEach(c => { if(c.children.length) smBake(c); }); G.add(P.gull); P.gullAt = smAt(3.4, -11, 3.8); P.gull.position.copy(P.gullAt);
+    // медведь-волнорез: сидит у иглу, а перед большой волной выходит на середину
+    P.bear = smActor(smBear(0.6), null, 'bear', P1_BHOME.x, P1_BHOME.z);
+    P.dry = smSpot(1.35, 1.1); G.add(P.dry);
+    P.wet = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 11.4), new THREE.MeshBasicMaterial({color:0x2E6FA8, transparent:true, opacity:0, depthWrite:false})); P.wet.rotation.x = -Math.PI/2; P.wet.position.copy(smAt(0, -0.3, 0.012)); G.add(P.wet);
     // управление: веди пальцем по льду — тюлень идёт туда (или просто коснись, куда идти)
     let hold = null;
     const aim = e => { const p = smGround(e.clientX, e.clientY); if(p){ SM.me.tx = Math.max(-P1_W, Math.min(P1_W, p.x)); SM.me.tz = Math.max(-4.6, Math.min(P1_ZB, p.z)); } };
@@ -239,18 +403,21 @@ const P1 = {
     }
     if(SM.pal && SM.pal.kind === 'net') smPalFollow(SM.pal, dt);
     if(!SM.host) for(const n of SM.npc) smPalFollow(n, dt);
-    // волны
-    if(SM.host && go && (P.waveT -= dt) <= 0 && P.inSh < P.pups.length){ P.waveT = P1_GAP*(SM.helped ? 1.15 : 1)*(0.9 + Math.random()*0.25); p1Wave(); }
-    p1Waves(dt);
+    // волны: по полосам, а после 2-го и 5-го малыша — во всю льдину
+    if(SM.host && go && !P.big && P.inSh < P.pups.length){
+      if(P.inSh >= P1_BIG[P.bigN] && !P.waves.length) p1Big(-P.dir);
+      else if(!(P.inSh >= P1_BIG[P.bigN]) && (P.waveT -= dt) <= 0){ P.waveT = P1_GAP*(SM.helped ? 1.15 : 1)*(0.9 + Math.random()*0.25); p1Wave(); }
+    }
+    p1Waves(dt); p1BigStep(dt);
     // малыши: цепочкой за тем, кто ведёт; кто свободен — дрожит и зовёт маму
     if(SM.host){
-      for(const a of p1Leaders()) if(a.o.tumble <= 0 && go) for(const p of P.pups) if(!p.c && !p.inSh && Math.hypot(p.x - a.o.x, p.z - a.o.z) < 0.8){
+      for(const a of p1Leaders()) if(a.o.tumble <= 0 && go) for(const p of P.pups) if(!p.c && !p.inSh && Math.hypot(p.x - a.o.x, p.z - a.o.z) < 0.85){
         if(p1Bot(a.c) && !p1BotMay()) continue;   // бот не убегает вперёд тебя
         if(P.pups.filter(q => q.c === a.c && !q.inSh).length >= p1Max(a.c)){
-          if(a.c === 1 && now > (P.fullT || 0)){ P.fullT = now + 4; floatText(L('Сначала отведи этих двоих! 🏠', 'Take these two home first! 🏠'), smAt(a.o.x, a.o.z, 1.3), '#6B6A7E'); }
+          if(a.c === 1 && !P.big && now > (P.fullT || 0)){ P.fullT = now + 4; smFloat(L('Сначала отведи этих двоих! 🏠', 'Take these two home first! 🏠'), smAt(a.o.x, a.o.z, 1.3), '#6B6A7E'); }
           continue;
         }
-        p.c = a.c; p.ord = ++P.ord; sfx.arf(); floatText(L(`${p.n}: иду! 💗`, `${p.n}: coming! 💗`), smAt(p.x, p.z, 0.9), '#D9527E');
+        p.c = a.c; p.ord = ++P.ord; sfx.arf(); smFloat(L(`${p.n}: иду! 💗`, `${p.n}: coming! 💗`), smAt(p.x, p.z, 0.9), '#D9527E');
       }
       for(const a of p1Leaders()){
         const line = P.pups.filter(p => p.c === a.c && !p.inSh).sort((u, v) => u.ord - v.ord);
@@ -258,11 +425,12 @@ const P1 = {
         for(const p of line){ const d = Math.hypot(lead.x - p.x, lead.z - p.z); if(d > 0.5) smMoveTo(p, lead.x, lead.z, Math.min(4.5, (d - 0.5)*6 + 1), dt); else p.hop = 0; lead = p; }
         if(line.length && go && Math.hypot(a.o.x - P1_DOOR.x, a.o.z - P1_DOOR.z) < 1.3) for(const p of line) p1Home(p);
       }
+      if(P.big && P.big.st === 'warn'){ const d = p1Dry(); P.pups.forEach((p, i) => { if(!p.c && !p.inSh && p.tumble <= 0) smMoveTo(p, d.x + Math.sin(i*2.4)*0.7, d.z + Math.cos(i*2.4)*0.6, 2.1, dt); }); }   // малыши сами бегут за медведя
       if((P.sendT -= dt) <= 0 && SM.mode === 'net'){ P.sendT = 0.12; netSend({t:'sme', k:'pu', a:P.pups.map(p => [+p.x.toFixed(2), +p.z.toFixed(2), p.c, p.inSh ? 1 : 0])}); }
     } else for(const p of P.pups) if(!p.inSh){ const d = Math.hypot(p.nx - p.x, p.nz - p.z); if(d > 0.02) smMoveTo(p, p.nx, p.nz, Math.max(1, d*8), dt); else p.hop = 0; }
     for(const p of P.pups){
       if(p.inSh) continue;
-      if(!p.c){ p.shake = Math.sin(now*40)*0.02; if(now > p.callT && go){ p.callT = now + 5 + Math.random()*4; floatText(L('Ма-ма!', 'Mu-um!'), smAt(p.x, p.z, 0.9), '#6B6A7E'); } }
+      if(!p.c){ p.shake = Math.sin(now*40)*0.02; if(now > p.callT && go && !P.big){ p.callT = now + 5 + Math.random()*4; smFloat(L('Ма-ма!', 'Mu-um!'), smAt(p.x, p.z, 0.9), '#6B6A7E'); } }
       else p.shake = 0;
       smDraw(p, dt); p.root.position.x += p.shake;
     }
@@ -270,10 +438,10 @@ const P1 = {
     const gl = P.gull, gt = P.gullT || P.gullAt;
     gl.position.lerp(gt, Math.min(1, dt*1.6)); gl.rotation.y = Math.atan2(gt.x - gl.position.x, gt.z - gl.position.z) || gl.rotation.y;
     gl.children[0].rotation.z = Math.sin(now*12)*0.15;
-    // камера: вся льдина
-    smCam(smAt(0, -0.4, 0), 7.4, 10.6, 0.8);
+    P.doorGlow.material.opacity = 0.55 + Math.sin(now*3)*0.12;
+    smCam(smAt(0, 0.1, 0.35), 8, 14.4, 0.85);
     this.hud();
-    if(SM.host && go && P.inSh >= P.pups.length) p1Win();
+    if(SM.host && go && !P.big && P.inSh >= P.pups.length) p1Win();
   },
   help(){   // мама Пипы прибегает помогать
     const s = makePenguin({name:'', f:true, color:0x46557A}); s.root.scale.setScalar(0.34);
@@ -282,6 +450,51 @@ const P1 = {
     if(SM.mode === 'net') netSend({t:'sme', k:'npc'});
   }
 };
+/* ---------- волна во всю льдину: медведь выходит на середину, за его спиной сухо ----------
+   P.big = {dir — куда катится, st: warn → go, t, x — где гребень, o — волна} */
+const p1Dry = () => { const d = SM.P.big ? SM.P.big.dir : 1; return {x:d*0.95, z:P1_BZ}; };
+const p1Safe = o => { const q = p1Dry(); return Math.abs(o.x - q.x) < 1.6 && Math.abs(o.z - q.z) < 1.3; };
+function p1Big(dir){
+  const P = SM.P; P.bigN++; P.dir = dir;
+  const o = smBreaker(12.6, 2.1); o.rotation.y = dir*Math.PI/2; SM.grp.add(o);
+  P.big = {dir, st:'warn', t:0, x:-dir*5.6, o, hit:new Set()};
+  if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'big', d:dir});
+  const q = p1Dry(); P.dry.position.copy(smAt(q.x, q.z, 0.025)); P.gullT = smAt(-dir*2, P1_BZ - 1, 3); sfx.caw(); smWindSfx();
+  mgHint(L('Большая волна! Беги за медведя 🐻‍❄️', 'A big wave! Run behind the bear 🐻‍❄️'));
+}
+function p1BigStep(dt){
+  const P = SM.P, b = P.big, B = P.bear;
+  const bx = b ? -b.dir*0.5 : P1_BHOME.x, bz = b ? P1_BZ : P1_BHOME.z;
+  if(smMoveTo(B, bx, bz, b ? 4.6 : 2, dt)) B.yaw = b ? -b.dir*Math.PI/2*0.75 : 0;   // лицом к волне
+  smDraw(B, dt);
+  const hold = b && b.st === 'go' && Math.abs(b.x - B.x) < 1.6; B.root.rotation.x = hold ? 0.12 + Math.sin(now*40)*0.02 : 0;
+  P.wet.material.opacity += ((b ? b.st === 'warn' ? 0.2 + 0.08*Math.sin(now*6) : 0.3 : 0) - P.wet.material.opacity)*Math.min(1, dt*3);
+  P.dry.material.opacity += ((b ? 0.75 + 0.15*Math.sin(now*6) : 0) - P.dry.material.opacity)*Math.min(1, dt*5);
+  if(!b) return;
+  b.t += dt;
+  const T = P1_BWARN*(SM.helped ? 1.25 : 1), open = Math.max(0, Math.min(1, (b.dir*(b.x - B.x) + 0.9)*1.6)), cut = z => { const q = Math.max(0, Math.min(1, (Math.abs(z - P1_BZ) - 1)/1.7)); return 1 - open*(1 - q*q*(3 - 2*q))*0.97; };   // медведь разрезает волну
+  if(b.st === 'warn'){
+    const k = Math.min(1, b.t/T); b.x = -b.dir*(5.6 - k*1.5); b.o.userData.h = 0.6 + 1.5*k;
+    if(b.t > 1.4 && !b.said){ b.said = true; smFloat(L('Ко мне! Я заслоню! 🐻‍❄️', 'Come to me! I’ll shield you! 🐻‍❄️'), smAt(B.x, B.z, 3.3), '#D9527E'); }
+    if(b.t >= T && SM.st === 'go'){ b.st = 'go'; P.gullT = null; sfx.splash(); smThunder(); mgHint(''); }
+  } else {
+    b.x += b.dir*6.2*dt;
+    for(let i = 0; i < 2; i++){ const z = -5.6 + Math.random()*11; if(cut(z) > 0.3) smFoamAt(b.x + b.dir*0.6, z, 0.9, new V3(b.dir*2, 1.6, 0), 0.6); }
+    if(!b.crash && b.dir*(b.x - B.x) > -0.5){ b.crash = true; sfx.splash(); for(let i = 0; i < 12; i++) smFoamAt(B.x - b.dir*0.4, P1_BZ + (Math.random() - 0.5)*2, 1.2, new V3((Math.random() - 0.5)*3, 2.5 + Math.random()*2, (Math.random() - 0.5)*4), 0.7); smFloat(L('Держу-у!', 'Holding!'), smAt(B.x, B.z, 3.3), '#2E6FA8'); }
+    const at = o => Math.abs(o.x - b.x) < 0.6 && !b.hit.has(o) && !p1Safe(o);
+    if(SM.st === 'go' && at(SM.me)){ b.hit.add(SM.me); p1Splash(SM.me, b.dir); if(SM.mode === 'net' && !SM.host) netSend({t:'sme', k:'spl', d:b.dir}); }
+    if(SM.host){
+      for(const o of [SM.pal, ...SM.npc]) if(o && o.kind !== 'net' && at(o)){ b.hit.add(o); p1Splash(o, b.dir); }
+      for(const p of P.pups) if(!p.c && !p.inSh && at(p)){ b.hit.add(p); p.x = Math.max(-P1_W, Math.min(P1_W, p.x + b.dir*0.8)); p.tumble = 0.6; }
+    }
+    if(b.dir*b.x > 6.4){
+      SM.grp.remove(b.o); P.big = null; P.waveT = 2;
+      if(!b.hit.has(SM.me) && SM.st === 'go'){ sfx.good(); burst(TEX.heart, smAt(B.x, B.z, 1.8), 8, 1.8, 0.28); smFloat(L('Все сухие! Спасибо, медведь! 💗', 'All dry! Thank you, bear! 💗'), smAt(0, B.z, 2.4), '#D9527E'); }
+      return;
+    }
+  }
+  b.o.position.copy(smAt(b.x, -0.3, -0.12)); b.o.userData.set(q => cut(b.dir > 0 ? -0.3 + (0.5 - q)*12.6 : -0.3 + (q - 0.5)*12.6), b.st === 'go' ? 0.35 : 0);
+}
 // кто ведёт малышей: c — 1 хозяин, 2 напарник (Пинг или гость), 3 мама-помощница (с точки зрения хозяина)
 function p1Leaders(){
   const out = [{o:SM.me, c:1}];
@@ -312,6 +525,7 @@ function p1AI(a, dt, c, v){
     free.sort((p, q) => cost(p) - cost(q));
     tx = free[0].x; tz = free[0].z;
   }
+  if(P.big){ const d = p1Dry(); tx = d.x + (c === 2 ? 0.5 : -0.5); tz = d.z + 0.4; }   // большая волна — вместе со всеми за медведя
   for(const w of P.waves) if(Math.abs(a.z - w.z) < 1.05 && (w.st === 'warn' || w.dir*(a.x - w.x) > -0.8)){ tz = a.z < w.z ? w.z - 1.3 : w.z + 1.3; tx = a.x; }   // уходит с синей полосы
   smMoveTo(a, Math.max(-P1_W, Math.min(P1_W, tx)), Math.max(-4.6, Math.min(P1_ZB, tz)), v, dt);
 }
@@ -326,11 +540,11 @@ function p1Wave(z, dir){
   }
   const warn = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.6), new THREE.MeshBasicMaterial({color:0x2E6FA8, transparent:true, opacity:0, depthWrite:false}));
   warn.rotation.x = -Math.PI/2; warn.position.copy(smAt(0, z, 0.02)); SM.grp.add(warn);
-  const roll = smRoll(1.6, 0.36); roll.rotation.y = Math.PI/2; roll.visible = false; SM.grp.add(roll);
+  const roll = smBreaker(1.9, 0.95); roll.rotation.y = dir*Math.PI/2; roll.visible = false; SM.grp.add(roll);
   const w = {z, dir, st:'warn', t:0, x:-dir*4.6, warn, roll, hit:new Set()};
   P.waves.push(w);
   P.gullT = smAt(-dir*2.8, z, 2.4); sfx.caw();
-  setTimeout(() => { if(SM && SM.P === P) floatText(L('Волна! 🌊', 'Wave! 🌊'), smAt(-dir*2.6, z, 1.9), '#2E6FA8'); }, 300);
+  setTimeout(() => { if(SM && SM.P === P) smFloat(L('Волна! 🌊', 'Wave! 🌊'), smAt(-dir*2.2, z, 1.9), '#2E6FA8'); }, 300);
 }
 function p1Waves(dt){
   const P = SM.P, warnT = P1_WARN*(SM.helped ? 1.3 : 1);
@@ -342,13 +556,13 @@ function p1Waves(dt){
       return true;
     }
     w.x += w.dir*8.5*dt; w.warn.material.opacity = Math.max(0, w.warn.material.opacity - dt*0.6);
-    w.roll.position.copy(smAt(w.x, w.z, 0.12));
+    w.roll.position.copy(smAt(w.x, w.z, 0)); w.roll.userData.set(() => Math.min(1, 0.6 + (w.t - warnT)*2), 0.25 + Math.sin(w.t*9)*0.1);
     if(Math.random() < 0.5) emit(TEX.puff, smAt(w.x, w.z + (Math.random() - 0.5)*1.4, 0.45), {v:new V3(w.dir*1.5, 1.2, 0), life:0.5, size:0.45, grow:1});
     const hitAt = o => Math.abs(o.z - w.z) < 0.85 && Math.abs(o.x - w.x) < 0.45 && !w.hit.has(o);
     if(hitAt(SM.me) && SM.st === 'go'){ w.hit.add(SM.me); p1Splash(SM.me, w.dir); if(SM.mode === 'net' && !SM.host) netSend({t:'sme', k:'spl', d:w.dir}); }
     if(SM.host){
       for(const o of [SM.pal, ...SM.npc]) if(o && o.kind !== 'net' && hitAt(o)){ w.hit.add(o); p1Splash(o, w.dir); }
-      for(const p of P.pups) if(!p.c && !p.inSh && hitAt(p)){ w.hit.add(p); p.x = Math.max(-P1_W, Math.min(P1_W, p.x + w.dir*0.8)); p.tumble = 0.6; floatText(L('Ой!', 'Oops!'), smAt(p.x, p.z, 0.8)); }
+      for(const p of P.pups) if(!p.c && !p.inSh && hitAt(p)){ w.hit.add(p); p.x = Math.max(-P1_W, Math.min(P1_W, p.x + w.dir*0.8)); p.tumble = 0.6; smFloat(L('Ой!', 'Oops!'), smAt(p.x, p.z, 0.8)); }
     }
     if(Math.abs(w.x) > 5){ SM.grp.remove(w.warn); SM.grp.remove(w.roll); return false; }
     return true;
@@ -358,7 +572,8 @@ function p1Waves(dt){
 function p1Splash(o, dir){
   o.tumble = 0.8; o.tx = null; o.x = Math.max(-P1_W, Math.min(P1_W, o.x + dir*0.9));
   sfx.plop(); burst(TEX.drop, smAt(o.x, o.z, 0.5), 8, 1.6, 0.18);
-  floatText(o.kind === 'ping' ? L('Кря! 💦', 'Quack! 💦') : L('Плюх! 💦', 'Splash! 💦'), smAt(o.x, o.z, 1.1), '#2E6FA8');
+  smFloat(o.kind === 'ping' ? L('Кря! 💦', 'Quack! 💦') : L('Плюх! 💦', 'Splash! 💦'), smAt(o.x, o.z, 1.1), '#2E6FA8');
+  smStarHat(o);
   if(o === SM.me){ sfx.arf(); smMiss(); if(SM.misses === 1) smSay(L('Ничего! Малыши рядом — собери их снова 💗', 'It’s okay! The little ones are close — gather them again 💗'), 2600); }
   if(!SM.host) return;
   const c = o === SM.me ? 1 : o === SM.pal ? 2 : 3;
@@ -368,7 +583,7 @@ function p1Home(p){
   const P = SM.P; if(p.inSh) return;
   if(p1Bot(p.c)) P.bt = (P.bt || 0) + 1; else if(p.c === 1) P.mt = (P.mt || 0) + 1;
   p.inSh = true; p.c = 0; P.inSh++;
-  sfx.coin(); floatText(L(`${p.n} в домике! 🏠`, `${p.n} is safe! 🏠`), smAt(P1_DOOR.x, P1_DOOR.z, 1.3), '#D9527E');
+  sfx.coin(); smFloat(L(`${p.n} в домике! 🏠`, `${p.n} is safe! 🏠`), smAt(P1_DOOR.x, P1_DOOR.z, 1.3), '#D9527E');
   const from = p.root.position.clone(), to = smAt(P1_DOOR.x, P1_DOOR.z - 0.6), s0 = p.root.scale.x;
   tween(0.5, k => { p.root.position.lerpVectors(from, to, k); p.root.scale.setScalar(s0*(1 - k*0.8)); }, ease.io).then(() => { p.root.visible = false; });
 }
@@ -396,335 +611,333 @@ function p1Net(m){
   else if(m.k === 'np' && !SM.host) m.a.forEach(([x, z], j) => { const n = SM.npc[j]; if(n){ n.nx = x; n.nz = z; } });
   else if(m.k === 'win' && !SM.host) p1WinFx();
 }
-function p1HomeFx(p){ sfx.coin(); floatText(L(`${p.n} в домике! 🏠`, `${p.n} is safe! 🏠`), smAt(P1_DOOR.x, P1_DOOR.z, 1.3), '#D9527E'); p.root.visible = false; }
+function p1HomeFx(p){ sfx.coin(); smFloat(L(`${p.n} в домике! 🏠`, `${p.n} is safe! 🏠`), smAt(P1_DOOR.x, P1_DOOR.z, 1.3), '#D9527E'); p.root.visible = false; }
 
 /* =====================================================================================================
-   Часть 2. 🛟 Спасаем всех: плывём за плотом акулы по 4 полосам и подбираем соседей
+   Часть 2. 🛟 Спасаем всех — открытое море: мы на плоту, большие валы то поднимают соседей, то прячут.
+   Коснись соседа на гребне — летит спасательный круг; потом тяни верёвку пальцем к себе. Спасённые тянут вместе с тобой
    ===================================================================================================== */
-const P2_LN = 1.1, p2X = l => (l - 1.5)*P2_LN, P2_V = 5, P2_VY = 7.6, P2_G = 21, P2_RAFT = 15;   // плот — на 15 м впереди
-const P2_LEAD = 1;   // Пинг спасает соседей не больше, чем ты, плюс один
-const P2_NB = [
-  {n:L('Белый медведь', 'The polar bear'), make(){ const g = feBearMake(); g.scale.setScalar(0.3); return g; }},
-  {n:L('Мама-калан', 'Mummy otter'), off:-Math.PI/2, make(){ const g = DV_MAKE.otter(); g.scale.setScalar(0.62); return g; }},
-  {n:L('Черепаха', 'The turtle'), off:-Math.PI/2, make(){ const g = DV_MAKE.turtle(); g.scale.setScalar(0.5); return g; }},
-  {n:L('Мама Лучика', 'Little Ray’s mum'), make(){ const s = rsSealLook({c:0xE3E9F2}, '#FFD66B', 0.3); return s.root; }},
-  {n:L('Крабик', 'The crab'), make(){ const g = DV_MAKE.crab(); g.scale.setScalar(0.7); return g; }},
-  {n:L('Пингвинёнок', 'The penguin chick'), make(){ const s = makePenguin({name:'', f:true, color:0x7C8DB5}); s.root.scale.setScalar(0.26); return s.root; }},
-  // маленькая история Пинга: его льдину с домиком уносит, он боится прыгать — малыш подбадривает (p2PingMeet)
-  {n:L('Пинг', 'Ping'), ping:true, make(){ const s = makePenguin(PENG); s.root.scale.setScalar(0.28); return s.root; }}
+const P2_NB = [   // w — сколько тянуть (в высотах экрана), z — как далеко
+  {n:L('Мама-калан', 'Mummy otter'), w:0.7, z:-6, off:-Math.PI/2, make(){ const g = DV_MAKE.otter(); g.scale.setScalar(0.95); return g; }},
+  {n:L('Черепаха', 'The turtle'), w:0.8, z:-7, off:-Math.PI/2, make(){ const g = DV_MAKE.turtle(); g.scale.setScalar(0.7); return g; }},
+  {n:L('Мама Лучика', 'Little Ray’s mum'), w:0.9, z:-9.5, make(){ const s = rsSealLook({c:0xE3E9F2}, '#FFD66B', 0.42); return s.root; }},
+  {n:L('Крабик', 'The crab'), w:0.8, z:-7.5, make(){ const g = DV_MAKE.crab(); g.scale.setScalar(1); return g; }},
+  {n:L('Пингвинёнок', 'The penguin chick'), w:0.8, z:-10, make(){ const s = makePenguin({name:'', f:true, color:0x7C8DB5}); s.root.scale.setScalar(0.36); return s.root; }},
+  {n:L('Белый медведь', 'The polar bear'), w:1.9, z:-8, big:true, make(){ return smBear(0.42); }},   // тяжёлый — тут и пригодятся все спасённые
+  // маленькая история Пинга: его льдину с домиком уносит, он боится — малыш подбадривает (p2PingMeet)
+  {n:L('Пинг', 'Ping'), w:1.6, z:-7.5, ping:true, make(){ const s = makePenguin(PENG); s.root.scale.setScalar(0.38); return s.root; }}
 ];
 const P2_CHEER = [   // малыш подбадривает — Пинг отвечает
   [L('Пинг, я здесь! Не бойся!', 'Ping, I’m here! Don’t be scared!'), L('Правда? Ты рядом?..', 'Really? You’re here?..')],
-  [L('Ты самый храбрый пингвин на острове!', 'You’re the bravest penguin on the island!'), L('Я… я храбрый!', 'I… I am brave!')],
-  [L('Прыгай — мы тебя поймаем! Раз, два…', 'Jump — we’ll catch you! One, two…'), L('…ТРИ! Уф! Спасибо, друг! 💙', '…THREE! Phew! Thank you, friend! 💙')]
+  [L('Ты самый храбрый пингвин!', 'You’re the bravest penguin!'), L('Я… я храбрый!', 'I… I am brave!')],
+  [L('Лови круг — мы тебя вытянем!', 'Catch the ring — we’ll pull you in!'), L('Бросай! Я готов! 💙', 'Throw it! I’m ready! 💙')]
 ];
+const P2_SEAT = [[-1.3, 0.62], [-0.42, 0.78], [-1.42, -0.4], [0.42, 0.74], [1.2, 0.6], [1.42, -0.35]];
+const P2_OK = 0.02;   // насколько соседа должно поднять, чтобы круг долетел (доля высоты волны)
+const p2Amp = () => 0.42 + SM.P.got*0.055;
+const p2Ok = r => r.brave || SM.helped || (r.y + 0.32)/Math.max(0.2, SM.sea.u.uA.value) > P2_OK;
 const P2 = {
   helpAt:3,
-  intro:() => [L('Шторм раскалывает льдины! Соседей уносит в море 🌊', 'The storm is breaking the ice! Our neighbours are drifting out to sea 🌊'),
-    L('Акула тянет плот 🦈 Подплывай к льдинке с соседом — он прыгнет на плот', 'The shark is pulling a raft 🦈 Swim up to a floe with a neighbour — they jump onto the raft'),
-    L('Проведи пальцем ⬅️ ➡️ — полоса, коснись — прыжок через вал 🌊', 'Swipe ⬅️ ➡️ to change lane, tap to jump over a wave 🌊')],
+  intro:() => [L('Шторм расколол льдины! Соседей уносит в море 🌊', 'The storm broke the ice! Our neighbours are drifting out to sea 🌊'),
+    L('Соседа подняло на волну — коснись его, бросим круг! 🛟', 'A wave lifts a neighbour — tap them to throw the ring! 🛟'),
+    L('Поймал? Тяни пальцем вниз ⬇️', 'Got it? Pull down with your finger ⬇️')],
   setup(){
     const G = SM.grp, P = SM.P;
-    P.water = smWater(0x4A80A3);
-    // пунктир полос на воде (едет вместе с нами)
-    const lt = canvasTex(128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.45)'; for(const x of [32, 64, 96]) g.fillRect(x - 2, 0, 4, h*0.55); });
-    lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.set(1, 18);
-    const lanes = new THREE.Mesh(new THREE.PlaneGeometry(P2_LN*4, 60), new THREE.MeshBasicMaterial({map:lt, transparent:true, depthWrite:false}));
-    lanes.rotation.x = -Math.PI/2; G.add(lanes); P.lanes = lanes; P.laneTex = lt;
-    P.z = 0; P.sp = 0; P.rows = []; P.rid = 0; P.genZ = 10; P.queue = P2_NB.map((d, i) => i); P.got = 0; P.shells = 0; P.zT = 0; P.nbGap = 0;
-    P.rnd = rsRand(Math.floor(Math.random()*1e9));
-    // плот с сиденьями и акула с верёвкой
-    const raft = new THREE.Group(); G.add(raft); P.raft = raft;
-    for(let i = 0; i < 5; i++){ const log = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 2.3, 10), toon(0xC99A6B)), 1.06); log.rotation.z = Math.PI/2; log.position.set(0, 0, -0.75 + i*0.36); raft.add(log); }
-    P.seats = [[-0.7, -0.5], [0, -0.55], [0.7, -0.5], [-0.7, 0.35], [0, 0.4], [0.7, 0.35]];
-    const sh = DV_MAKE.shark(); sh.scale.setScalar(0.62); sh.rotation.y = Math.PI/2; G.add(sh); P.shark = sh;
-    const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3(), new V3()]), new THREE.LineBasicMaterial({color:0x3B3A4A})); rope.frustumCulled = false; G.add(rope); P.rope = rope;
-    const lh = smLighthouse(); lh.scale.setScalar(0.7); G.add(lh); P.lh = lh;
-    for(let z = 0; z < 400; z += 22) for(const sd of [-1, 1]){
-      const s = 1.2 + ((z*7 + sd*3) % 5)*0.35, b = addOutline(new THREE.Mesh(new THREE.ConeGeometry(s, s*1.3, 6), toon(0xDCE8F2)), 1.04);
-      b.position.copy(smAt(sd*(8 + (z*13) % 6), -z - sd*7, s*0.4 - 0.3)); G.add(b);
-    }
-    SM.me = p2Swimmer(smMe(), 'me', SM.host ? 1 : 2);
-    let g = null;
-    const ok = () => SM && SM.st === 'go';
-    mgOn(mgRoot, 'pointerdown', e => { if(e.target.closest('button')) return; e.preventDefault(); g = ok() ? {id:e.pointerId, x:e.clientX, y:e.clientY, used:false} : null; });
-    mgOn(mgRoot, 'pointermove', e => {
-      if(!g || g.used || e.pointerId !== g.id || !ok()) return;
-      const dx = e.clientX - g.x, dy = e.clientY - g.y;
-      if(SM.P.cheer) return;
-      if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)){ g.used = true; p2Lane(SM.me, Math.sign(dx)); }
-      else if(dy < -34 && -dy > Math.abs(dx)){ g.used = true; p2Jump(SM.me); }
+    P.sea = smSea(0.42, [0, 0, 1.75, 0.95]);
+    Object.assign(P, {on:[], got:0, rid:0, queue:P2_NB.map((d, i) => i), nbT:0, zT:0, kT:0, big:null, bigs:0, hand:{}, y:0, pull:0, side:1, camY:0});
+    const raft = new THREE.Group(); G.add(raft); P.raft = raft; raft.rotation.order = 'YXZ';
+    for(let i = 0; i < 6; i++){ const log = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 3.5 - (i % 2)*0.16, 12), toon(i % 2 ? 0xB98956 : 0xC99A6B)), 1.05); log.rotation.z = Math.PI/2; log.position.set(0, 0, -0.93 + i*0.37); raft.add(log); }
+    for(const x of [-1.25, 1.25]){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 2.2), toon(0xFFFDF8)); b.position.set(x, 0.2, 0); raft.add(b); }
+    smBake(raft);
+    // акула тянет плот и приносит круг, если промахнулись; Клякса светит с носа
+    const sh = smShark(0.7); G.add(sh); P.shark = sh; P.shAt = {x:-1.5, z:-3.1, a:2.3};
+    P.sRope = smRope(5, 0xC9A06B); G.add(P.sRope);
+    const bl = smBlot(0.3); bl.position.set(1.3, 0.3, -0.8); raft.add(bl); P.blot = bl;
+    const lh = smTower(0.62); G.add(lh); P.lh = lh; const u = lh.userData; u.lamp.material.color.setHex(0xFFF1B8); u.glow.material.opacity = 0.8; u.glow.scale.setScalar(3);
+    P.bergs = []; for(let i = 0; i < 8; i++){ const s = 1.6 + (i*7 % 5)*0.4, b = makeBerg(s, i + 3); b.position.copy(smAt((i % 2 ? 1 : -1)*(7 + (i*5 % 7)*1.6), -14 - i*4.2, -0.5)); G.add(b); P.bergs.push(b); }
+    for(const w of [1, 2]){ const ring = smRing(); ring.visible = false; G.add(ring); const rope = smRope(8, 0xF1E4C8); rope.visible = false; G.add(rope); P.hand[w] = {ring, rope, r:null, fly:null, back:0}; }
+    const s = smMe(); s.root.scale.setScalar(0.46); SM.me = p2Crew(s, 'me', SM.host ? -0.5 : 0.45);
+    let g = null; const ok = () => SM && SM.st === 'go';
+    mgOn(mgRoot, 'pointerdown', e => {
+      if(e.target.closest('button')) return; e.preventDefault(); if(!ok()) return;
+      g = {id:e.pointerId, y:e.clientY, x:e.clientX};
+      const P = SM.P, h = P.hand[p2Who()];
+      if(P.cheer) return p2Cheer(1);
+      if(h.r){ p2Pull(0.05); return; }   // уже держим верёвку: и касание чуть-чуть тянет
+      if(h.fly || h.back > 0) return;
+      let best = null, bd = Math.max(80, innerWidth*0.2);
+      for(const r of P.on){ if(r.st !== 'sea' || !r.ready) continue; const q = toScreen(r.o.position.clone().add(new V3(0, 0.5, 0))), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if(d < bd){ bd = d; best = r; } }
+      if(best) p2Throw(best); else sfx.tick();
     });
-    mgOn(mgRoot, 'pointerup', e => { if(!g || e.pointerId !== g.id) return; const t = g; g = null; if(!t.used && ok()){ if(SM.P.cheer) p2Cheer(1); else p2Jump(SM.me); } });
-    mgOn(mgRoot, 'pointercancel', () => g = null);
+    mgOn(mgRoot, 'pointermove', e => {
+      if(!g || g.id !== e.pointerId || !ok()) return;
+      const dy = e.clientY - g.y, dx = Math.abs(e.clientX - g.x); g.y = e.clientY; g.x = e.clientX;
+      if(!SM.P.cheer && (dy > 0 || dx > 0)) p2Pull((Math.max(0, dy) + dx*0.25)/innerHeight);
+    });
+    const up = e => { if(g && g.id === e.pointerId) g = null; };
+    mgOn(mgRoot, 'pointerup', up); mgOn(mgRoot, 'pointercancel', up);
     mgOn(window, 'keydown', e => {
-      if(!ok() || e.repeat) return;
-      if(SM.P.cheer){ if(e.key === 'ArrowUp' || e.key === ' '){ e.preventDefault(); p2Cheer(1); } return; }
-      if(e.key === 'ArrowLeft'){ e.preventDefault(); p2Lane(SM.me, -1); }
-      else if(e.key === 'ArrowRight'){ e.preventDefault(); p2Lane(SM.me, 1); }
-      else if(e.key === 'ArrowUp' || e.key === ' '){ e.preventDefault(); p2Jump(SM.me); }
+      if(!ok() || !/^(Arrow(Up|Down)| )$/.test(e.key)) return; e.preventDefault();
+      const P = SM.P, h = P.hand[p2Who()]; if(P.cheer){ if(!e.repeat) p2Cheer(1); return; }
+      if(h.r) p2Pull(0.06); else if(!h.fly && h.back <= 0 && !e.repeat){ const r = P.on.filter(r => r.st === 'sea' && r.ready).sort((a, b) => p2Ok(b) - p2Ok(a))[0]; if(r) p2Throw(r); }
     });
   },
-  hud(){ const P = SM.P; smHud(`${smPart()}<span class="pill">🛟 <b>${P.got}/${P2_NB.length}</b></span><span class="pill">🐚 <b>${P.shells}</b></span>${smBar(P.got/P2_NB.length)}`); },
+  hud(){ const P = SM.P; smHud(`${smPart()}<span class="pill">🛟 <b>${P.got}/${P2_NB.length}</b></span>${smBar(P.got/P2_NB.length)}`); },
   step(dt){
-    const P = SM.P, go = SM.st === 'go' || SM.st === 'end';
-    if(go){
-      const want = SM.st === 'end' || P.cheer ? 0 : P2_V*(SM.helped ? 0.84 : 1);
-      P.sp += (want - P.sp)*Math.min(1, dt*(SM.st === 'end' ? 1.5 : 1.2));
-      const z0 = P.z; P.z += P.sp*dt;
-      if(SM.st === 'go'){
-        if(SM.host) p2Gen();
-        for(const p of [SM.me, SM.pal]){ if(!p || p.gone || p.kind === 'net') continue; if(p.kind === 'ping') p2AI(p, dt); p2Body(p, dt, z0); }
-      }
-    }
-    if(SM.pal && SM.pal.kind === 'net' && !SM.pal.gone){ const p = SM.pal; p.x += (p.nx - p.x)*Math.min(1, dt*12); p.y += (p.ny - p.y)*Math.min(1, dt*14); }
-    if(SM.mode === 'net' && SM.host && (P.zT -= dt) <= 0){ P.zT = 0.5; netSend({t:'sme', k:'z2', z:+P.z.toFixed(2)}); }
-    // мимо соседа проплыли — вернётся позже; позади — убираем
-    P.rows = P.rows.filter(r => {
-      if(r.z < P.z - 4){
-        if(r.k === 'nb' && !r.got && SM.host && SM.st === 'go'){ P.queue.unshift(r.n); P.nbGap = 0; floatText(r.ping ? L('Пинг, держись! Мы вернёмся! 🔄', 'Hold on, Ping! We’ll come back! 🔄') : L('Вернёмся за ним! 🔄', 'We’ll come back! 🔄'), smAt(p2X(r.ln), -P.z, 1.2), '#2E6FA8'); }
-        if(r.o) SM.grp.remove(r.o); return false;
-      }
-      return true;
-    });
-    if(P.cheer && P.cheer.r.o){ const r = P.cheer.r; r.z += (P.z + 2.6 - r.z)*Math.min(1, dt*3); r.o.position.z = smAt(0, -r.z).z; }   // льдина Пинга ждёт чуть впереди — её видно из-за малыша
-    for(const r of P.rows){
-      if(r.ping && r.o && !r.said && r.z < (P.rz || 99) - 1.2){ r.said = true; p2PingSwept(); smSay(SM.mode === 'ping' ? L('Пинг кинулся к своему домику — и льдину уносит вместе с ним! Плыви к нему!', 'Ping rushed to his little house — and now the floe is drifting away with him! Swim to him!')
-        : L('Смотри, это домик Пинга! Его льдину уносит в море! Плыви к нему!', 'Look, it’s Ping’s little house! His floe is drifting out to sea! Swim to him!'), 3600); }
-      if(r.o){ const show = r.z < (P.rz || 99) - 1.2; if(show && !r.o.visible){ r.o.visible = true; r.o.scale.setScalar(0.3); tween(0.3, k => { if(r.o) r.o.scale.setScalar(0.3 + 0.7*k); }, ease.back); } else if(!show) r.o.visible = false; }
-      if(r.k === 'nb' && r.o && !r.got){ r.o.position.y = smAt(0, 0, -0.18 + Math.sin(now*2 + r.z)*0.05).y; r.o.rotation.z = Math.sin(now*1.6 + r.z)*0.05;
-        if(r.ping && r.m){ const f = P.cheer && P.cheer.r === r ? 1 - P.cheer.n/P2_CHEER.length : 1; r.m.rotation.z = Math.sin(now*22)*0.07*f; } }   // Пинг дрожит, пока боится
-      if(r.k === 'wave' && r.o) r.o.position.y = smAt(0, 0, -0.05 + Math.sin(now*3 + r.z)*0.04).y;
-      if(r.k === 'sh' && r.o) r.o.children.forEach(c => { if(c.visible) c.rotation.y += dt*3; });
-    }
-    // плот и акула впереди
-    const rz = P.rz = P.z + P2_RAFT, shz = rz + 3.2;   // плот впереди; всё, что на воде, показывается из-за плота
-    P.raft.position.copy(smAt(Math.sin(now*0.7)*0.3, -rz, -0.2 + Math.sin(now*2.2)*0.05)); P.raft.rotation.z = Math.sin(now*1.7)*0.04;
-    P.shark.position.copy(smAt(Math.sin(now*0.7 + 0.5)*0.35, -shz, -0.05)); P.shark.rotation.z = Math.sin(now*6)*0.05;
-    const tail = P.shark.children.find(c => c.position.x === -1.0); if(tail) tail.rotation.y = Math.sin(now*8)*0.4;
-    const ra = P.rope.geometry.attributes.position;
-    const a = P.shark.position.clone().add(new V3(0, 0.05, 0.5)), b = P.raft.position.clone().add(new V3(0, 0.1, -0.95));
-    ra.setXYZ(0, a.x, a.y, a.z); ra.setXYZ(1, (a.x + b.x)/2, Math.min(a.y, b.y) - 0.12, (a.z + b.z)/2); ra.setXYZ(2, b.x, b.y, b.z); ra.needsUpdate = true;
-    P.lh.position.copy(smAt(-4.5, -(P.z + 60), -0.4));
+    const P = SM.P, go = SM.st === 'go', S = SM.sea.u;
+    S.uA.value += (p2Amp() - S.uA.value)*Math.min(1, dt*0.5); SM.light += (0.56 - P.got*0.012 - SM.light)*Math.min(1, dt);
+    if(SM.host && go) p2Spawn(dt);
+    if(SM.mode === 'net' && SM.host && (P.zT -= dt) <= 0){ P.zT = 0.5; netSend({t:'sme', k:'z2', z:+SM.t.toFixed(2)}); }
+    // девятый вал: поднимает всех разом
+    if(P.big){ P.big.z += dt*8; S.uB.value.set(P.big.z, 3, 1.7); if(P.big.z > -3 && !P.big.said){ P.big.said = true; sfx.whoosh(); smFloat(L('У-у-ух! 🌊', 'Whe-e-e! 🌊'), smAt(0, 0, P.y + 2.4), '#2E6FA8'); } if(P.big.z > 18){ P.big = null; S.uB.value.z = 0; } }
+    // плот качается на волне
+    P.y = smSeaY(0, 0) + 0.34; const tilt = (smSeaY(0, 1) - smSeaY(0, -1))/2, roll = (smSeaY(1.4, 0) - smSeaY(-1.4, 0))/2.8;
+    P.raft.position.copy(smAt(0, 0, P.y)); P.raft.rotation.set(tilt*0.9, 0, roll*0.8);
+    P.pull = Math.max(0, P.pull - dt*2.4);
+    // камера: из-за плота в море; едет вверх-вниз вместе с волной
+    const asp = camera.aspect, far = Math.max(1, Math.min(1.42, 0.66/asp)); P.camY += (P.y - P.camY)*Math.min(1, dt*2.5);
+    runCam.pos.copy(smAt(0, 9.2*far, 4.3*far + P.camY*0.5)); runCam.look.copy(smAt(0, -3.4, 0.95 + P.camY*0.35));
+    P.hw = z => Math.min(4.2, (9.2*far - z)*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*asp*0.7);
+    for(const r of P.on) p2Float(r, dt);
+    for(const w of [1, 2]) p2Hand(w, dt);
+    if(SM.host) for(const r of P.on) if(r.st === 'rope' && r.k > 0 && now - r.pT > 0.7) r.k = Math.max(0, r.k - dt*0.04);   // отпустила — волна чуть относит
+    if(SM.mode === 'net' && SM.host && (P.kT -= dt) <= 0){ P.kT = 0.15; const a = P.on.filter(r => r.st === 'rope').map(r => [r.id, +r.k.toFixed(3)]); if(a.length) netSend({t:'sme', k:'k', a}); }
+    // акула с верёвкой
+    const A = P.shAt, sh = P.shark, fetch = P.fetch, tx = fetch ? fetch.x : -1.5 + Math.sin(now*0.8)*0.25, tz = fetch ? fetch.z : -3.1, dx = tx - A.x, dz = tz - A.z, d = Math.hypot(dx, dz);
+    if(d > 0.05){ const s = Math.min(d, dt*(fetch ? 9 : 5)); A.x += dx/d*s; A.z += dz/d*s; }
+    if(fetch && d < 0.6){ sfx.coin(); P.fetch = null; smFloat(L('Держи круг! 🦈', 'Here’s the ring! 🦈'), smAt(A.x, A.z, 0.4), '#D9527E'); }
+    A.a += smAng(d > 0.4 ? Math.atan2(-dz, dx) : 2.3, A.a)*Math.min(1, dt*6);
+    sh.position.copy(smAt(A.x, A.z, smSeaY(A.x, A.z) + 0.1)); sh.rotation.set(0, A.a, Math.sin(now*6)*0.05);
+    const tail = sh.children.find(c => c.position.x === -1.0); if(tail) tail.rotation.y = Math.sin(now*8)*0.4;
+    P.sRope.visible = !fetch && d < 0.6; if(P.sRope.visible) P.sRope.userData.set(sh.position.clone().add(new V3(0.45, 0.15, 0.4)), P.raft.localToWorld(new V3(-1.2, 0.1, -1.05)), 0.1);
+    // маяк на горизонте всё ближе
+    const lz = -44 + P.got*3; P.lz = P.lz == null ? lz : P.lz + (lz - P.lz)*Math.min(1, dt*0.4); P.lh.position.copy(smAt(-P.hw(P.lz)*0.35 - 1, P.lz, -0.6)); P.lh.userData.beam.visible = true; P.lh.userData.beam.rotation.y = now*0.6;
     for(const p of [SM.me, SM.pal]) if(p) p2Draw(p, dt);
-    P.water.position.copy(smAt(0, -P.z - 20, -0.32));
-    P.lanes.position.copy(smAt(0, -P.z - 22, -0.28)); P.laneTex.offset.y = (P.z/60*18) % 1;
-    const far = Math.max(1, Math.min(1.5, 0.62/camera.aspect));
-    runCam.pos.copy(smAt(0.2, -(P.z - 9.4*far), 4.9*far**1.7 - 0.25));
-    runCam.look.copy(smAt(0, -(P.z + 6.5 + (far - 1)*6), 0.4));
+    P.raft.children.forEach(o => { if(o.userData.crew){ o.position.y = o.userData.y + Math.abs(Math.sin(now*3 + o.position.x*2))*0.05; o.rotation.x = -P.pull*0.28; } });
+    if(SM.pal && SM.pal.kind === 'ping' && go && !P.cheer && !P.hand[1].r && P.on.some(r => r.st === 'sea' && r.ready) && now - (P.act || SM.t0 || now) > 7) smBotWait(SM.pal, 'Бросай круг, когда подняло! 🛟', 'Throw when they’re up high! 🛟');
+    if(P.act == null) P.act = now;
     this.hud();
   },
-  help(){
-    floatText(L('Я поплыву потише! 🦈', 'I’ll swim slower! 🦈'), SM.P.shark.position.clone().add(new V3(0, 1, 0)), '#D9527E');
-    smSay(L('Акула плывёт помедленнее — успеешь! 💗', 'The shark is slowing down — you’ll make it! 💗'), 2400);
+  help(){   // Клякса ныряет и держит льдины соседей над водой: теперь круг долетает всегда
+    const P = SM.P; if(P.blot.parent) P.blot.parent.remove(P.blot); SM.grp.add(P.blot); P.blotSea = true; P.blot.scale.setScalar(0.4); sfx.good();
+    smSay(L('Клякса поднимает льдинку — бросай! 🐙', 'Blot is lifting the floe — throw now! 🐙'), 2600);
+    if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'hlp'});
   }
 };
-function p2Swimmer(s, kind, ln){
-  SM.grp.add(s.root); s.swimming = true;
-  return {root:s.root, seal:s, kind, ln, x:p2X(ln), y:0, vy:0, air:false, tumble:0, nx:p2X(ln), ny:0, aiT:0, gone:false};
+const p2Who = () => SM.host ? 1 : 2;   // чья рука: 1 — хозяин, 2 — гость
+function p2Crew(s, kind, x){ SM.P.raft.add(s.root); return {root:s.root, seal:s, kind, x, y:0, tumble:0, gone:false, yaw:Math.PI}; }
+const p2Swimmer = (s, kind) => p2Crew(s, kind, SM.host ? 0.45 : -0.5);   // напарник (stormRun)
+function smRing(){
+  const g = new THREE.Group(), R = 0.34;
+  g.add(addOutline(new THREE.Mesh(new THREE.TorusGeometry(R, 0.12, 10, 28), toon(0xFFFDF8)), 1.1));
+  for(let i = 0; i < 4; i++){ const a = new THREE.Mesh(new THREE.TorusGeometry(R, 0.127, 10, 8, Math.PI/5), toon(0xE05A5A)); a.rotation.z = i*Math.PI/2; g.add(a); }
+  smBake(g); g.rotation.x = -Math.PI/2; return g;
 }
-function p2Jump(p){ if(!p.air && p.tumble <= 0 && SM.st === 'go'){ p.air = true; p.vy = P2_VY; if(p === SM.me){ sfx.whoosh(); SM.P.act = now; } } }
-function p2Lane(p, d){ const n = p.ln + d; if(p === SM.me) SM.P.act = now; if(n < 0 || n > 3){ if(p === SM.me) sfx.tick(); return; } p.ln = n; if(p === SM.me) sfx.tap(); }
-function p2Bonk(p){
-  if(p.tumble > 0) return;
-  p.tumble = 0.7; sfx.plop();
-  floatText(p.kind === 'ping' ? L('Кря!', 'Quack!') : L(['Бульк!', 'Ой!', 'Буль-буль!'], ['Blub!', 'Oops!', 'Glug!'])[Math.floor(Math.random()*3)], smAt(p.x, -SM.P.z, p.y + 1), '#2E6FA8');
-  if(p === SM.me){ sfx.arf(); smMiss(); if(SM.misses === 1) smSay(L('Ничего! Плывём дальше 🌊', 'No problem! Keep swimming 🌊'), 1800); }
+const smRopeGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6), smUp = new V3(0, 1, 0);
+function smRope(n, col){   // верёвка из n звеньев с провисом
+  const g = new THREE.Group(), m = toon(col), a = new V3(), b = new V3();
+  const im = new THREE.InstancedMesh(smRopeGeo, m, n), c = new THREE.Object3D(); im.frustumCulled = false; g.add(im);
+  g.userData.set = (p, q, sag) => { const at = (k, o) => { o.lerpVectors(p, q, k); o.y -= Math.sin(k*Math.PI)*sag; return o; };
+    for(let i = 0; i < n; i++){ at(i/n, a); at((i + 1)/n, b); c.position.copy(a).add(b).multiplyScalar(0.5); const l = a.distanceTo(b); c.scale.set(1, l, 1); c.quaternion.setFromUnitVectors(smUp, b.sub(a).normalize()); c.updateMatrix(); im.setMatrixAt(i, c.matrix); } im.instanceMatrix.needsUpdate = true; };
+  return g;
 }
-function p2Row(r){
-  const P = SM.P, g = new THREE.Group(); r.o = g; g.visible = false; SM.grp.add(g);
-  if(r.k === 'nb'){
-    const fl = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.3, 14), toon(0xE6F2FA)), 1.05); g.add(fl);
-    const d = P2_NB[r.n], m = d.make(); m.position.y = 0.15; m.rotation.y = d.off || 0; g.add(m); r.m = m;
-    const sp = smSprite('🆘', '#D9527E'); sp.position.y = 1.4; sp.scale.multiplyScalar(0.8); g.add(sp);
-    if(d.ping){   // льдина Пинга: пошире, с его голубым домиком и флажком-рыбкой (js/neighbors.js)
-      r.ping = true; fl.scale.set(1.35, 1, 1.2); m.position.x = 0.32;
-      const h = nbHouse(); h.scale.setScalar(0.55); h.position.set(-0.38, 0.15, -0.1); h.rotation.y = 0.5; g.add(h);
-      sp.position.y = 1.55;
-    }
-    g.position.copy(smAt(p2X(r.ln), -r.z, -0.18));
-  } else if(r.k === 'wave'){
-    const w = smRoll(P2_LN*2 - 0.1, 0.3); g.add(w); g.position.copy(smAt((p2X(r.ln) + p2X(r.ln + 1))/2, -r.z, -0.05));
-  } else if(r.k === 'berg'){
-    const b = addOutline(new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 6), toon(0xF3FAFD)), 1.05); b.position.y = 0.3; g.add(b);
-    g.position.copy(smAt(p2X(r.ln), -r.z, -0.2));
-  } else {
-    for(let i = 0; i < 4; i++){ const s = makeShell(0xFFC2D1); s.scale.multiplyScalar(0.75); s.rotation.x = 0.9; s.position.set(0, 0.3, -i*1.2); g.add(s); }
-    g.position.copy(smAt(p2X(r.ln), -r.z, 0));
+/* ---------- соседи в море ----------
+   P.on: {id, n — кто (P2_NB), fx — место по ширине −1…1, z, st: sea → rope, k — сколько подтянули 0…1, w — кто тянет, ready — приплыл на место} */
+function p2Spawn(dt){
+  const P = SM.P; if((P.nbT -= dt) > 0 || !P.queue.length || P.cheer) return;
+  const n = P.queue[0], d = P2_NB[n], max = d.ping || d.big || P.got < 1 ? 1 : 2;   // медведь и Пинг — по одному: вся команда занята ими
+  if(P.on.length >= max || P.on.some(r => P2_NB[r.n].big)) return;
+  if(P.got >= 2 + P.bigs*2 && P.bigs < 2 && !P.big){ P.bigs++; p2Big(); P.nbT = 2.5; return; }
+  P.queue.shift(); P.nbT = 1.6; P.side = -P.side;
+  const m = {id:P.rid++, n, fx:d.ping || d.big ? 0.25 : +(P.side*(0.35 + Math.random()*0.5)).toFixed(2)};
+  p2Add(m); if(SM.mode === 'net') netSend({t:'sme', k:'nb', r:m});
+}
+function p2Big(){
+  SM.P.big = {z:-42}; smWindSfx(); smSay(L('Большая волна! Держитесь! 🌊', 'A big wave! Hold tight! 🌊'), 2200);
+  if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'bg'});
+}
+function p2Add(m){
+  const P = SM.P, d = P2_NB[m.n], g = new THREE.Group(), r = {...m, z:-26, y:0, st:'sea', k:0, kk:0, pT:0, o:g, ready:false}; SM.grp.add(g);
+  const fl = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.9, 0.34, 18), [toon(0x9CCBE6), toon(0xDDEBF3), toon(0x9CCBE6)]), 1.05); g.add(fl);
+  const fo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.25, 24), new THREE.MeshBasicMaterial({color:0xFFFFFF, transparent:true, opacity:0.6, depthWrite:false})); fo.rotation.x = -Math.PI/2; fo.position.y = 0.03; g.add(fo); r.foam = fo;
+  const o = smBake(new THREE.Group().add(d.make())); o.position.y = 0.17; o.rotation.y = d.off || 0; g.add(o); r.m = o;
+  const sp = smSprite('🆘', '#D9527E'); sp.position.y = d.big ? 2.5 : 1.85; sp.scale.multiplyScalar(1.5); g.add(sp); r.sp = sp;
+  const go = smSprite('🛟', '#D9527E'); go.position.y = sp.position.y; go.visible = false; g.add(go); r.go = go;
+  if(d.ping){   // льдина Пинга: пошире, с его голубым домиком (js/neighbors.js)
+    r.ping = true; fl.scale.set(1.5, 1, 1.2); fo.scale.set(1.5, 1.2, 1); o.position.x = 0.5;
+    const h = smBake(nbHouse()); h.scale.setScalar(0.72); h.position.set(-0.55, 0.17, -0.1); h.rotation.y = 0.5; g.add(h);
+    p2PingSwept(); smSay(L('Это домик Пинга! Его уносит! 🏠🌊', 'It’s Ping’s little house! It’s drifting away! 🏠🌊'), 3000);
   }
-  P.rows.push(r);
+  P.on.push(r);
 }
-function p2Gen(){   // хозяин раскладывает впереди: соседи, валы, айсберги, ракушки
-  const P = SM.P, rnd = P.rnd;
-  while(P.genZ < P.z + 46){
-    P.genZ += 6.2 + rnd()*2.2;
-    let r;
-    if(P.queue.length && P.nbGap >= 3 && P.got + P.rows.filter(q => q.k === 'nb' && !q.got).length < P2_NB.length){
-      // сосед — не в твоей полосе: к нему надо подплыть (иначе можно стоять и собирать всех); после промахов,
-      // если ты плывёшь (недавно меняла полосу или прыгала), — прямо перед тобой
-      const l = Math.floor(rnd()*3);
-      r = {k:'nb', n:P.queue.shift(), ln:l >= SM.me.ln ? l + 1 : l}; P.nbGap = 0;
-      if(SM.helped && now - (P.act || -99) < 8) r.ln = SM.me.ln;
-
-    } else {
-      const k = rnd(), help = SM.helped ? 0.5 : 1;
-      r = k < 0.36 ? {k:'wave', ln:Math.floor(rnd()*3)} : k < 0.36 + 0.3*help ? {k:'berg', ln:Math.floor(rnd()*4)} : {k:'sh', ln:Math.floor(rnd()*4)};
-      P.nbGap++;
-    }
-    r.id = P.rid++; r.z = +P.genZ.toFixed(2); r.hit = new Set();
-    p2Row(r);
-    if(SM.mode === 'net') netSend({t:'sme', k:'row', r:{id:r.id, k:r.k, z:r.z, ln:r.ln, n:r.n}});
-  }
+function p2Float(r, dt){
+  const P = SM.P, d = P2_NB[r.n];
+  if(!r.ready){ r.z += Math.max(1.2, (d.z - r.z)*1.5)*dt; if(r.z >= d.z - 0.15){ r.z = d.z; r.ready = true; if(r.ping && SM.host) p2PingMeet(r); } }
+  r.kk += (r.k - r.kk)*Math.min(1, dt*8);
+  const z = r.z + (-1.9 - r.z)*r.kk, x = r.fx*P.hw(r.z)*(1 - r.kk*0.75); r.x = x; r.cz = z;
+  let y = smSeaY(x, z); if(SM.helped && r.st === 'sea') y = Math.max(y, SM.sea.u.uA.value*0.35 - 0.32); r.y = y;
+  r.o.position.copy(smAt(x, z, y + 0.12)); r.o.rotation.set((smSeaY(x, z + 0.8) - smSeaY(x, z - 0.8))/1.6*0.8, 0, (smSeaY(x + 0.8, z) - smSeaY(x - 0.8, z))/1.6*0.8 + Math.sin(now*2 + r.id)*0.04);
+  const up = r.st === 'sea' && r.ready && !P.cheer && p2Ok(r) && (!r.ping || r.brave), base = 1.5;
+  r.go.visible = up; r.sp.visible = r.st === 'sea' && !up && !P.cheer; r.go.scale.set(1.9*base*(1.15 + Math.sin(now*9)*0.12), 0.71*base*(1.15 + Math.sin(now*9)*0.12), 1);
+  r.foam.material.opacity = 0.45 + Math.sin(now*3 + r.id)*0.2;
+  r.m.rotation.z = r.ping && !r.brave ? Math.sin(now*22)*0.07 : r.st === 'rope' ? 0 : Math.sin(now*5 + r.id)*0.08;   // машут; Пинг дрожит, пока боится
 }
-function p2Body(p, dt, z0){
-  const P = SM.P, wx = p2X(p.ln); p.x += (wx - p.x)*Math.min(1, dt*11);
-  if(p.tumble > 0) p.tumble = Math.max(0, p.tumble - dt);
-  if(p.air){ p.y += p.vy*dt - P2_G*dt*dt/2; p.vy -= P2_G*dt; if(p.y <= 0 && p.vy < 0){ p.y = 0; p.air = false; if(p === SM.me) sfx.plop(); burst(TEX.puff, smAt(p.x, -P.z, 0), 4, 0.8, 0.3); } }
-  const who = p === SM.me ? 'me' : 'pal', near = z => z > z0 - 0.5 && z < P.z + 0.5;
-  for(const r of P.rows){
-    if(r.hit.has(who) || !near(r.z)) continue;
-    if(r.k === 'wave'){ if(p.x > p2X(r.ln) - 0.6 && p.x < p2X(r.ln + 1) + 0.6){ r.hit.add(who); if(p.y < 0.42) p2Bonk(p); } }
-    else if(Math.abs(p2X(r.ln) - p.x) < 0.62){
-      r.hit.add(who);
-      if(r.k === 'berg'){ if(p.y < 0.9) p2Bonk(p); }
-      else if(r.k === 'sh'){ /* ракушки собираем по одной ниже */ }
-      else if(r.k === 'nb' && !r.got){
-        if(smBot(p) && (r.ping || !smBotMay(P2_LEAD))){ r.hit.delete(who); continue; }   // Пинг проплывает мимо: этого соседа спасаешь ты
-        if(r.ping){ if(SM.host) p2PingMeet(r); else netSend({t:'sme', k:'pick', id:r.id}); continue; }
-        if(SM.host) p2Got(r, who === 'me' ? 1 : 2); else netSend({t:'sme', k:'pick', id:r.id});
+// бросок: круг летит полсекунды. Попал — сосед держится, теперь тянем; волна спрятала — плюх, акула принесёт круг
+function p2Throw(r){
+  const P = SM.P, ok = p2Ok(r) ? 1 : 0, w = p2Who(); P.act = now;
+  if(!SM.host){ if(now < (P.askT || 0)) return; P.askT = now + 0.8; netSend({t:'sme', k:'ask', id:r.id, ok}); return; }
+  p2Fly(r, w, ok);
+}
+function p2Fly(r, w, ok){
+  const P = SM.P, h = P.hand[w]; if(h.r || h.fly || r.st !== 'sea') return;
+  if(ok) r.st = 'held';
+  h.fly = {r, ok, t:0}; h.ring.visible = h.rope.visible = true; sfx.whoosh();
+  if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'fly', id:r.id, w, ok});
+}
+function p2HandPos(w){ const p = w === p2Who() ? SM.me : SM.pal && !SM.pal.gone ? SM.pal : SM.me; return p.root.getWorldPosition(new V3()).add(new V3(0, 0.55, -0.35)); }
+function p2Hand(w, dt){
+  const P = SM.P, h = P.hand[w]; if(h.back > 0) h.back -= dt;
+  if(h.fly){
+    const f = h.fly; f.t += dt/0.5; const k = Math.min(1, f.t), a = p2HandPos(w), b = f.r.o.position.clone().add(new V3(f.ok ? 0 : 0.9, 0.35, f.ok ? 0.4 : 1.1));
+    h.ring.position.lerpVectors(a, b, k); h.ring.position.y += Math.sin(k*Math.PI)*2; h.ring.rotation.z += dt*9; h.rope.userData.set(a, h.ring.position, 0.1);
+    if(k >= 1){
+      h.fly = null;
+      if(f.ok){ h.r = f.r; f.r.st = 'rope'; f.r.w = w; f.r.pT = now; sfx.good(); burst(TEX.star, f.r.o.position.clone().add(new V3(0, 0.9, 0)), 6, 1.6, 0.24);
+        smFloat(P2_NB[f.r.n].big ? L('Я тяжёлый! Тяните все!', 'I’m heavy! Pull, everyone!') : L('Поймал! Тяни!', 'Got it! Pull!'), f.r.o.position.clone().add(new V3(0, 2, 0)), '#D9527E');
+        if(w === p2Who() && !P.tipP){ P.tipP = true; mgHint(L('Тяни верёвку: пальцем вниз ⬇️', 'Pull the rope: finger down ⬇️')); } }
+      else {
+        h.ring.visible = h.rope.visible = false; h.back = 1.3; P.fetch = {x:f.r.x + 0.9, z:f.r.cz + 1.1}; sfx.plop(); burst(TEX.drop, h.ring.position, 8, 1.8, 0.2);
+        smFloat(L('Плюх! Волна спрятала 🙈', 'Plop! The wave hid them 🙈'), h.ring.position.clone().add(new V3(0, 1.1, 0)), '#2E6FA8');
+        if(w === p2Who()){ sfx.arf(); if(SM.host) smMiss(); if(!P.tipM){ P.tipM = true; smSay(L('Жди, когда соседа поднимет — появится 🛟', 'Wait until the wave lifts them — you’ll see 🛟'), 2600); } }
       }
     }
+  } else if(h.r){
+    const r = h.r; h.ring.position.copy(r.o.position).add(new V3(0, 0.45, 0.55)); h.ring.rotation.z = 0; h.rope.userData.set(p2HandPos(w), h.ring.position, 0.45*(1 - Math.min(1, P.pull*2)));
   }
-  for(const r of P.rows) if(r.k === 'sh' && Math.abs(p2X(r.ln) - p.x) < 0.6 && p.y < 1.1) r.o.children.forEach((s, i) => {
-    const sz = r.z + i*1.2; if(s.visible && sz > z0 - 0.6 && sz < P.z + 0.6){ s.visible = false; if(who === 'me'){ P.shells++; sfx.coin(); } }
-  });
 }
-// сосед спасён: прыгает с льдинки на плот (who: 1 — хозяин, 2 — напарник)
+function p2Pull(d){
+  const P = SM.P, w = p2Who(), r = P.hand[w].r; if(!r || d <= 0) return;
+  P.act = now; P.pull = Math.min(1, P.pull + d*4); if(Math.random() < d*12) sfx.tick();
+  if(P.tipP === true && r.k > 0.3){ P.tipP = 1; if(/Тяни вер|Pull the/.test(mgHintEl.textContent)) mgHint(''); }
+  if(!SM.host){ P.sendK = (P.sendK || 0) + d; if(P.sendK > 0.03){ netSend({t:'sme', k:'pl', d:+P.sendK.toFixed(3)}); P.sendK = 0; } return; }
+  p2PullDo(r, d);
+}
+function p2PullDo(r, d){   // спасённые и Пинг помогают: чем нас больше, тем легче
+  const P = SM.P; if(r.st !== 'rope') return; r.pT = now;
+  r.k = Math.min(1, r.k + d*(1 + P.got*0.07 + (SM.pal && SM.pal.kind === 'ping' && !SM.pal.gone ? 0.15 : 0))/P2_NB[r.n].w);
+  if(Math.random() < 0.3) smFoamAt(r.x + (Math.random() - 0.5), r.cz + 0.9, 0.1, new V3(0, 0.8, 0.8), 0.45);
+  if(P2_NB[r.n].big && r.k > 0.45 && !r.yo){ r.yo = true; smFloat(L('Раз-два — взяли! 💪', 'Heave-ho! 💪'), smAt(0, 0.4, P.y + 2), '#D9527E'); sfx.arf(); }
+  if(r.k >= 1) p2Got(r, r.w);
+}
+// сосед у плота: прыгает к нам и дальше тянет вместе со всеми
 function p2Got(r, who){
-  const P = SM.P; if(r.got) return;
-  r.got = true; P.got++;
-  if(who === 1) P.mt = (P.mt || 0) + 1; else if(smBot(SM.pal)) P.bt = (P.bt || 0) + 1;
+  const P = SM.P; if(r.st === 'got') return;
+  r.st = 'got'; r.k = 1; P.got++; P.mt = (P.mt || 0) + 1; P.on = P.on.filter(q => q !== r);
   if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'got', id:r.id, w:who});
+  for(const w of [1, 2]){ const h = P.hand[w]; if(h.r === r || h.fly && h.fly.r === r){ h.r = h.fly = null; h.ring.visible = h.rope.visible = false; } }
+  if(/Тяни вер|Pull the/.test(mgHintEl.textContent)) mgHint('');
+  r.sp.visible = r.go.visible = false;
   if(r.ping) return p2PingSaved(r);
-  const d = P2_NB[r.n], m = r.m, seat = P.seats[(P.got - 1) % P.seats.length];
-  sfx.good(); floatText(L(`${d.n}: спасибо! 💗`, `${d.n}: thank you! 💗`), r.o.position.clone().add(new V3(0, 1.6, 0)), '#D9527E');
-  const from = m.getWorldPosition(new V3()); r.o.remove(m); SM.grp.add(m); m.position.copy(from);
-  const sp = r.o.children.find(c => c.isSprite); if(sp) sp.visible = false;
-  tween(0.8, k => {
-    const to = P.raft.localToWorld(new V3(seat[0], 0.25, seat[1]));
-    m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k*Math.PI)*1.6;
-  }, ease.lin).then(() => { if(!SM || SM.P !== P) return; SM.grp.remove(m); m.position.set(seat[0], 0.2, seat[1]); m.rotation.y = (d.off || 0) + Math.PI; P.raft.add(m); burst(TEX.heart, P.raft.position.clone().add(new V3(0, 0.8, 0)), 6, 1.4, 0.25); });
-  if(P.got >= P2_NB.length && SM.host) p2Win();
+  const d = P2_NB[r.n], m = r.m, seat = P2_SEAT[r.n];
+  sfx.good(); smFloat(L(`${d.n}: спасибо! 💗`, `${d.n}: thank you! 💗`), r.o.position.clone().add(new V3(0, 1.9, 0)), '#D9527E');
+  const from = m.getWorldPosition(new V3()), yaw = (d.off || 0) + 0.2; r.o.remove(m); SM.grp.add(m); m.position.copy(from); m.rotation.set(0, d.off || 0, 0);
+  tween(0.7, k => { const to = P.raft.localToWorld(new V3(seat[0], 0.2, seat[1])); m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k*Math.PI)*1.3; }, ease.lin)
+    .then(() => { if(!SM || SM.P !== P) return; SM.grp.remove(m); m.position.set(seat[0], 0.2, seat[1]); m.rotation.y = yaw; m.userData.crew = true; m.userData.y = 0.2; P.raft.add(m); burst(TEX.heart, P.raft.position.clone().add(new V3(0, 1, 0)), 6, 1.4, 0.25); });
+  const o = r.o, x0 = o.position.x; tween(1.4, k => { o.position.x = x0 + (r.fx < 0 ? -1 : 1)*k*4; o.position.y -= k*0.02; }, ease.lin).then(() => { if(SM && SM.P === P) SM.grp.remove(o); });   // пустая льдинка уплывает
+  P.nbT = Math.min(P.nbT, 0.6);
 }
 /* ---------- маленькая история Пинга ----------
-   Последний сосед — сам Пинг: шторм оторвал его льдинку с домиком. Он дрожит и боится прыгать; подплыви — плот
-   и все останавливаются, а ты касаешься экрана и подбадриваешь (3 раза: малыш говорит, Пинг отвечает). Храбрый Пинг
-   спасён, акула цепляет его льдинку с домиком к плоту. С Пингом-напарником: волна уносит его к домику прямо в пути.
+   Последний сосед — сам Пинг: шторм оторвал его льдинку с домиком. Он дрожит и боится; коснись экрана 3 раза — малыш
+   подбадривает, Пинг отвечает. Осмелел — бросаем круг и тянем вместе с домиком. С Пингом-напарником: он сам кидается к домику.
    По сети решает хозяин: встретили (cm), подбодрили (cn), спасли (got). */
 function p2PingSwept(){
   const p = SM.pal; if(!p || p.kind !== 'ping' || p.gone) return;
-  p2Bonk(p); floatText(L('Мой домик! Его уносит!', 'My little house! It’s drifting away!'), smAt(p.x, -SM.P.z, 1.4), '#D9527E');
-  setTimeout(() => { if(SM && SM.pal === p) p.gone = true; }, 600);
+  sfx.plop(); smFloat(L('Мой домик! Его уносит!', 'My little house! It’s drifting away!'), p.root.getWorldPosition(new V3()).add(new V3(0, 1.4, 0)), '#D9527E');
+  p.gone = true; burst(TEX.drop, p.root.getWorldPosition(new V3()), 8, 1.8, 0.2);
 }
 function p2PingMeet(r){
-  const P = SM.P; if(P.cheer || r.got || !r.o) return;
-  P.cheer = {r, n:0, t:0};
-  if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'cm', id:r.id});
-  const sp = r.o.children.find(c => c.isSprite); if(sp) sp.visible = false;
-  sfx.bad();
-  floatText(L('Моя льдина уплывает… Мне страшно прыгать! 😰', 'My floe is drifting away… I’m scared to jump! 😰'), smAt(0, -r.z, 1.8), '#2E6FA8');
+  const P = SM.P; if(P.cheer || r.st !== 'sea' || r.brave) return;
+  P.cheer = {r, n:0, t:0}; if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'cm', id:r.id});
+  sfx.bad(); smFloat(L('Мне страшно! 😰', 'I’m scared! 😰'), r.o.position.clone().add(new V3(0, 2.1, 0)), '#2E6FA8');
   mgHint(L('Пинг боится! Нажимай — подбодри его 💗', 'Ping is scared! Tap to cheer him up 💗'));
 }
 function p2Cheer(who){
   const P = SM.P, c = P.cheer; if(!c || SM.st !== 'go') return;
   if(who === 1) P.act = now;
   if(!SM.host){ if(now - c.t < 0.5) return; c.t = now; netSend({t:'sme', k:'cheer'}); sfx.purr(); return; }
-  if(now - c.t < 0.9 || c.n >= P2_CHEER.length){ sfx.purr(); if(c.r.o) burst(TEX.heart, c.r.o.position.clone().add(new V3(0, 0.9, 0)), 3, 1, 0.2); return; }   // сердечки летят, а слова — по одному
+  if(now - c.t < 0.9 || c.n >= P2_CHEER.length){ sfx.purr(); burst(TEX.heart, c.r.o.position.clone().add(new V3(0, 0.9, 0)), 3, 1, 0.2); return; }   // сердечки летят, а слова — по одному
   c.t = now; c.n++;
   if(SM.mode === 'net') netSend({t:'sme', k:'cn', n:c.n, w:who});
   p2CheerFx(c.n, who);
-  if(c.n >= P2_CHEER.length) setTimeout(() => { if(SM && SM.P === P && P.cheer === c) p2Got(c.r, who); }, 1400);
 }
 function p2CheerFx(n, who){
-  const P = SM.P, c = P.cheer; if(!c || !c.r.o) return;
+  const P = SM.P, c = P.cheer; if(!c) return;
   c.n = n; c.t = now;
-  const [me, ping] = P2_CHEER[n - 1], p = who === 2 && SM.pal && !SM.pal.gone ? SM.pal : SM.me;
-  sfx.purr(); floatText(me, smAt(0, -P.z, p.y + 1.2), '#D9527E');   // реплики — по центру: с крайней полосы их срезает край экрана
-  burst(TEX.heart, c.r.o.position.clone().add(new V3(0, 0.9, 0)), 6, 1.4, 0.25);
-  setTimeout(() => { if(SM && SM.P === P && c.r.o) floatText(ping, smAt(0, -c.r.z, 1.9), '#2E6FA8'); }, 800);
-  mgHint(n < P2_CHEER.length ? L(`Ещё! 💗 ${n}/${P2_CHEER.length}`, `More! 💗 ${n}/${P2_CHEER.length}`) : '');
+  const [me, ping] = P2_CHEER[n - 1], r = c.r;
+  sfx.purr(); smFloat(me, smAt(0, 0, P.y + 1.7), '#D9527E');
+  burst(TEX.heart, r.o.position.clone().add(new V3(0, 0.9, 0)), 6, 1.4, 0.25);
+  setTimeout(() => { if(SM && SM.P === P) smFloat(ping, r.o.position.clone().add(new V3(0, 2.1, 0)), '#2E6FA8'); }, 800);
+  if(n < P2_CHEER.length) mgHint(L(`Ещё! 💗 ${n}/${P2_CHEER.length}`, `More! 💗 ${n}/${P2_CHEER.length}`));
+  else { mgHint(''); setTimeout(() => { if(SM && SM.P === P && P.cheer === c){ P.cheer = null; r.brave = true; smSay(L('Пинг готов! Бросай круг 🛟', 'Ping is ready! Throw the ring 🛟'), 2400); } }, 1300); }
 }
 function p2PingSaved(r){
-  const P = SM.P;
-  P.cheer = null; P.rows = P.rows.filter(q => q !== r);
-  sfx.good(); sfx.arf();
-  // Пинг-напарник спрыгивает к тебе в воду, а льдинку с домиком акула цепляет к плоту
-  const pal = SM.pal;
-  if(pal && pal.kind === 'ping' && pal.gone){ if(r.m) r.o.remove(r.m); r.m = null; pal.gone = false; pal.ln = r.ln; pal.x = p2X(r.ln); pal.air = true; pal.vy = P2_VY*0.7; pal.y = 0.4; }
-  else if(r.m){ const m = r.m; tween(0.5, k => { m.position.y = 0.15 + Math.sin(k*Math.PI)*0.7; }, ease.lin); m.rotation.z = 0; }   // прыгает от радости
-  const o = r.o; if(!o) return;
-  burst(TEX.heart, o.position.clone().add(new V3(0, 1, 0)), 12, 2, 0.35);
-  const from = o.position.clone(); r.o = null;
-  mgHint(L('Пинг спасён! Акула прицепит его домик к плоту 🏠🦈', 'Ping is saved! The shark will hook his little house to the raft 🏠🦈'));
-  setTimeout(() => { if(SM && SM.P === P && /Пинг спасён|Ping is saved/.test(mgHintEl.textContent)) mgHint(''); }, 2600);
-  tween(1.4, k => { const to = P.raft.localToWorld(new V3(2.1, 0, 0.2)); o.position.lerpVectors(from, to, ease.out(k)); }, ease.lin)
-    .then(() => { if(!SM || SM.P !== P) return; SM.grp.remove(o); o.position.set(2.1, 0, 0.2); o.rotation.set(0, 0, 0); P.raft.add(o); });
+  const P = SM.P, pal = SM.pal; sfx.good(); sfx.arf();
+  if(pal && pal.kind === 'ping' && pal.gone){ r.o.remove(r.m); pal.gone = false; pal.tumble = 0; pal.jump = 1; }
+  else { const m = r.m; tween(0.5, k => { m.position.y = 0.17 + Math.sin(k*Math.PI)*0.7; }, ease.lin); m.rotation.z = 0; }   // прыгает от радости
+  const o = r.o; burst(TEX.heart, o.position.clone().add(new V3(0, 1, 0)), 12, 2, 0.35);
+  P.tow = {o}; mgHint(L('Пинг спасён — вместе с домиком! 🏠💙', 'Ping is saved — house and all! 🏠💙'));
   if(P.got >= P2_NB.length && SM.host) setTimeout(() => { if(SM && SM.P === P) p2Win(); }, 1500);
 }
 function p2Win(){ if(SM.st !== 'go') return; SM.st = 'end'; if(SM.mode === 'net') netSend({t:'sme', k:'win'}); p2WinFx(); }
 async function p2WinFx(){
   SM.st = 'end'; sfx.good();
-  mgHint(L('Все соседи на плоту! Акула везёт всех к маяку 🗼', 'All the neighbours are on the raft! The shark takes everyone to the lighthouse 🗼'));
+  mgHint(L('Все на плоту! Акула везёт нас к маяку 🗼', 'Everyone’s on the raft! The shark takes us to the lighthouse 🗼'));
+  burst(TEX.heart, SM.P.raft.position.clone().add(new V3(0, 1.4, 0)), 16, 2.4, 0.32);
   await wait(2.6); if(SM) SM.end = 'win';
 }
-function p2AI(p, dt){
-  if(p.tumble > 0) return;
-  const P = SM.P, z = P.z, may = !smBot(p) || smBotMay(P2_LEAD);
-  if(!p.air && P.rows.some(r => r.k === 'wave' && r.z - z > 1.0 && r.z - z < 1.9 && p.x > p2X(r.ln) - 0.6 && p.x < p2X(r.ln + 1) + 0.6) && Math.random() < 0.95) p2Jump(p);
-  if((p.aiT -= dt) > 0) return;
-  p.aiT = 0.28 + Math.random()*0.12;
-  if(!may && P.rows.some(r => r.k === 'nb' && !r.got && r.z - z > 0 && r.z - z < 9)) smBotWait(p, 'Твоя очередь — подплыви к соседу! 🛟', 'Your turn — swim to the neighbour! 🛟');
-  const score = l => {
-    let s = 0;
-    for(const r of P.rows){ const d = r.z - z; if(d < 0.3 || d > 9) continue;
-      if(r.k === 'berg' && r.ln === l && d < 6) s -= 10;
-      if(r.k === 'nb' && !r.got && r.ln === l) s += may ? 7 - d*0.3 : -2;   // бот впереди тебя — уступает соседа
-      if(r.k === 'sh' && r.ln === l) s += 0.8; }
-    if(l === SM.me.ln) s -= 1.5;
-    return s - Math.abs(l - p.ln)*0.7;
-  };
-  let best = p.ln, bs = -1e9;
-  for(let l = 0; l < 4; l++){ const s = score(l); if(s > bs){ bs = s; best = l; } }
-  if(best !== p.ln) p2Lane(p, Math.sign(best - p.ln));
-}
 function p2Draw(p, dt){
-  const s = p.seal;
+  const P = SM.P, s = p.seal, w = p === SM.me ? p2Who() : 3 - p2Who(), h = P.hand[w], pull = p.kind === 'ping' || h.r ? P.pull : 0;
   s.root.visible = !p.gone;
-  s.root.position.copy(smAt(p.x, -SM.P.z, p.y - 0.22 + Math.sin(now*4 + p.x)*0.04));
-  s.root.rotation.set(0, Math.PI, (p2X(p.ln) - p.x)*0.3);
-  s.inner.rotation.x = p.tumble > 0 ? -(1 - p.tumble/0.7)*Math.PI*2 : p.air ? -0.25 : 0.1;
-  s.flap = p.air ? 0.8 : 0.4;
-  if(!p.air && Math.random() < dt*6) emit(TEX.puff, smAt(p.x + (Math.random() - 0.5)*0.3, -SM.P.z + 0.3, -0.1), {v:new V3(0, 0.3, 1.2), life:0.4, size:0.22, grow:1});
-  updateSeal(s, now, dt);
+  const to = h.r || h.fly && h.fly.r; p.yaw += smAng(to ? Math.PI : Math.PI - (p.x < 0 ? 2.3 : -2.3), p.yaw)*Math.min(1, dt*6);   // ждёт — вполоборота к нам, тянет — лицом к морю
+  if(p.jump > 0) p.jump = Math.max(0, p.jump - dt*2);
+  s.root.position.set(p.x, 0.2 + Math.sin((p.jump || 0)*Math.PI)*0.9, -0.42 + pull*0.12); s.root.rotation.set(0, p.yaw, 0);
+  s.inner.rotation.x = pull ? -0.3*pull : 0; s.flap = pull > 0.1 ? 0.9 : 0.3;
+  updateSeal(s, now + p.x, dt);
+  if(p === SM.me && P.blotSea){ const r = P.on.find(r => r.st === 'sea'); const b = P.blot; if(r) b.position.lerp(r.o.position.clone().add(new V3(0.75, -0.25, 0.75)), Math.min(1, dt*4)); else b.position.lerp(smAt(1.9, -1.6, smSeaY(1.9, -1.6)), Math.min(1, dt*3)); }
+  if(p === SM.me && P.tow){ const o = P.tow.o, x = 0.9, z = -2; o.position.lerp(smAt(x, z, smSeaY(x, z) + 0.12), Math.min(1, dt*3)); }
 }
 function p2Net(m){
-  const P = SM.P;
-  if(m.k === 'row' && !SM.host){ const r = Object.assign({hit:new Set()}, m.r); p2Row(r); }
-  else if(m.k === 'z2' && !SM.host){ const d = m.z - P.z; if(Math.abs(d) > 4) P.z = m.z; else P.z += d*0.5; }
-  else if(m.k === 'pick' && SM.host){ const r = P.rows.find(q => q.id === m.id); if(r && r.k === 'nb' && !r.got){ if(r.ping) p2PingMeet(r); else p2Got(r, 2); } }
-  else if(m.k === 'cm' && !SM.host){ const r = P.rows.find(q => q.id === m.id); if(r) p2PingMeet(r); }
+  const P = SM.P, by = id => P.on.find(q => q.id === id);
+  if(m.k === 'nb' && !SM.host) p2Add(m.r);
+  else if(m.k === 'bg' && !SM.host) p2Big();
+  else if(m.k === 'hlp' && !SM.host){ SM.helped = true; P2.help(); }
+  else if(m.k === 'z2' && !SM.host){ const d = m.z - SM.t; SM.t = Math.abs(d) > 1 ? m.z : SM.t + d*0.4; }
+  else if(m.k === 'ask' && SM.host){ const r = by(m.id); if(r) p2Fly(r, 2, m.ok); }
+  else if(m.k === 'fly' && !SM.host){ const r = by(m.id); if(r) p2Fly(r, m.w, m.ok); }
+  else if(m.k === 'pl' && SM.host){ const r = P.hand[2].r; if(r){ P.pull = Math.min(1, P.pull + m.d*4); p2PullDo(r, m.d); } }
+  else if(m.k === 'k' && !SM.host) m.a.forEach(([id, k]) => { const r = by(id); if(r){ if(k > r.k) P.pull = Math.min(1, P.pull + (k - r.k)*3); r.k = k; } });
+  else if(m.k === 'cm' && !SM.host){ const r = by(m.id); if(r) p2PingMeet(r); }
   else if(m.k === 'cheer' && SM.host) p2Cheer(2);
   else if(m.k === 'cn' && !SM.host) p2CheerFx(m.n, m.w);
-  else if(m.k === 'got' && !SM.host){ const r = P.rows.find(q => q.id === m.id); if(r) p2Got(r, m.w); else P.got++; }
+  else if(m.k === 'got' && !SM.host){ const r = by(m.id); if(r) p2Got(r, m.w); else P.got++; }
   else if(m.k === 'win' && !SM.host) p2WinFx();
 }
 
 /* =====================================================================================================
-   Часть 3. 🗼 Держим маяк: волны бьют в ледяную стену — чиним трещины
+   Часть 3. 🗼 Держим маяк — волна выше стены: чиним трещины, а на волну-великана зовём друзей.
+   Три захода: чиним (P3_NEED) → великан. 1-й — зовём Тучу, 2-й — акулу и медведя, 3-й — всех четверых, а потом толкаем все вместе.
+   Великан не наступает, пока не позвали: стоит, ворчит и брызгается (новая трещина) — спешить не надо, но и стоять незачем
    ===================================================================================================== */
 const P3_N = 5, p3X = i => (i - 2)*1.18, P3_WZ = -1.3, P3_STAND = 0.35, P3_FIX = 0.45;
-const P3_NEED = [16, 20];   // сколько починок, чтобы шторм ослаб: одной / вдвоём
-const P3_LEAD = 3;   // Пинг и медведь чинят не больше, чем ты, плюс три
+const P3_NEED = [[4, 4, 4], [4, 5, 6]];   // сколько починок в каждом заходе: одной / вдвоём
+const P3_LEAD = 3;   // Пинг чинит не больше, чем ты, плюс три
+const P3_TEAM = {
+  cloud:{ic:'☁️', say:L('Дую-у-у! 💨', 'Whoo-oosh! 💨')},
+  shark:{ic:'🦈', say:L('Хвостом её! 🦈', 'Tail splash! 🦈')},
+  bear:{ic:'🐻‍❄️', say:L('Лови снежок! ☃️', 'Catch a snowball! ☃️')},
+  blot:{ic:'🐙', say:L('Чернильный чих! 🐙', 'Ink sneeze! 🐙')}
+};
+const P3_GIANT = [['cloud'], ['shark', 'bear'], ['cloud', 'shark', 'bear', 'blot']], P3_PUSH = 6, P3_GZ = -6;
 const P3_CRACK = [1, 2].map(lv => canvasTex(128, (g, w, h) => {
   g.lineCap = 'round'; g.lineJoin = 'round';
   for(const [lw, c] of [[lv > 1 ? 16 : 13, '#3B3A4A'], [lv > 1 ? 8 : 6, lv > 1 ? '#5FB8E8' : '#8FD3F5']]){
@@ -735,64 +948,98 @@ const P3_CRACK = [1, 2].map(lv => canvasTex(128, (g, w, h) => {
     g.stroke();
   }
 }));
+const p3Sum = (a, n) => a.slice(0, n).reduce((s, x) => s + x, 0);
 const P3 = {
   helpAt:2,
   intro:() => [L('Волны бьют в ледяную стену у маяка! 🗼', 'Waves are hitting the ice wall by the lighthouse! 🗼'),
-    L('Трещина? Коснись блока — тюлень поставит новую льдинку 🧊', 'A crack? Tap the block — your seal puts in a new piece of ice 🧊'),
-    L('Смотри, куда катится волна, и чини заранее! Большую трещину — два раза', 'Watch where the wave rolls and fix it early! A big crack needs two fixes')],
+    L('Вся команда здесь: Туча, акула, медведь и Клякса 💪', 'The whole team is here: the Cloud, the shark, the bear and Blot 💪'),
+    L('Трещина? Коснись её — починим! 🧊', 'A crack? Tap it — we’ll fix it! 🧊')],
   setup(){
     const G = SM.grp, P = SM.P;
-    smWater(0x4A80A3);
-    const ground = addOutline(new THREE.Mesh(new THREE.BoxGeometry(8, 0.6, 5), toon(0xD6EAF5)), 1.01); ground.position.copy(smAt(0, 1.6, -0.3)); G.add(ground);
-    const lh = smLighthouse(); lh.scale.setScalar(0.62); lh.position.copy(smAt(-3.2, 2.2, -0.05)); G.add(lh); P.lh = lh;
+    smSea(0.42, [0, 1.7, 4.4, 2.9], 1);
+    const ground = smFloe(4.4, 3.1, 3); ground.position.copy(smAt(0, 1.8, 0)); G.add(ground);
+    const lh = smTower(0.62); lh.position.copy(smAt(-3.3, 2.9, -0.05)); G.add(lh); P.lh = lh;
+    lh.userData.lamp.material.color.setHex(0xFFF1B8); lh.userData.beam.children.forEach(c => c.material.opacity = 0.16);
     P.blocks = [];
     for(let i = 0; i < P3_N; i++){
       const g = new THREE.Group(); g.position.copy(smAt(p3X(i), P3_WZ, 0)); G.add(g);
-      const b = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.7), toon(0xBFE6F7)), 1.03); b.position.y = 0.5; g.add(b);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 0.72), toon(0xFFFFFF)); cap.position.y = 1.02; g.add(cap);
-      const cr = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.98), new THREE.MeshBasicMaterial({map:P3_CRACK[0], transparent:true, depthWrite:false})); cr.position.set(0, 0.5, 0.36); cr.visible = false; g.add(cr);
+      const b = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.15, 0.75), toon(0xAEDDF3)), 1.03); b.position.y = 0.5; g.add(b);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 8), toon(0xFFFFFF)); cap.scale.set(1, 0.28, 0.68); cap.position.y = 1.07;
+      const hl = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.55), new THREE.MeshBasicMaterial({color:0xE8F8FF})); hl.position.set(-0.4, 0.6, 0.385); hl.rotation.z = -0.2; g.add(smBake(new THREE.Group().add(cap, hl)));
+      const cr = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.98), new THREE.MeshBasicMaterial({map:P3_CRACK[0], transparent:true, depthWrite:false})); cr.position.set(0, 0.5, 0.39); cr.visible = false; g.add(cr);
       P.blocks.push({i, lv:0, g, cr, sprayT:0, mat:b.material});
     }
-    P.waves = []; P.waveT = 3.2; P.pr = 0; P.leaks = 0; P.need = P3_NEED[SM.mode === 'solo' && !SM.helped ? 0 : 1]; P.bear = null;
+    P.need = P3_NEED[SM.mode === 'solo' ? 0 : 1]; P.total = p3Sum(P.need, 3);
+    Object.assign(P, {waves:[], waveT:2, pr:0, act:0, leaks:0, g:null, push:0, camK:0, shakeT:0});
+    // команда на своих местах
+    const cl = makeCloud(); cloudKind(cl, true); cl.scale.setScalar(0.5); G.add(cl);
+    const sh = smShark(0.9); G.add(sh);
+    const bear = smBear(0.48); G.add(bear); const blot = smBlot(0.55); G.add(blot);
+    P.team = {
+      cloud:{o:cl, at:[-1.9, 3.7, -4.2], yaw:0.25}, shark:{o:sh, at:[1.75, null, -4.4], yaw:-Math.PI/2 - 0.5},
+      bear:{o:bear, at:[1.75, 0, 2.5], yaw:-0.3}, blot:{o:blot, at:[-1.9, null, -4.1], yaw:0.3}
+    };
+    for(const [k, f] of Object.entries(P.team)){ f.k = k; f.busy = 0; const s = smSprite(P3_TEAM[k].ic + ' !', '#D9527E'); s.visible = false; G.add(s); f.sp = s; const c = smSpot(1, 1); c.rotation.x = 0; c.material.map = TEX.puff; c.material.needsUpdate = true; c.visible = false; G.add(c); f.halo = c; }
+    // запас льдинок у медведя
+    const pile = new THREE.Group(); G.add(pile);
+    for(const [x, y, z] of [[0, 0, 0], [0.5, 0, 0.1], [0.25, 0.36, 0.05]]){ const c = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.4), toon(0xC4E6F6)), 1.06); c.position.copy(smAt(2.45 + x, 1.35 + z, 0.18 + y)); pile.add(c); }
+    smBake(pile);
     const ms = smMe(); SM.me = smActor(ms.root, ms, 'me', SM.host ? -0.65 : 0.65, P3_STAND); SM.me.tgt = null; SM.me.fix = 0;
     mgOn(mgRoot, 'pointerdown', e => {
       if(e.target.closest('button') || SM.st !== 'go') return; e.preventDefault();
-      let best = -1, bd = 1e9;
-      for(const b of P.blocks){ const s = toScreen(b.g.position.clone().add(new V3(0, 0.5, 0))), d = Math.hypot(s.x - e.clientX, s.y - e.clientY); if(d < bd){ bd = d; best = b.i; } }
-      if(bd > Math.max(110, innerWidth*0.22)) return;
+      const P = SM.P, far = (o, y) => { const s = toScreen(o.position.clone().add(new V3(0, y, 0))); return Math.hypot(s.x - e.clientX, s.y - e.clientY); };
+      if(P.g && P.g.st === 'push') return p3Push(1);
+      if(P.g && P.g.st === 'call'){   // великан ждёт: сначала смотрим, не позвали ли друга
+        let f = null, fd = Math.max(70, innerWidth*0.16);
+        for(const k of P.g.need) if(!P.g.did.has(k)){ const d = Math.min(far(P.team[k].o, 0.5), far(P.team[k].sp, 0)); if(d < fd){ fd = d; f = k; } }
+        if(f && !P.blocks.some(b => b.lv > 0 && far(b.g, 0.5) < fd)) return p3Call(f);
+      }
+      let best = -1, bd = Math.max(80, innerWidth*0.2);
+      for(const b of P.blocks){ const d = far(b.g, 0.5); if(d < bd){ bd = d; best = b.i; } }
+      if(best < 0) return;
       SM.me.tgt = best; sfx.tap();
     });
-    mgOn(window, 'keydown', e => { const n = +e.key; if(n >= 1 && n <= 5 && SM.st === 'go') SM.me.tgt = n - 1; });
+    mgOn(window, 'keydown', e => {
+      if(SM.st !== 'go') return; const n = +e.key, g = SM.P.g;
+      if(n >= 1 && n <= 5) SM.me.tgt = n - 1;
+      else if(e.key === ' ' && !e.repeat && g){ e.preventDefault(); if(g.st === 'push') p3Push(1); else if(g.st === 'call'){ const k = g.need.find(k => !g.did.has(k)); if(k) p3Call(k); } }
+    });
   },
-  hud(){ const P = SM.P; smHud(`${smPart()}<span class="pill">🧊 <b>${P.pr}/${P.need}</b></span>${smBar(P.pr/P.need)}`); },
+  hud(){ const P = SM.P, g = P.g; smHud(`${smPart()}<span class="pill">${g ? `🌊 <b>${P.act + 1}/3</b>` : `🧊 <b>${P.act > 2 ? P.total : Math.max(0, P.pr - p3Sum(P.need, P.act))}/${P.act > 2 ? P.total : P.need[P.act]}</b>`}</span>${smBar((P.act > 2 ? 99 : P.pr + P.act*3 + (g ? g.did.size/g.need.length*2 : 0))/(P.total + 9))}`); },
   step(dt){
     const P = SM.P, go = SM.st === 'go';
-    for(const o of [SM.me, SM.pal, P.bear]){ if(!o || o.gone || o.kind === 'net') continue; if(o.kind !== 'me' && go && (SM.host || o.kind === 'bear')) p3AI(o); p3Walk(o, dt); }
+    for(const o of [SM.me, SM.pal]){ if(!o || o.gone || o.kind === 'net') continue; if(o.kind !== 'me' && go && SM.host) p3AI(o); p3Walk(o, dt); }
     if(SM.pal && SM.pal.kind === 'net') smPalFollow(SM.pal, dt);
-    if(SM.host && go && (P.waveT -= dt) <= 0){ P.waveT = Math.max(2.3, 3.4 - P.pr*0.06)*(SM.helped ? 1.12 : 1)*(0.9 + Math.random()*0.2); p3Wave(); }
+    if(SM.host && go && !P.g){
+      if(P.pr >= p3Sum(P.need, P.act + 1)){ if(!P.waves.length) p3Giant(P.act); }
+      else if((P.waveT -= dt) <= 0){ P.waveT = Math.max(2.1, 3.1 - P.act*0.35)*(SM.helped ? 1.12 : 1)*(0.9 + Math.random()*0.2); p3Wave(); }
+    }
     P.waves = P.waves.filter(w => {
-      w.z += dt*5.4; w.o.position.copy(smAt(w.x, w.z, -0.05 + Math.min(0.35, (w.z + 12)*0.05)));
-      if(Math.random() < 0.3) emit(TEX.puff, smAt(w.x + (Math.random() - 0.5)*w.len, w.z, 0.4), {v:new V3(0, 0.6, 0.4), life:0.4, size:0.4, grow:1});
-      w.o.children[0].rotation.x = now*3;   // вал катится
-      w.marks.forEach((m, j) => m.position.y = P.blocks[w.a + j].g.position.y + 1.55 + Math.abs(Math.sin(now*6))*0.12);
-      if(w.z >= P3_WZ - 0.6){ SM.grp.remove(w.o); w.marks.forEach(m => SM.grp.remove(m)); p3Hit(w); return false; }
+      w.z += dt*5.4; w.t += dt; w.o.position.copy(smAt(w.x, w.z, smSeaY(w.x, w.z) + 0.1)); w.o.userData.set(() => Math.min(1, w.t*1.2), Math.max(0, (w.z + 5)*0.12));
+      if(Math.random() < 0.3) smFoamAt(w.x + (Math.random() - 0.5)*w.len, w.z + 0.5, 0.8, new V3(0, 1, 1), 0.45);
+      w.marks.forEach((m, j) => m.position.y = P.blocks[w.a + j].g.position.y + 1.75 + Math.abs(Math.sin(now*6))*0.12);
+      if(w.z >= P3_WZ - 0.7){ SM.grp.remove(w.o); w.marks.forEach(m => SM.grp.remove(m)); p3Hit(w); return false; }
       return true;
     });
     for(const b of P.blocks){
       b.cr.visible = b.lv > 0; if(b.lv) b.cr.material.map = P3_CRACK[b.lv - 1];
-      b.mat.color.setHex(b.lv === 2 ? 0x9FCDE6 : b.lv ? 0xB2DDF1 : 0xBFE6F7);
+      b.mat.color.setHex(b.lv === 2 ? 0x86C0E0 : b.lv ? 0x9CD0EA : 0xAEDDF3);
       if(b.lv === 2 && (b.sprayT -= dt) <= 0){ b.sprayT = 0.12; emit(TEX.drop, b.g.position.clone().add(new V3((Math.random() - 0.5)*0.6, 0.6, 0.4)), {v:new V3((Math.random() - 0.5), 1.2, 1.6), g:4, life:0.6, size:0.12}); }
     }
-    // маяк мигает слабым светом — «держится»
-    const u = P.lh.userData; u.glow.material.opacity = 0.25 + Math.sin(now*3)*0.1; u.glow.scale.setScalar(1.6);
-    smCam(smAt(0, -1.4, 0.3), 6.4, 8.4, 0.86);
+    p3GiantStep(dt); p3TeamStep(dt);
+    const u = P.lh.userData; u.glow.material.opacity = 0.6 + Math.sin(now*3)*0.12; u.glow.scale.setScalar(2.4); u.beam.rotation.y = now*0.5; u.beam.visible = P.camK < 0.5;
+    // камера: сначала показывает маяк и всех, потом встаёт за стеной; перед великаном отъезжает вверх
+    P.camK += ((SM.st === 'ready' && now - (P.t0 = P.t0 || now) < 2 ? 0 : 1) - P.camK)*Math.min(1, dt*1.6);
+    P.up = (P.up || 0) + ((P.g ? 1 : 0) - (P.up || 0))*Math.min(1, dt*1.5); P.shakeT = Math.max(0, P.shakeT - dt);
+    const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov)/2), d = Math.max(3.15/(tv*Math.min(camera.aspect, 1.5)), 4.9/tv), q = 0.5 - P.up*0.13, k = ease.io(Math.min(1, P.camK)), sk = P.shakeT*0.12;
+    const look = smAt(-2.4*(1 - k) + Math.sin(now*50)*sk, -0.9 + (1 - k)*2, 0.75 + (1 - k)*1.2 + P.up*0.5 + Math.cos(now*43)*sk);
+    runCam.look.copy(look); runCam.pos.copy(look).add(new V3(0, Math.sin(q)*d, Math.cos(q)*d));
     this.hud();
   },
-  help(){
-    const b = feBearMake(); b.scale.setScalar(0.3);
-    SM.P.bear = smActor(b, null, 'bear', 3.8, P3_STAND); Object.assign(SM.P.bear, {tgt:null, fix:0, slow:true});
-    toast(L('Медведь несёт льдинки! 🐻‍❄️🧊', 'The bear brings ice blocks! 🐻‍❄️🧊'), 2600); sfx.good();
-    if(SM.mode === 'net') netSend({t:'sme', k:'bear'});
+  help(){   // Клякса забирается на стену и держит щупальцами: больше не протекает
+    const P = SM.P; P.team.blot.at = [0, 1.15, P3_WZ - 0.1]; P.team.blot.wall = true;
+    toast(L('Клякса держит стену! 🐙💜', 'Blot is holding the wall! 🐙💜'), 2600); sfx.good();
+    if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'hlp3'});
   }
 };
 function p3Walk(o, dt){
@@ -804,73 +1051,184 @@ function p3Walk(o, dt){
       if(SM.host) p3Fix(i, o); else if(o === SM.me) netSend({t:'sme', k:'fix', i});
     }
   } else if(o.tgt != null){
-    const tx = p3X(o.tgt) + (o.kind === 'bear' ? 0.2 : 0);
+    const tx = p3X(o.tgt) + (o === SM.me ? -0.12 : 0.42);   // вдвоём у одного блока — рядом, а не друг в друге
     o.z += (P3_STAND - o.z)*Math.min(1, dt*8);
-    if(smMoveTo(o, tx, o.z, o.slow ? 2.4 : 3.8, dt)){
+    if(smMoveTo(o, tx, o.z, 3.8, dt)){
       const b = P.blocks[o.tgt];
-      if(b.lv > 0){ o.fix = P3_FIX*(o.slow ? 1.4 : 1); o.yaw = Math.PI; sfx.tick(); }
-      else { if(o === SM.me) floatText(L('Тут крепко 👍', 'This one is fine 👍'), b.g.position.clone().add(new V3(0, 1.4, 0))); o.tgt = null; }
+      if(b.lv > 0){ o.fix = P3_FIX; o.yaw = Math.PI; sfx.tick(); }
+      else { if(o === SM.me) smFloat(L('Тут крепко 👍', 'This one is fine 👍'), b.g.position.clone().add(new V3(0, 1.4, 0))); o.tgt = null; }
     }
-  } else { o.z += (P3_STAND - o.z)*Math.min(1, dt*8); o.hop = 0; o.yaw = Math.PI; }
+  } else { o.z += (P3_STAND - o.z)*Math.min(1, dt*8); o.hop = 0; o.yaw = SM.P.g ? Math.PI : o.x < 0 ? 0.35 : -0.35; }
   smDraw(o, dt);
 }
-function p3AI(o){   // Пинг и медведь: к самой большой трещине, куда не идут другие
+function p3AI(o){   // Пинг: к самой большой трещине, куда не идёшь ты
   if(o.tgt != null || o.fix > 0) return;
-  if(o.kind === 'bear' && (o.waitT = (o.waitT || 0) + 1) < 40) return;   // медведь не торопится
-  o.waitT = 0;
   if(!smBotMay(P3_LEAD)){ if(o.kind === 'ping' && SM.P.blocks.some(b => b.lv > 0)) smBotWait(o, 'Твоя очередь! Коснись льдинки с трещиной 🧊', 'Your turn! Tap a cracked block 🧊'); return; }
-  const P = SM.P, busy = new Set([SM.me.tgt, SM.pal && SM.pal.tgt, P.bear && P.bear.tgt].filter(v => v != null));
+  const P = SM.P, busy = new Set([SM.me.tgt, SM.pal && SM.pal.tgt].filter(v => v != null));
   const c = P.blocks.filter(b => b.lv > 0 && !busy.has(b.i)).sort((a, b) => b.lv - a.lv || Math.abs(p3X(a.i) - o.x) - Math.abs(p3X(b.i) - o.x));
   if(c.length) o.tgt = c[0].i;
 }
 function p3Wave(a, n){
   const P = SM.P, spawn = a == null;
-  if(spawn){ n = Math.random() < 0.35 + P.pr*0.02 ? 2 : 1; a = Math.floor(Math.random()*(P3_N - n + 1)); if(SM.mode === 'net') netSend({t:'sme', k:'w3', a, n}); }
-  const len = n*1.18 - 0.08, o = smRoll(len, 0.46), x = (p3X(a) + p3X(a + n - 1))/2;
-  const crest = smSprite('🌊', '#3B3A4A'); crest.scale.multiplyScalar(1.5); crest.position.y = 1.1; o.add(crest);
+  if(spawn){ n = Math.random() < 0.25 + P.act*0.25 ? 2 : 1; a = Math.floor(Math.random()*(P3_N - n + 1)); if(SM.mode === 'net') netSend({t:'sme', k:'w3', a, n}); }
+  const len = n*1.18 + 0.5, o = smBreaker(len, 1.25 + P.act*0.2), x = (p3X(a) + p3X(a + n - 1))/2;
   const marks = [];   // «!» над блоками, куда ударит волна
-  for(let i = a; i < a + n; i++){ const m = smSprite('❗', '#D9527E'); m.scale.multiplyScalar(1.3); m.position.copy(P.blocks[i].g.position).add(new V3(0, 1.55, 0)); SM.grp.add(m); marks.push(m); }
-  SM.grp.add(o); P.waves.push({a, n, len, o, x, z:-12, marks});
+  for(let i = a; i < a + n; i++){ const m = smSprite('❗', '#D9527E'); m.scale.multiplyScalar(1.2); m.position.copy(P.blocks[i].g.position).add(new V3(0, 1.75, 0)); SM.grp.add(m); marks.push(m); }
+  SM.grp.add(o); P.waves.push({a, n, len, o, x, z:-12, t:0, marks});
 }
 function p3Hit(w){
   const P = SM.P; let leak = false;
-  sfx.splash(); burst(TEX.puff, smAt(w.x, P3_WZ - 0.3, 1.1), 10, 2.2, 0.5);
+  sfx.splash(); for(let i = 0; i < 6; i++) smFoamAt(w.x + (Math.random() - 0.5)*w.len, P3_WZ - 0.3, 1.1, new V3((Math.random() - 0.5)*2, 2 + Math.random()*1.5, 0.6), 0.55);
   if(!SM.host) return;
   for(let i = w.a; i < w.a + w.n; i++){ const b = P.blocks[i]; if(b.lv < 2) b.lv++; else leak = true; }
-  if(leak){
-    P.pr = Math.max(0, P.pr - 1); P.leaks++; smMiss();
-    floatText(L('Протекло! 💦', 'A leak! 💦'), smAt(w.x, P3_WZ, 1.6), '#2E6FA8'); burst(TEX.drop, smAt(w.x, P3_WZ + 0.6, 0.8), 12, 1.8, 0.16);
-    if(P.leaks === 1) smSay(L('Большие трещины протекают — чини их первыми! 🧊', 'Big cracks leak — fix them first! 🧊'), 2600);
+  if(leak && !SM.helped){
+    P.leaks++; smMiss();
+    smFloat(L('Протекло! 💦', 'A leak! 💦'), smAt(w.x, P3_WZ, 1.8), '#2E6FA8'); burst(TEX.drop, smAt(w.x, P3_WZ + 0.6, 0.8), 12, 1.8, 0.16); smStarHat(SM.me);
+    if(P.leaks === 1) smSay(L('Сначала чини, где капает! 🧊', 'Fix the dripping ones first! 🧊'), 2200);
   }
   p3Sync();
 }
 function p3Fix(i, o){
   const P = SM.P, b = P.blocks[i]; if(!b || !b.lv) return;
-  b.lv--; P.pr++;
+  b.lv--; if(!P.g && P.act < 3) P.pr++;
   if(o === SM.me) P.mt = (P.mt || 0) + 1; else if(smBot(o)) P.bt = (P.bt || 0) + 1;
-  sfx.thud(); sfx.lever();
-  const cube = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.3), toon(0xE6F6FD)), 1.06); cube.position.copy(b.g.position.clone().add(new V3(0, 2.2, 0.4))); SM.grp.add(cube);
-  tween(0.3, k => cube.position.y = b.g.position.y + 2.2 - k*1.6, ease.lin).then(() => { if(SM) SM.grp.remove(cube); burst(TEX.star, b.g.position.clone().add(new V3(0, 0.8, 0.4)), 5, 1.2, 0.2); });
-  floatText(b.lv ? L('Ещё разок!', 'One more!') : '+1 🧊', b.g.position.clone().add(new V3(0, 1.5, 0)), '#3E8DB8');
-  if(P.pr === Math.ceil(P.need/2)) smSay(L('Шторм слабеет! Ещё немного 💪', 'The storm is getting weaker! A bit more 💪'), 2200);
-  p3Sync();
-  if(P.pr >= P.need && SM.st === 'go') p3Win();
+  p3FixFx(b); p3Sync();
 }
-function p3Sync(){ const P = SM.P; if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'blk', lv:P.blocks.map(b => b.lv), pr:P.pr, need:P.need}); }
+function p3FixFx(b){   // медведь подаёт льдинку, она встаёт в стену
+  const P = SM.P; sfx.thud(); sfx.lever();
+  const cube = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.3), toon(0xC4E6F6)), 1.06), from = P.team.bear.o.position.clone().add(new V3(0, 1.3, 0)), to = b.g.position.clone().add(new V3(0, 0.6, 0.4)); SM.grp.add(cube); P.team.bear.toss = 0.4;
+  tween(0.35, k => { cube.position.lerpVectors(from, to, k); cube.position.y += Math.sin(k*Math.PI)*1; cube.rotation.x = k*6; }, ease.lin).then(() => { if(SM) SM.grp.remove(cube); burst(TEX.star, b.g.position.clone().add(new V3(0, 0.8, 0.4)), 5, 1.2, 0.2); });
+  smFloat(b.lv ? L('Ещё разок!', 'One more!') : '+1 🧊', b.g.position.clone().add(new V3(0, 1.6, 0)), '#3E8DB8');
+}
+/* ---------- волна-великан ----------
+   P.g = {a — заход, need — кого звать, did, st: come → call → (push) → fall, z, h, o, face} */
+function p3Giant(a){
+  const P = SM.P, o = smBreaker(9.4, 4.1), H = 2.5 + a*0.8; o.userData.h = H; SM.grp.add(o);
+  // ворчливая мордашка: волна большая, но не страшная
+  const face = new THREE.Group(); o.add(face); const eyes = [];
+  for(const sd of [-1, 1]){
+    const e = new THREE.Mesh(SMALL, inkMat); e.scale.set(0.13, 0.17, 0.06); e.position.set(sd*0.5, 0, 0); face.add(e); eyes.push(e);
+    const h = new THREE.Mesh(SMALL, whiteMat); h.scale.setScalar(0.045); h.position.set(sd*0.5 + 0.04, 0.06, 0.06); face.add(h);
+    const bl = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({color:0xFF9BB8, transparent:true, opacity:0.75})); bl.position.set(sd*0.85, -0.22, 0); face.add(bl);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.05), inkMat); br.position.set(sd*0.5, 0.33, 0.02); br.rotation.z = sd*0.35; face.add(br); eyes.push(br);
+  }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 6, 14, Math.PI), inkMat); mouth.position.set(0, -0.32, 0.02); face.add(mouth);
+  P.g = {a, need:P3_GIANT[a], did:new Set(), st:'come', z:-15, h:H, H, o, face, eyes, mouth, t:0, spit:5, tilt:0, n:0};
+  if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'gi', a});
+  smWindSfx(); smThunder(); sfx.caw(); mgHint(L('Ой-ой… Волна-великан! 🌊', 'Uh-oh… A giant wave! 🌊'));
+}
+function p3CallHint(){
+  const g = SM.P.g, left = g.need.filter(k => !g.did.has(k)); if(!left.length) return;
+  mgHint(g.a === 0 ? L('Позови Тучу — коснись её! ☁️', 'Call the Cloud — tap her! ☁️') : L(`Зови друзей! ${left.map(k => P3_TEAM[k].ic).join(' ')}`, `Call your friends! ${left.map(k => P3_TEAM[k].ic).join(' ')}`));
+}
+function p3GiantStep(dt){
+  const P = SM.P, g = P.g; if(!g) return;
+  g.t += dt;
+  if(g.st === 'come'){ g.z += (P3_GZ + 0.4 - g.z)*Math.min(1, dt*1.5); if(g.z > P3_GZ){ g.st = 'call'; p3CallHint(); } }
+  else if(g.st === 'call' && SM.host && SM.st === 'go'){
+    if((g.spit -= dt) <= 0){   // ждать можно сколько угодно, но великан брызгается
+      g.spit = 5.5; const b = P.blocks[Math.floor(Math.random()*P3_N)]; if(b.lv < 2) b.lv++; p3Sync(); sfx.plop();
+      smFloat(L('Бу-бу-бу!', 'Grumble!'), smAt(0, g.z + 1, g.h + 0.5), '#2E6FA8'); burst(TEX.drop, b.g.position.clone().add(new V3(0, 1.2, 0)), 6, 1.4, 0.18);
+    }
+    if(g.did.size === g.need.length && (g.done = (g.done || 0) + dt) > 1.1) p3GiantNext();
+  }
+  const want = g.st === 'push' ? 2.3 : g.H*(1 - 0.5*g.did.size/g.need.length*(g.a === 2 ? 0.5 : 1)); if(g.st !== 'fall') g.h += (want - g.h)*Math.min(1, dt*3);
+  g.tilt += ((g.st === 'push' ? 0.45 - g.n/P3_PUSH*0.9 : g.st === 'fall' ? g.a === 2 ? -1.1 : 0.9 : 0.12 + Math.sin(now*1.6)*0.1) - g.tilt)*Math.min(1, dt*5);
+  g.o.userData.h = g.h; g.o.userData.set(() => 1, g.tilt);
+  g.o.position.copy(smAt(0, g.z, -0.4 + Math.sin(now*2)*0.06));
+  g.face.position.set(Math.sin(now*0.9)*0.25, g.h*0.5, g.h*0.12 + 0.35 + Math.max(0, g.tilt)*0.3); g.face.rotation.x = -0.1; g.face.scale.setScalar(Math.max(0.4, g.h*0.34));
+  if(Math.random() < 0.2) smFoamAt((Math.random() - 0.5)*6.5, g.z + 1, g.h*0.8, new V3(0, 0.5, 0.8), 0.6);
+}
+// зовём друга: каждый сбивает волну по-своему
+function p3Call(k){
+  const P = SM.P, g = P.g; if(!g || g.st !== 'call' || g.did.has(k) || !g.need.includes(k)) return;
+  if(!SM.host){ netSend({t:'sme', k:'call', f:k}); return; }
+  p3CallFx(k); if(SM.mode === 'net') netSend({t:'sme', k:'call', f:k});
+}
+function p3CallFx(k){
+  const P = SM.P, g = P.g; if(!g || g.did.has(k)) return;
+  g.did.add(k); g.spit = 6; const f = P.team[k], o = f.o, at = () => smAt(0, g.z + 0.9, g.h*0.75); f.busy = 1.3;
+  sfx.good(); smFloat(P3_TEAM[k].say, o.position.clone().add(new V3(0, k === 'cloud' ? -1 : 1.4, 0)), '#D9527E');
+  if(k === 'cloud'){ smWindSfx(); for(let i = 0; i < 9; i++) setTimeout(() => { if(SM && SM.P === P) emit(TEX.puff, o.position.clone().add(new V3(0.3, -0.2, 0.4)), {v:new V3(2 + Math.random(), -1.2 + Math.random()*0.6, -0.6), life:0.9, size:0.5, grow:1.4}); }, i*90); }
+  else if(k === 'shark') setTimeout(() => { if(!SM || SM.P !== P) return; sfx.splash(); burst(TEX.drop, at(), 14, 3, 0.3); for(let i = 0; i < 8; i++) smFoamAt((Math.random() - 0.5)*3, g.z + 1, 1, new V3((Math.random() - 0.5)*3, 2.5, 0), 0.7); }, 600);
+  else {
+    const ball = addOutline(new THREE.Mesh(SMALL, toon(k === 'bear' ? 0xFFFFFF : 0x9B7BEA)), 1.08); ball.scale.setScalar(k === 'bear' ? 0.42 : 0.3); SM.grp.add(ball); const from = o.position.clone().add(new V3(0, 1.2, 0)); sfx.whoosh();
+    tween(0.65, q => { ball.position.lerpVectors(from, at(), q); ball.position.y += Math.sin(q*Math.PI)*1.6; }, ease.lin).then(() => { if(!SM || SM.P !== P) return; SM.grp.remove(ball); sfx.plop();
+      for(let i = 0; i < 9; i++){ emit(TEX.puff, at(), {v:new V3((Math.random() - 0.5)*4, Math.random()*2, 1), g:3, life:0.8, size:0.4, grow:1}); if(k === 'blot') parts[parts.length - 1].sp.material.color.setHex(0x8E6FE0); }
+      if(k === 'blot') smFloat(L('Ап… чхи-буль!', 'Ah… choo-blub!'), smAt(0, g.z + 1, g.h + 0.4), '#2E6FA8'); });
+  }
+  if(g.did.size < g.need.length) p3CallHint(); else mgHint('');
+}
+function p3GiantNext(){ const g = SM.P.g; if(g.a === 2) p3PushStart(); else p3Fall(); if(SM.mode === 'net') netSend({t:'sme', k:g.a === 2 ? 'gpush' : 'gfall'}); }
+function p3PushStart(){ const P = SM.P; P.g.st = 'push'; P.g.n = 0; for(const b of P.blocks) b.lv = 0; SM.me.tgt = null; SM.me.fix = 0; sfx.caw(); mgHint(L('Все вместе! Жми, жми, жми! 💪', 'All together! Tap, tap, tap! 💪')); }
+function p3Push(){
+  const P = SM.P, g = P.g; if(!g || g.st !== 'push' || now - (P.pushT || 0) < 0.16) return; P.pushT = now;
+  if(!SM.host){ netSend({t:'sme', k:'ph'}); p3PushFx(); return; }
+  p3PushDo();
+}
+function p3PushDo(){
+  const P = SM.P, g = P.g; if(!g || g.st !== 'push') return;
+  g.n++; p3PushFx(); if(SM.mode === 'net') netSend({t:'sme', k:'pn', n:g.n});
+  if(g.n >= P3_PUSH){ p3Fall(); if(SM.mode === 'net') netSend({t:'sme', k:'gfall'}); }
+}
+function p3PushFx(){ const P = SM.P; P.heave = 1; P.shakeT = 0.3; sfx.thud(); sfx.whoosh(); for(let i = 0; i < 3; i++) emit(TEX.star, smAt((Math.random() - 0.5)*5, P3_WZ, 1.2), {v:new V3(0, 1.5, -1.5), life:0.6, size:0.25, spin:4}); }
+// великан падает: первые два — на стену маленьким «плюх», последний — от нас, в море, и хихикает
+function p3Fall(){
+  const P = SM.P, g = P.g; if(!g || g.st === 'fall') return;
+  g.st = 'fall'; mgHint(''); g.eyes.forEach((e, i) => { if(i % 2) e.visible = false; }); g.mouth.rotation.z = Math.PI; g.mouth.position.y = -0.18;
+  const h0 = g.h, z0 = g.z, last = g.a === 2; sfx.splash(); smThunder();
+  tween(last ? 1.3 : 0.8, k => { g.h = Math.max(0.05, h0*(1 - k)); g.z = z0 + (last ? -5 : 2.4)*k; }, ease.io).then(() => {
+    if(!SM || SM.P !== P) return; SM.grp.remove(g.o); P.g = null; P.shakeT = 0.5; sfx.splash();
+    for(let i = 0; i < 16; i++) smFoamAt((Math.random() - 0.5)*6, last ? -7 : P3_WZ - 0.4, 0.8, new V3((Math.random() - 0.5)*3, 3 + Math.random()*2.5, last ? -1 : 0.8), 0.9);
+    smFloat(last ? L('Буль… Ладно, ухожу!', 'Blub… Fine, I’m off!') : L('Плюх! Всего-то! 💦', 'Plop! That’s all! 💦'), smAt(0, last ? -5 : P3_WZ, 2.3), '#2E6FA8');
+    P.act++; P.waveT = 2.2;
+    if(last){ if(SM.host) p3Win(); }
+    else { if(SM.host){ P.blocks[1].lv = Math.max(1, P.blocks[1].lv); P.blocks[3].lv = Math.max(1, P.blocks[3].lv); p3Sync(); } smSay(P.act === 1 ? L('Волны растут — чиним дальше! 🧊', 'The waves are growing — keep fixing! 🧊') : L('Последний заход! Держимся! 💪', 'The last round! Hold on! 💪'), 2200); }
+  });
+}
+function p3TeamStep(dt){
+  const P = SM.P, g = P.g; P.heave = Math.max(0, (P.heave || 0) - dt*4);
+  for(const f of Object.values(P.team)){
+    const o = f.o, sea = f.at[1] == null, act = f.busy > 0 ? Math.sin((1.3 - f.busy)/1.3*Math.PI) : 0; f.busy = Math.max(0, f.busy - dt);
+    let [x, y, z] = f.at; x += Math.sin(now*0.7 + z)*0.12;
+    if(sea) y = smSeaY(x, z) + (f.k === 'blot' ? 0 : 0.08); else if(f.k === 'cloud') y += Math.sin(now*1.5)*0.12;
+    if(f.k === 'shark'){ y += act*2; z -= act*0.4; x -= act*1.2; o.rotation.z = act*0.9; const t = o.children.find(c => c.position.x === -1.0); if(t) t.rotation.y = Math.sin(now*8)*0.4; }
+    else if(f.k === 'cloud'){ x += act*0.6; o.scale.setScalar(0.5*(1 + act*0.35)); }
+    else if(f.k === 'blot') y += act*0.8 + (f.wall ? Math.sin(now*3)*0.02 : 0);
+    else { f.toss = Math.max(0, (f.toss || 0) - dt); y += act*0.35 + f.toss*0.3; o.rotation.x = -act*0.25; }
+    if(g && g.st === 'push' && f.k !== 'cloud'){ if(f.k === 'bear'){ x = 2.1; z = 0.4; } y += P.heave*0.25; }
+    o.position.lerp(smAt(x, z, y), Math.min(1, dt*(act ? 14 : 6)));
+    const call = !!g && g.st === 'call' && g.need.includes(f.k) && !g.did.has(f.k), tall = f.k === 'bear' ? 2.3 : f.k === 'cloud' ? 1 : 1.35;
+    o.rotation.y = g && f.k === 'bear' && !call ? Math.PI*0.95 : f.yaw + Math.sin(now*0.8 + z)*0.1;
+    f.sp.visible = f.halo.visible = call;
+    if(call){ f.sp.position.copy(o.position).add(new V3(0, tall + Math.abs(Math.sin(now*5))*0.18, 0.2)); f.sp.scale.set(2.1, 0.79, 1); f.halo.position.copy(o.position).add(new V3(0, f.k === 'bear' ? 1.15 : 0.45, -0.7)); f.halo.quaternion.copy(camera.quaternion); f.halo.scale.setScalar((f.k === 'bear' ? 1.2 : 1.7) + Math.sin(now*5)*0.2); f.halo.material.opacity = 0.85; }
+  }
+  if(P.heave > 0 || g && g.st === 'push') for(const p of [SM.me, SM.pal]) if(p && !p.gone){ p.root.position.z -= 0.45; p.root.rotation.x = -P.heave*0.3; }
+  if(!g || g.st !== 'push') for(const p of [SM.me, SM.pal]) if(p) p.root.rotation.x = 0;
+}
+function p3Sync(){ const P = SM.P; if(SM.mode === 'net' && SM.host) netSend({t:'sme', k:'blk', lv:P.blocks.map(b => b.lv), pr:P.pr}); }
 function p3Win(){ SM.st = 'end'; if(SM.mode === 'net') netSend({t:'sme', k:'win'}); p3WinFx(); }
 async function p3WinFx(){
   SM.st = 'end'; sfx.good();
   const P = SM.P; P.waves.forEach(w => { SM.grp.remove(w.o); w.marks.forEach(m => SM.grp.remove(m)); }); P.waves = [];
-  mgHint(L('Маяк выстоял! Стена крепкая 🗼💪', 'The lighthouse held! The wall is strong 🗼💪'));
+  if(P.g){ SM.grp.remove(P.g.o); P.g = null; }
+  mgHint(L('Маяк выстоял! Вместе мы сильнее волны 🗼💪', 'The lighthouse held! Together we’re stronger than the wave 🗼💪'));
   for(const b of P.blocks){ b.lv = 0; burst(TEX.star, b.g.position.clone().add(new V3(0, 1, 0.3)), 4, 1.2, 0.2); }
-  await wait(2.4); if(SM) SM.end = 'win';
+  for(const f of Object.values(P.team)) burst(TEX.heart, f.o.position.clone().add(new V3(0, 1, 0)), 4, 1.4, 0.26);
+  SM.rain = 0.5; await wait(2.8); if(SM) SM.end = 'win';
 }
 function p3Net(m){
   const P = SM.P;
   if(m.k === 'w3' && !SM.host) p3Wave(m.a, m.n);
-  else if(m.k === 'blk' && !SM.host){ m.lv.forEach((v, i) => { const b = P.blocks[i]; if(b && v < b.lv){ sfx.thud(); floatText('+1 🧊', b.g.position.clone().add(new V3(0, 1.5, 0)), '#3E8DB8'); } if(b) b.lv = v; }); P.pr = m.pr; P.need = m.need; }
+  else if(m.k === 'blk' && !SM.host){ m.lv.forEach((v, i) => { const b = P.blocks[i], was = b.lv; b.lv = v; if(v < was) p3FixFx(b); }); P.pr = m.pr; }
   else if(m.k === 'fix' && SM.host) p3Fix(m.i, SM.pal);
-  else if(m.k === 'bear' && !SM.host){ const b = feBearMake(); b.scale.setScalar(0.3); P.bear = smActor(b, null, 'bear', 3.8, P3_STAND); Object.assign(P.bear, {tgt:null, fix:0, slow:true}); toast(L('Медведь несёт льдинки! 🐻‍❄️🧊', 'The bear brings ice blocks! 🐻‍❄️🧊'), 2600); }
+  else if(m.k === 'hlp3' && !SM.host){ SM.helped = true; P3.help(); }
+  else if(m.k === 'gi' && !SM.host) p3Giant(m.a);
+  else if(m.k === 'call'){ if(SM.host) p3Call(m.f); else { if(P.g && P.g.st === 'come') P.g.st = 'call'; p3CallFx(m.f); } }
+  else if(m.k === 'gpush' && !SM.host){ if(P.g) p3PushStart(); }
+  else if(m.k === 'ph' && SM.host) p3PushDo();
+  else if(m.k === 'pn' && !SM.host){ if(P.g){ P.g.n = m.n; p3PushFx(); } }
+  else if(m.k === 'gfall' && !SM.host) p3Fall();
   else if(m.k === 'win' && !SM.host) p3WinFx();
 }
 
@@ -1106,8 +1464,8 @@ function smNetStep(dt){
 function smNetWire(){
   netOn('smp', m => {
     const p = SM && SM.pal; if(!p || p.kind !== 'net') return;
-    if(SM.part === 1){ p.nx = m.x; p.ny = m.y; if(m.tb && p.tumble <= 0) p.tumble = 0.7; }
-    else if(SM.part === 3){ p.nh = m.h; if(m.tb && p.tumble <= 0) p.tumble = 0.8; if(m.h >= 1) p.top = true; }
+    if(SM.part === 1) return;   // на плоту напарник стоит рядом
+    if(SM.part === 3){ p.nh = m.h; if(m.tb && p.tumble <= 0) p.tumble = 0.8; if(m.h >= 1) p.top = true; }
     else { p.nx = m.x; p.nz = m.z; p.ntb = !!m.tb; if(SM.part === 2){ p.tgt = m.g >= 0 ? m.g : null; p.fixing = !!m.f; } }
   });
   netOn('sme', m => { if(!SM) return; [p1Net, p2Net, p3Net, p4Net][SM.part](m); });
@@ -1130,6 +1488,7 @@ async function stormRun(mode, pal0, part){
   const fog = scene.fog, bg = scene.background, sunC = sun.color.getHex();
   scene.fog = new THREE.Fog(0x7E8AA6, 24, 80); scene.background = smSkyDark; sun.color.setHex(0xC9D2E6);
   smRoot.visible = true; runCam.on = true;
+  waterGeo.computeVertexNormals = () => {};   // море больницы за километр отсюда и не видно — не считаем его блики каждый кадр
   document.body.classList.add('run-on', 'storm-on');
   const homeB = document.createElement('button'); homeB.id = 'btnRunHome'; homeB.className = 'round home';
   homeB.innerHTML = '<span aria-hidden="true">🏠</span>'; homeB.setAttribute('aria-label', L('Домой', 'Home')); $('#corner').prepend(homeB);
@@ -1137,7 +1496,7 @@ async function stormRun(mode, pal0, part){
   homeB.addEventListener('click', () => { sfx.tap(); done('quit'); });
   const host = mode !== 'net' || net.host;
   SM = {mode, host, part, pal0, st:'ready', grp:new THREE.Group(), me:null, pal:null, npc:[], hud:null, end:null, misses:0, helped:false,
-    rain:1, wind:1, light:0.5, flashK:0, boltT:2.5, sendT:0, P:{}, D:null, onBye:null};
+    rain:1, wind:1, light:0.5, flashK:0, boltT:2.5, sendT:0, t:0, sea:null, P:{}, D:null, onBye:null};
   smRoot.add(SM.grp);
   // по сети: хозяин говорит, какую часть играем (у гостя сюжет может быть в другом месте)
   if(mode === 'net'){
@@ -1157,11 +1516,10 @@ async function stormRun(mode, pal0, part){
   const palX = SM.host ? 0.6 : -0.6;
   if(mode !== 'solo'){
     const s = smPalSeal(), kind = mode === 'ping' ? 'ping' : 'net';
-    if(part === 1) SM.pal = p2Swimmer(s, kind, SM.host ? 2 : 1);
+    if(part === 1) SM.pal = p2Swimmer(s, kind);
     else if(part === 3){ SM.pal = {root:s.root, seal:s, kind, h:0, nh:0, tumble:0, hold:false, top:false}; SM.grp.add(s.root); }
     else { SM.pal = smActor(s.root, s, kind, palX, part === 0 ? 4 : P3_STAND); SM.pal.tgt = null; SM.pal.fix = 0; }
   }
-  if(part === 2 && mode === 'solo') SM.P.need = P3_NEED[0];
   const btns = mgNode('div', 'co-btns', mode !== 'solo' ? `<button class="round co-heart" aria-label="${L('Сердечко напарнику', 'A heart for your partner')}">💗</button>` : '');
   const hb = btns.querySelector('.co-heart');
   if(hb) mgOn(hb, 'pointerdown', e => {
@@ -1194,10 +1552,12 @@ async function stormRun(mode, pal0, part){
   let next = null;
   if(res){ mgHint(''); next = await smPanel(res); }
   mgHint(''); mgClose();
+  SM.grp.traverse(o => { if(o.isInstancedMesh) o.dispose(); });
   smRoot.remove(SM.grp);
   SM = null;
   homeB.remove(); document.body.classList.remove('run-on', 'storm-on');
   smRoot.visible = false; runCam.on = false; homeLights(false);
+  delete waterGeo.computeVertexNormals;
   scene.fog = fog; scene.background = bg; sun.color.setHex(sunC);
   return res ? {res, next} : null;
 }
