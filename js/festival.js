@@ -690,7 +690,7 @@ function feBearAI(p){   // медведь: Пинг делает своё, но 
   if(sh) return {tx:sh.tx > p.x ? p.x - 1.6 : p.x + 1.6};
   const jump = J && !p.air && W.balls.some(b => b.k === 'roll' && b.x > p.x && b.x - p.x < 1.6);
   if(W.round === 0){
-    if(feToyOf(p)) return {tx:near, jump, act:W.bx - p.x < 2.9 ? 'give' : null};
+    if(feToyOf(p)) return {tx:W.bTo - 2.3, jump, act:W.bx - p.x < 2.9 ? 'give' : null};
     if(!p.gave && (me.gave || feToyOf(me))){   // после твоего первого — и он берёт один (остальные твои)
       const i = W.balloons.findIndex(b => b.toy === 'free');
       if(i >= 0){ p.aiToy = i; const x = FE.toys[i].x; return {tx:x, jump:jump || (Math.abs(p.x - x) < 0.35 && !p.air)}; }
