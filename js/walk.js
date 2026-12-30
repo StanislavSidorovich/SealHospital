@@ -44,6 +44,9 @@ const WALK_SHOW = 2;                            // на скольких пер�
 const WALK_EYE = 0.38;                          // «в яблочко»: так близко к середине льдинки
 const WALK_DRIFT = 0.8;                         // на сколько качается туда-сюда дальняя льдинка
 const WALK_CLEAN = 3;                           // ракушек за прогулку без «плюх» (и +1 за каждое «в яблочко»; в первых двух за день)
+// «Прогулка» — на северном берегу острова: льдинки уходят отсюда в открытое море, [x, z] острова (земля ровная — ISL_FLAT)
+const WALK_ISL = [-6, -30.6], WALK_POS = ISL_POS.clone().add(new V3(WALK_ISL[0], 0, WALK_ISL[1]));
+let walkOn = false;   // льдинки видно, только пока идёт прогулка: на острове они бы сбивали с толку
 const WALK_FLOES = Array.from({length:WALK_N}, (_, i) => {
   const g = new THREE.Group();
   const f = addOutline(new THREE.Mesh(floeGeo, floe.material), 1.03); f.position.y = -0.05; f.rotation.y = i*1.7; g.add(f);
@@ -59,12 +62,12 @@ function walkLayout(){
     const ev = WALK_EV.includes(i), r = ev ? 0.34 + rnd()*0.03 : 0.25 + rnd()*0.04;
     z -= (i ? 3.0 : 3.1) + rnd()*0.8 + (i >= 4 ? 0.3 : 0);
     const x = side*(0.3 + rnd()*1.0); side = -side;
-    g.position.set(PET_POS.x + x, 0, PET_POS.z + z); g.userData.x0 = g.position.x; g.userData.r = r;
+    g.position.set(WALK_POS.x + x, 0, WALK_POS.z + z); g.userData.x0 = g.position.x; g.userData.r = r;
     g.userData.f.scale.set(r, 1, r); g.userData.fm.scale.setScalar(r);
   });
 }
 walkLayout();
-const WALK_EDGE = PET_POS.clone().add(new V3(-0.1, 0.25, -2.4));   // край своей льдины, откуда прыгаем на первую
+const WALK_EDGE = WALK_POS.clone().add(new V3(-0.1, 0.25, -2.4));   // край берега, откуда прыгаем на первую
 const floeTop = f => f.position.clone().setY(0.25);
 
 // камера плавно переезжает на новую точку (focusCam сам по себе прыгает)
@@ -181,6 +184,16 @@ const FUN_SAY = {
 
 /* ---------- прогулка ---------- */
 async function petWalk(s){
+  walkPlace(s, true);
+  try{ return await petWalkGo(s); } finally{ walkPlace(s, false); }
+}
+// на северный берег и обратно в уголок — под вспышку
+function walkPlace(s, on){
+  walkOn = on; flash(); s.swimming = false; s.inner.position.y = 0;
+  s.root.position.copy(on ? WALK_POS.clone().add(new V3(0, 0.25, 0.2)) : PET_SPOT); s.root.rotation.set(0, on ? Math.PI : 0, 0);
+  camOffWant.copy(on ? WALK_POS : PET_POS).add(petView()); camOff.copy(camOffWant); camFocus.k = 0; camFocus.want = 0;
+}
+async function petWalkGo(s){
   const p = save.pet, today = new Date().toDateString(), gift = walkGiftToday();
   if(!p.walk || p.walk.d !== today) p.walk = {d:today, n:0};
   p.walk.n++; persist();
@@ -263,7 +276,7 @@ async function petWalk(s){
     };
   });
 
-  // к краю своей льдины — и первый прыжок
+  // к краю берега — и первый прыжок
   const first = floeTop(WALK_FLOES[0]);
   frame(s.root.position, first);
   sfx.arf(); floatText(L('Гулять!', 'Walk!'), headTop(s));
@@ -300,7 +313,7 @@ async function petWalk(s){
         if(off > 0.25) await waddleTo(s, floeTop(f), 0.45);
         break;
       }
-      if(atFloe ? onFloe(atFloe) : Math.hypot(L0.x - PET_POS.x, L0.z - PET_POS.z) < 2.8){   // слабовато: прыгнул по своей льдине
+      if(atFloe ? onFloe(atFloe) : Math.hypot(L0.x - WALK_POS.x, L0.z - WALK_POS.z) < 2.8){   // слабовато: прыгнул по берегу
         await slingHop(s, at, L0, shot.dist); at = L0;
         floatText(L('Слабовато! Тяни сильнее', 'Too weak! Pull harder'), headTop(s));
         continue;
@@ -335,8 +348,7 @@ async function petWalk(s){
   if(quit){   // ушли, не догуляв: собранное остаётся, малыш прыгает домой
     arc.visible = false; hand.hidden = true; s.inner.scale.set(1, 1, 1); mgHint('');
     floatText(L('Домой!', 'Home!'), headTop(s)); sfx.arf(); await hop(s, 0.3, 0.4); await wait(0.5);
-    flash(); s.root.position.copy(PET_SPOT); s.root.rotation.set(0, 0, 0); s.swimming = false; s.inner.position.y = 0;
-    unfocusCam(); mgClose(); walkLayout();
+    mgClose(); walkLayout();
     return res.shells || res.find || res.fish ? undefined : false;   // что-то нашли — прогулка засчитана
   }
 
@@ -370,8 +382,8 @@ async function petWalk(s){
     <button class="btn" id="walkHome">${L('Домой ♡', 'Home ♡')}</button>`);
   await or(new Promise(r => mgOn(end.querySelector('#walkHome'), 'click', r)));
   sfx.tap(); end.classList.add('away'); await wait(0.3);
-  if(quit){ flash(); s.root.position.copy(PET_SPOT); s.root.rotation.set(0, 0, 0); unfocusCam(); }   // 🏠 в углу — сразу домой, без заплыва
-  else { mgHint(L('Плывём домой…', 'Swimming home…')); await swimHome(s, at); }
+  if(!quit){   // 🏠 в углу — сразу домой, без заплыва
+    mgHint(L('Плывём домой…', 'Swimming home…')); await swimHome(s, at); }
   mgClose(); walkLayout();
   s.happyUntil = now + 2;
 }
@@ -409,10 +421,10 @@ function shakeOff(s){   // отряхнулся от воды
   for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2; emit(TEX.drop, headTop(s), {v:new V3(Math.cos(a)*1.4, 1 + Math.random(), Math.sin(a)*0.7), g:4, life:0.8, size:0.16}); }
   return tween(0.6, k => { s.shake = Math.sin(k*Math.PI*8)*0.4*(1 - k); }, ease.lin).then(() => s.shake = 0);
 }
-// с последней льдинки — в воду, вплавь вдоль льдинок и наверх, на свой домик-льдину
+// с последней льдинки — в воду, вплавь вдоль льдинок и на берег острова
 async function swimHome(s, from){
   const r = s.root, sc = petScale();
-  const water = from.clone().add(new V3(1.6, -0.55, 0)), shore = PET_POS.clone().add(new V3(1.2, -0.55, -3.6));
+  const water = from.clone().add(new V3(1.6, -0.55, 0)), shore = WALK_POS.clone().add(new V3(1.2, -0.55, -3.7));
   await faceTo(s, water);
   s.flap = 0.6; sfx.whoosh();
   await tween(0.6, k => { r.position.lerpVectors(from, water, k); r.position.y += Math.sin(k*Math.PI)*0.9; }, ease.lin);
@@ -426,10 +438,7 @@ async function swimHome(s, from){
   const up = WALK_EDGE.clone();
   await tween(0.7, k => { r.position.lerpVectors(shore, up, k); r.position.y += Math.sin(k*Math.PI)*1.1; follow(); }, ease.lin);
   r.position.copy(up); sfx.thud(); await squash(s);
-  unfocusCam();
-  await shakeOff(s);   // и бегом на своё место
-  await waddleTo(s, PET_SPOT, 1.0);
-  await turnTo(s, 0, 0.35);
+  await shakeOff(s);   // и к себе в уголок (walkPlace)
 }
 
 /* находки на льдинках: каждая — маленькая сценка, малыш «находит», Сабрина забирает */
@@ -713,6 +722,7 @@ const TRICK_GAMES = {
 /* покадрово: льдинки для прогулки чуть покачиваются, если малыш не на них */
 function walkTick(t){
   for(const f of WALK_FLOES){
+    f.visible = walkOn; if(!walkOn) continue;
     const onIt = petSeal && Math.hypot(petSeal.root.position.x - f.position.x, petSeal.root.position.z - f.position.z) < 1.4;
     f.position.y = onIt ? 0 : Math.sin(t*1.3 + f.userData.ph)*0.03;
   }

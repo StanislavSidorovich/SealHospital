@@ -28,6 +28,7 @@ function serve(){
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, port: srv.address().port })));
 }
 
-const launch = pw => pw.chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+// CHROME_PATH — свой Chromium (например, headless shell от Playwright); без него — Edge
+const launch = pw => pw.chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'msedge' }), headless: true, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 
 module.exports = { ROOT, findPlaywright, serve, launch };

@@ -523,7 +523,7 @@ async function homeEnter(){
   const s = petSeal;
   if(s.sleeping) await petWake();
   // малыш бежит к двери своего иглу
-  const door = PET_POS.clone().add(new V3(-1.3, 0.25, -0.9));
+  const door = PET_POS.clone().add(PET_DOOR);
   if(!isleFrom) await waddleTo(s, door, 0.7);
   sfx.whoosh(); flash();
   homeMode = true; document.body.classList.add('home-mode'); homeRoot.visible = true;
@@ -546,7 +546,7 @@ async function homeEnter(){
   if(!first && typeof rmHallNews === 'function') rmHallNews();   // …или другую (js/rooms.js)
   if(typeof hwNews === 'function') hwNews();   // один раз подсказать про «Ходить» (js/homewalk.js)
 }
-// выйти из домика (сразу, без анимации): малыш снова на своей льдине, камера — над уголком
+// выйти из домика (сразу, без анимации): малыш снова у домика, камера — над уголком
 function homeExit(){
   if(!homeMode) return;
   flash();

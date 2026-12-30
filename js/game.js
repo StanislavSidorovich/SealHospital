@@ -454,6 +454,9 @@ const camBase = new V3(), camTarget = new V3();
 const camFocus = {k:0, want:0, center:new V3(), size:3, lift:0, up:0.35, yaw:0, sd:0};   // yaw — поворот вокруг центра (в домике можно повращать)
 // Сдвиг всей камеры: 0 — больница, PET_POS — уголок малыша (js/pet.js)
 const camOff = new V3(), camOffWant = new V3();
+// Плавный переезд между «уголком» и прогулкой: camEase() запоминает, где камера сейчас, и frame() ≈0,9 с сводит её с новой (вместе с обзором)
+const camSoft = {k:1, pos:new V3(), look:new V3(), fov:0};
+function camEase(){ camSoft.k = 0; camSoft.pos.copy(camera.position); camSoft.look.copy(_camLook); camSoft.fov = camera.fov; }
 // up — насколько камера смотрит сверху (0.35 — чуть сверху; на прогулке выше, чтобы малыш не заслонял льдинки)
 function focusCam(center, size = 3, lift = 0, up = 0.35){ camFocus.center.copy(center); camFocus.size = size; camFocus.lift = lift; camFocus.up = up; camFocus.want = 1; }
 function unfocusCam(){ camFocus.want = 0; }
@@ -496,8 +499,14 @@ function frame(ts){
     }
   }
   if(runCam.on){ _camPos.copy(runCam.pos); _camLook.copy(runCam.look); }   // забег: камера летит за малышом (js/adventure.js)
+  if(camSoft.k < 1){
+    camSoft.k = Math.min(1, camSoft.k + dt/0.9); const k = ease.io(camSoft.k), fov = camera.fov;
+    _camPos.lerpVectors(camSoft.pos, _camPos, k); _camLook.lerpVectors(camSoft.look, _camLook, k);
+    camera.fov = camSoft.fov + (fov - camSoft.fov)*k; camera.updateProjectionMatrix(); camera.fov = fov;
+  }
   camera.position.copy(_camPos);
   camera.lookAt(_camLook);
+  if(typeof islNearTick === 'function') islNearTick(dt);   // остров вокруг уголка (js/island.js)
   snow.position.set(_camLook.x, 0, _camLook.z);   // снег всегда вокруг того, куда смотрим (уголок, прогулка)
   for(let i = 0; i < SN; i++){
     snowPos[i*3+1] -= dt*(0.35 + (i % 5)*0.08); snowPos[i*3] += Math.sin(t + i)*dt*0.12;

@@ -234,11 +234,10 @@ async function spawnBear(){
   });
 }
 
-/* ---------- медведь-сосед: после больницы живёт на льдине у уголка малыша, машет лапой ---------- */
+/* ---------- медведь-сосед: после больницы живёт за домиком малыша, машет лапой ---------- */
 const gsBear = (() => {
   const g = new THREE.Group(), b = feBearMake(), U = b.userData; b.scale.setScalar(0.42); U.shard.visible = false; U.brows.forEach(o => o.visible = false); g.add(b);
-  const fl = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.82, 0.24, 24), toon(0xD6EAF5)), 1.04); fl.position.y = -0.1; g.add(fl);
-  g.position.copy(PET_POS).add(new V3(0.9, -0.1, -7.6)); g.rotation.y = -0.2; g.visible = false; scene.add(g);
+  g.position.copy(PET_POS).add(new V3(-0.9, 0.25, -7.4)); g.rotation.y = -0.2; g.visible = false; scene.add(g);
   g.userData.U = U; return g;
 })();
 function gsTick(t, dt){
@@ -246,5 +245,5 @@ function gsTick(t, dt){
   if(!gsBear.visible) return;
   const U = gsBear.userData.U, wave = (t % 6) < 1.4;
   U.paw.rotation.z = wave ? -0.6 + Math.sin(t*9)*0.4 : 0; U.paw.position.y = 1.05 + (wave ? 0.35 : 0);
-  U.head.rotation.z = Math.sin(t*0.8)*0.08; gsBear.position.y = PET_POS.y - 0.1 + Math.sin(t*0.7)*0.04;
+  U.head.rotation.z = Math.sin(t*0.8)*0.08;
 }

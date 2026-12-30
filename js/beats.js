@@ -88,7 +88,7 @@ const btT = (who, ru, en) => ({who, t:L(ru, en)});
 const BT_OPEN = [
   null,
   {go:'pet', lines:() => save.pet ? [
-    btT('gull', `Доктор ${pname()}! У твоей льдины теперь живёт малыш. Я видела — ${gg('он', 'она')} уже машет ластой!`, `Doctor ${pname()}! A pup lives by your ice floe now. I saw ${gg('him', 'her')} waving a flipper!`),
+    btT('gull', `Доктор ${pname()}! На берегу острова теперь живёт малыш. Я видела — ${gg('он', 'она')} уже машет ластой!`, `Doctor ${pname()}! A pup lives on the island shore now. I saw ${gg('him', 'her')} waving a flipper!`),
     btT('pup', `Ар! Хочу гулять, учить трюки и кататься с горки!`, `Arf! I want walks, tricks and a ride down the slide!`),
     btT('gull', `Заботься о ${gg('нём', 'ней')} каждый день — и однажды ${gg('он засияет', 'она засияет')} ✨`, `Look after ${gg('him', 'her')} every day — and one day ${gg('he', 'she')} will shine ✨`)
   ] : [

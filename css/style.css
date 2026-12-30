@@ -590,7 +590,7 @@ body:not(.home-mode) #hwJump,body.mg-on #hwJump{display:none!important}
 .run-end .cup{background:#FFF1C9;border:2px solid #C9962E;border-radius:14px;padding:6px 10px}
 .run-end .earned{text-align:center;margin:0 0 10px!important}
 /* пауза в забеге: в углу только звук и 🏠 */
-body.run-on #corner>:not(#bag):not(#btnRunHome), body.walk-on #corner>:not(#bag):not(#btnRunHome){display:none!important}
+body.run-on #corner>:not(#bag):not(#btnRunHome), body.walk-on #corner>:not(#bag):not(#btnRunHome), body.petfish-on #corner>:not(#btnRunHome){display:none!important}
 body.map-on #corner>:not(#bag){display:none!important}
 .isle.soon{min-height:52px}
 .isle.soon .ic{width:auto;padding:0 8px;border-radius:22px;font-size:22px;letter-spacing:2px}
@@ -791,6 +791,9 @@ body.ice-on #corner>:not(#bag){display:none!important}
 .vs-btn{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);z-index:5;min-height:48px;padding:0 16px;
   background:#F4FAFE;border:2.5px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink);font:800 16px "Nunito",sans-serif;color:var(--ink)}
 .vs-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.isle-btn{left:auto;right:12px;background:#FFE38A}   /* 🏝️ «Гулять» — из уголка прямо на остров (js/island.js) */
+body:has(.vs-chip) .isle-btn{bottom:calc(env(safe-area-inset-bottom,0px) + 196px)}
+body.visit-on .isle-btn{display:none}
 .vs-chip{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);z-index:5;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 20px);
   background:#F4FAFE;border:2.5px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink);padding:4px 6px 4px 10px}
 .vs-chip .ic{font-size:22px}
@@ -1144,6 +1147,7 @@ body.story-on .beat{z-index:21}
 .isl-arrow svg{width:100%;height:100%;display:block}
 /* 🗺️ остров вдвоём (js/isleduo.js): столбик кнопок над прыжком, розовая стрелка — где второй */
 .idu-bar{position:absolute;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);display:flex;flex-direction:column;gap:9px}
+body.isle-on .mg:has(.idu-bar) .mg-hint.bottom{right:80px}   /* подсказка не заходит на столбик 💗 */
 .idu-bar .round{font-size:22px;line-height:1;width:50px;height:50px}
 .idu-bar .co-mic.on,.idu-bar .idu-tag.on{background:#DDF5EA}
 .idu-arrow{width:30px;height:30px}
