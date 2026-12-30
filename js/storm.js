@@ -1,13 +1,12 @@
 /* ---------------- 🌪️ Великий шторм (Спринт 5, задача 7 — глава 8 «Книги острова») ----------------
    Одна угроза, с которой не подружишься: стихия. Шторм и большая вода идут на остров, и все объединяются.
    Четыре части, каждая — своя маленькая игра на 1,5–3 минуты; прошла часть — «Дальше ▶» или домой (прогресс не теряется):
-   1. 🚨 Тревога — малыши-потеряшки испугались: подойди — идут за тобой цепочкой, отведи в иглу-убежище.
-      Поперёк льдины катятся волны: полоса заранее синеет, чайка кричит «Волна!». Плюх — малыши разбегаются рядом.
-   2. 🛟 Спасаем всех — акула тянет плот, мы плывём за ним по 4 полосам (как «Дорога»): соседи на отколотых льдинках
-      (медведь, мама-калан, черепаха, краб, мама Лучика, пингвинёнок) — подплыви, и они прыгают на плот. Валы — прыгать,
-      айсберги — объезжать. Проплыли мимо соседа — он появится снова.
-   3. 🗼 Держим маяк — волны бьют в ледяную стену перед маяком: трещина → большая трещина → протекает. Коснись блока —
-      тюлень бежит и ставит новую льдинку. Чинишь — шторм слабеет (полоска), протекло — чуть назад.
+   1. 🚨 Тревога — море лезет на льдину: малыши идут за тобой цепочкой в иглу. Волны катятся по полосам (чайка кричит
+      «Волна!»), а дважды — во всю льдину: сухо только за спиной медведя.
+   2. 🛟 Спасаем всех — открытое море, мы на плоту. Соседа подняло на гребень — коснись, летит спасательный круг; потом
+      тяни верёвку пальцем вниз. Спасённые тянут вместе с тобой. Промах — акула принесёт круг обратно.
+   3. 🗼 Держим маяк — волна выше стены: чиним трещины, а на волну-великана зовём друзей (Туча, акула, медведь, Клякса);
+      в третий раз — всех сразу, и толкаем её вместе.
    4. 🌈 Глаз бури — темно, Клякса светит, Туча держит ветер. Подъём по винтовой лестнице маяка: 🌬️ ветер — держи палец
       на экране, иначе сдует на пару ступенек. Наверху — крути пальцем вокруг лампы → маяк загорелся, шторм уходит, радуга.
    Проиграть нельзя: ошибка откатывает чуть назад, после 2–3 промахов сами приходят друзья (мама Пипы, медведь, Туча).
@@ -62,7 +61,7 @@ function smFxStep(dt){
   if(k > 0.5 && (SM.boltT -= dt) <= 0){ SM.boltT = 6 + Math.random()*6; SM.flashK = 1; setTimeout(smThunder, 280); }
   SM.flashK = Math.max(0, SM.flashK - dt*4);
   SM.t += dt; if(SM.sea){ SM.sea.u.uT.value = SM.t; SM.sea.u.uL.value = 0.72 + SM.light*0.5 + SM.flashK*0.25; }
-  HEMI.intensity = SM.light + SM.flashK*0.7; sun.intensity = SM.light*0.9 + SM.flashK*0.3;
+  HEMI.intensity = SM.light + SM.flashK*(SM.part < 3 ? 0.3 : 0.7); sun.intensity = SM.light*0.9 + SM.flashK*0.3;
 }
 // гром — мягкий и далёкий (не пугаем)
 function smThunder(){ if(!SM || typeof noise !== 'function') return; noise(1.5, {vol:0.09, freq:170, type:'lowpass', att:0.05}); tone(55, 1.1, {type:'triangle', vol:0.06, to:42, att:0.06}); }
@@ -151,7 +150,7 @@ function smSea(amp, rect = [0, 0, 0, 0], calm = 0){   // calm = 1 — под rec
       gl_FragColor = vec4(c*uL, 1.0);
       #include <fog_fragment>
     }`});
-  const geo = new THREE.PlaneGeometry(64, 74, 48, 110); geo.rotateX(-Math.PI/2); geo.translate(0, 0, -16);
+  const geo = new THREE.PlaneGeometry(64, 74, 40, 96); geo.rotateX(-Math.PI/2); geo.translate(0, 0, -16);
   const w = new THREE.Mesh(geo, m); w.frustumCulled = false; w.position.copy(smAt(0, 0, -0.32)); SM.grp.add(w);
   SM.sea = {m, u:m.uniforms}; return w;
 }
@@ -175,10 +174,11 @@ function smBreaker(len, h){
   const g = new THREE.Group(), mesh = new THREE.Mesh(geo, new THREE.MeshToonMaterial({color:0xFFFFFF, vertexColors:true, side:THREE.DoubleSide})); mesh.frustumCulled = false; g.add(mesh);
   const n = Math.round(len*(h > 2 ? 3 : 4.5)), pf = new THREE.InstancedMesh(smPuffGeo, toon(0xFFFFFF), n); pf.frustumCulled = false; g.add(pf);
   const end = q => Math.pow(Math.sin(Math.PI*Math.min(1, Math.max(0, q)*0.94 + 0.03)), 0.5);   // к краям сходит на нет
+  let tick = 0;
   g.userData = {h, set(f = () => 1, lean = 0){
     const at = (q, u, v) => { const s = end(q)*f(q)*g.userData.h, w = 1 + 0.05*Math.sin(q*len*2.6 + now*5); return [(q - 0.5)*len, v*s*w, (u + lean*v*v)*Math.max(0.25, Math.min(1, s/h))*h*0.8]; };
     for(let j = 0; j <= J; j++) for(let k = 0; k < K; k++) pos.set(at(j/J, SM_PROF[k][0], SM_PROF[k][1]), (j*K + k)*3);
-    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+    geo.attributes.position.needsUpdate = true; if(tick++ % 4 === 0) geo.computeVertexNormals();   // блики можно и пореже
     for(let i = 0; i < n; i++){
       const q = (i + 0.5)/n, a = i*2.4, p = at(q, 0.42 + 0.12*Math.sin(a), 0.93 + 0.05*Math.cos(a*1.7)), s = Math.min(0.34, 0.13 + 0.08*h)*(0.75 + 0.35*Math.sin(a*3.1 + now*4))*Math.min(1, end(q)*f(q)*1.3);
       smM4.makeScale(s, s*0.85, s).setPosition(p[0], p[1], p[2]); pf.setMatrixAt(i, smM4);
@@ -221,12 +221,44 @@ function smSnowTex(){   // сугробики, голубые окошки ль�
 // смешная ошибка: после «плюха» на макушке остаётся морская звезда, потом соскакивает
 function smStarHat(o){
   if(!o.seal || o.hat) return;
-  const s = DV_MAKE.starfish(); s.scale.setScalar(0.75); s.position.y = 2.15; o.root.add(s); o.hat = s;
+  const s = smBake(DV_MAKE.starfish()); s.scale.setScalar(0.75); s.position.y = 2.15; o.root.add(s); o.hat = s;
   setTimeout(() => { o.root.remove(s); o.hat = null; if(SM) emit(TEX.star, o.root.getWorldPosition(new V3()).add(new V3(0, 0.9, 0)), {v:new V3(0.8, 2, 0), g:5, life:0.7, size:0.22, spin:6}); }, 2600);
 }
+// склеить неподвижную модель (20–30 кусочков) в 3 сетки: мультяшная, плоская, контур. Прозрачное, с картинкой и keep не трогаем
+const smBakeMat = {toon:null, flat:null};
+function smBake(g, keep = []){
+  if(!smBakeMat.toon){ smBakeMat.toon = new THREE.MeshToonMaterial({color:0xFFFFFF, vertexColors:true}); smBakeMat.flat = new THREE.MeshBasicMaterial({color:0xFFFFFF, vertexColors:true}); }
+  const B = {toon:[], flat:[], ink:[]}, skip = new Set(keep.filter(Boolean)), gone = [];
+  const walk = (o, m) => {
+    if(skip.has(o) || !o.visible) return; if(o !== g){ o.updateMatrix(); m = m.clone().multiply(o.matrix); }
+    const t = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material;
+    if(t && !t.transparent && !t.map && !t.vertexColors){ B[t === outlineMat ? 'ink' : t.type === 'MeshToonMaterial' ? 'toon' : 'flat'].push([o.geometry, m, t.color]); gone.push(o); }
+    for(const c of o.children) walk(c, m);
+  };
+  walk(g, new THREE.Matrix4());
+  for(const o of gone){ const e = new THREE.Object3D(); e.position.copy(o.position); e.quaternion.copy(o.quaternion); e.scale.copy(o.scale); for(const c of o.children.slice()) e.add(c); if(o.parent){ o.parent.add(e); o.parent.remove(o); } }   // пустышка держит то, что не склеили
+  const v = new V3(), N = new THREE.Matrix3();
+  for(const [k, list] of Object.entries(B)){
+    if(!list.length) continue;
+    const nv = list.reduce((a, [q]) => a + q.attributes.position.count, 0), pos = new Float32Array(nv*3), nor = new Float32Array(nv*3), col = new Float32Array(nv*3), idx = []; let b = 0;
+    for(const [q, m, c] of list){
+      const p = q.attributes.position, n = q.attributes.normal, flip = m.determinant() < 0; N.getNormalMatrix(m);
+      for(let i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i).applyMatrix4(m).toArray(pos, (b + i)*3); if(n) v.fromBufferAttribute(n, i).applyMatrix3(N).normalize().toArray(nor, (b + i)*3); c.toArray(col, (b + i)*3); }
+      const J = q.index ? q.index.array : null, cnt = J ? J.length : p.count; for(let i = 0; i < cnt; i += 3){ const A = J ? J[i] : i, D = J ? J[i + 1] : i + 1, E = J ? J[i + 2] : i + 2; idx.push(b + A, b + (flip ? E : D), b + (flip ? D : E)); }
+      b += p.count;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
+    if(k !== 'ink'){ geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+    g.add(new THREE.Mesh(geo, k === 'ink' ? outlineMat : smBakeMat[k]));
+  }
+  return g;
+}
+const smTail = sh => sh.children.find(c => c.position.x === -1.0);   // хвост акулы машет — его не склеиваем
+function smShark(sc){ const s = DV_MAKE.shark(); smBake(s, [smTail(s)]); s.scale.setScalar(sc); return s; }
+function smTower(sc){ const l = smLighthouse(), u = l.userData; smBake(l, [u.lamp]); l.scale.setScalar(sc); return l; }
 // друзья из команды
-function smBear(sc){ const b = feBearMake(), u = b.userData; if(u.shard) u.shard.visible = false; if(u.brows) u.brows.forEach(o => o.visible = false); b.scale.setScalar(sc); return b; }
-function smBlot(sc){ const b = glOctoModel(); b.scale.setScalar(sc); const l = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.puff, color:0xC9B6FF, transparent:true, depthWrite:false, opacity:0.55})); l.scale.setScalar(6); b.add(l); return b; }
+function smBear(sc){ const b = feBearMake(), u = b.userData; if(u.shard) u.shard.visible = false; if(u.brows) u.brows.forEach(o => o.visible = false); smBake(b); b.scale.setScalar(sc); return b; }
+function smBlot(sc){ const b = smBake(glOctoModel()); b.scale.setScalar(sc); const l = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.puff, color:0xC9B6FF, transparent:true, depthWrite:false, opacity:0.55})); l.scale.setScalar(6); b.add(l); return b; }
 // круг света под ногами: «сюда!»
 function smSpot(rx, rz, col = 0xFFD66B){
   const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0, depthWrite:false})); m.rotation.x = -Math.PI/2; m.scale.set(rx, rz, 1); return m;
@@ -322,14 +354,14 @@ const P1 = {
     const G = SM.grp, P = SM.P;
     smSea(0.26, [0, -0.3, 3.7, 5.8], 1);
     const floe = smFloe(3.75, 5.9); floe.position.copy(smAt(0, -0.3, 0)); G.add(floe);
-    const ig = smIgloo(1.05); ig.position.copy(smAt(0, -5.3)); G.add(ig); P.ig = ig;
+    const ig = smIgloo(1.05); smBake(ig, [ig.userData.door]); ig.position.copy(smAt(0, -5.3)); G.add(ig); P.ig = ig;
     ig.userData.door.material.color.setHex(0xFFC861);   // в убежище горит свет
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.puff, color:0xFFD98A, transparent:true, depthWrite:false, opacity:0.7})); gl.scale.setScalar(2.1); gl.position.copy(smAt(0, -3.7, 0.75)); G.add(gl); P.doorGlow = gl;
-    for(const [x, z, s] of [[-2.8, -4.6, 0.55], [2.8, -4.6, 0.55]]){ const i2 = smIgloo(s); i2.position.copy(smAt(x, z)); i2.rotation.y = -x*0.12; G.add(i2); }
-    const lh = smLighthouse(); lh.scale.setScalar(0.6); lh.position.copy(smAt(-3.6, -17, -0.3)); G.add(lh);
+    for(const [x, z, s] of [[-2.8, -4.6, 0.55], [2.8, -4.6, 0.55]]){ const i2 = smBake(smIgloo(s)); i2.position.copy(smAt(x, z)); i2.rotation.y = -x*0.12; G.add(i2); }
+    const lh = smTower(0.6); lh.position.copy(smAt(-3.6, -17, -0.3)); G.add(lh);
     P.pups = P1_PUPS.map((d, i) => {
       let root, seal = null, off = 0;
-      if(d.otter){ root = DV_MAKE.otter(); root.scale.setScalar(0.55); off = -Math.PI/2; }
+      if(d.otter){ root = smBake(DV_MAKE.otter()); root.scale.setScalar(0.55); off = -Math.PI/2; }
       else if(d.peng){ seal = makePenguin({name:'', f:true, color:d.peng}); seal.root.scale.setScalar(0.26); root = seal.root; }
       else { seal = rsSealLook({c:d.c}, d.sc, 0.28); root = seal.root; }
       const a = smActor(root, seal, 'pup', d.at[0] + (Math.random() - 0.5)*0.5, d.at[1] + (Math.random() - 0.5)*0.4, off);
@@ -337,7 +369,7 @@ const P1 = {
     });
     const ms = smMe(); SM.me = smActor(ms.root, ms, 'me', SM.host ? -0.6 : 0.6, 4);
     P.waves = []; P.waveT = 3.2; P.dir = 1; P.ord = 0; P.inSh = 0; P.sendT = 0; P.big = null; P.bigN = 0;
-    P.gull = makeGull(); P.gull.scale.setScalar(0.8); G.add(P.gull); P.gullAt = smAt(3.4, -11, 3.8); P.gull.position.copy(P.gullAt);
+    P.gull = makeGull(); P.gull.scale.setScalar(0.8); P.gull.children.forEach(c => { if(c.children.length) smBake(c); }); G.add(P.gull); P.gullAt = smAt(3.4, -11, 3.8); P.gull.position.copy(P.gullAt);
     // медведь-волнорез: сидит у иглу, а перед большой волной выходит на середину
     P.bear = smActor(smBear(0.6), null, 'bear', P1_BHOME.x, P1_BHOME.z);
     P.dry = smSpot(1.35, 1.1); G.add(P.dry);
@@ -616,11 +648,12 @@ const P2 = {
     const raft = new THREE.Group(); G.add(raft); P.raft = raft; raft.rotation.order = 'YXZ';
     for(let i = 0; i < 6; i++){ const log = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 3.5 - (i % 2)*0.16, 12), toon(i % 2 ? 0xB98956 : 0xC99A6B)), 1.05); log.rotation.z = Math.PI/2; log.position.set(0, 0, -0.93 + i*0.37); raft.add(log); }
     for(const x of [-1.25, 1.25]){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 2.2), toon(0xFFFDF8)); b.position.set(x, 0.2, 0); raft.add(b); }
+    smBake(raft);
     // акула тянет плот и приносит круг, если промахнулись; Клякса светит с носа
-    const sh = DV_MAKE.shark(); sh.scale.setScalar(0.7); G.add(sh); P.shark = sh; P.shAt = {x:-1.5, z:-3.1, a:2.3};
+    const sh = smShark(0.7); G.add(sh); P.shark = sh; P.shAt = {x:-1.5, z:-3.1, a:2.3};
     P.sRope = smRope(5, 0xC9A06B); G.add(P.sRope);
     const bl = smBlot(0.3); bl.position.set(1.3, 0.3, -0.8); raft.add(bl); P.blot = bl;
-    const lh = smLighthouse(); lh.scale.setScalar(0.62); G.add(lh); P.lh = lh; const u = lh.userData; u.lamp.material.color.setHex(0xFFF1B8); u.glow.material.opacity = 0.8; u.glow.scale.setScalar(3);
+    const lh = smTower(0.62); G.add(lh); P.lh = lh; const u = lh.userData; u.lamp.material.color.setHex(0xFFF1B8); u.glow.material.opacity = 0.8; u.glow.scale.setScalar(3);
     P.bergs = []; for(let i = 0; i < 8; i++){ const s = 1.6 + (i*7 % 5)*0.4, b = makeBerg(s, i + 3); b.position.copy(smAt((i % 2 ? 1 : -1)*(7 + (i*5 % 7)*1.6), -14 - i*4.2, -0.5)); G.add(b); P.bergs.push(b); }
     for(const w of [1, 2]){ const ring = smRing(); ring.visible = false; G.add(ring); const rope = smRope(8, 0xF1E4C8); rope.visible = false; G.add(rope); P.hand[w] = {ring, rope, r:null, fly:null, back:0}; }
     const s = smMe(); s.root.scale.setScalar(0.46); SM.me = p2Crew(s, 'me', SM.host ? -0.5 : 0.45);
@@ -698,14 +731,14 @@ function smRing(){
   const g = new THREE.Group(), R = 0.34;
   g.add(addOutline(new THREE.Mesh(new THREE.TorusGeometry(R, 0.12, 10, 28), toon(0xFFFDF8)), 1.1));
   for(let i = 0; i < 4; i++){ const a = new THREE.Mesh(new THREE.TorusGeometry(R, 0.127, 10, 8, Math.PI/5), toon(0xE05A5A)); a.rotation.z = i*Math.PI/2; g.add(a); }
-  g.rotation.x = -Math.PI/2; return g;
+  smBake(g); g.rotation.x = -Math.PI/2; return g;
 }
 const smRopeGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6), smUp = new V3(0, 1, 0);
 function smRope(n, col){   // верёвка из n звеньев с провисом
   const g = new THREE.Group(), m = toon(col), a = new V3(), b = new V3();
-  for(let i = 0; i < n; i++) g.add(new THREE.Mesh(smRopeGeo, m));
+  const im = new THREE.InstancedMesh(smRopeGeo, m, n), c = new THREE.Object3D(); im.frustumCulled = false; g.add(im);
   g.userData.set = (p, q, sag) => { const at = (k, o) => { o.lerpVectors(p, q, k); o.y -= Math.sin(k*Math.PI)*sag; return o; };
-    g.children.forEach((c, i) => { at(i/n, a); at((i + 1)/n, b); c.position.copy(a).add(b).multiplyScalar(0.5); const l = a.distanceTo(b); c.scale.set(1, l, 1); c.quaternion.setFromUnitVectors(smUp, b.sub(a).normalize()); }); };
+    for(let i = 0; i < n; i++){ at(i/n, a); at((i + 1)/n, b); c.position.copy(a).add(b).multiplyScalar(0.5); const l = a.distanceTo(b); c.scale.set(1, l, 1); c.quaternion.setFromUnitVectors(smUp, b.sub(a).normalize()); c.updateMatrix(); im.setMatrixAt(i, c.matrix); } im.instanceMatrix.needsUpdate = true; };
   return g;
 }
 /* ---------- соседи в море ----------
@@ -727,12 +760,12 @@ function p2Add(m){
   const P = SM.P, d = P2_NB[m.n], g = new THREE.Group(), r = {...m, z:-26, y:0, st:'sea', k:0, kk:0, pT:0, o:g, ready:false}; SM.grp.add(g);
   const fl = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.9, 0.34, 18), [toon(0x9CCBE6), toon(0xDDEBF3), toon(0x9CCBE6)]), 1.05); g.add(fl);
   const fo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.25, 24), new THREE.MeshBasicMaterial({color:0xFFFFFF, transparent:true, opacity:0.6, depthWrite:false})); fo.rotation.x = -Math.PI/2; fo.position.y = 0.03; g.add(fo); r.foam = fo;
-  const o = d.make(); o.position.y = 0.17; o.rotation.y = d.off || 0; g.add(o); r.m = o;
+  const o = smBake(new THREE.Group().add(d.make())); o.position.y = 0.17; o.rotation.y = d.off || 0; g.add(o); r.m = o;
   const sp = smSprite('🆘', '#D9527E'); sp.position.y = d.big ? 2.5 : 1.85; sp.scale.multiplyScalar(1.5); g.add(sp); r.sp = sp;
   const go = smSprite('🛟', '#D9527E'); go.position.y = sp.position.y; go.visible = false; g.add(go); r.go = go;
   if(d.ping){   // льдина Пинга: пошире, с его голубым домиком (js/neighbors.js)
     r.ping = true; fl.scale.set(1.5, 1, 1.2); fo.scale.set(1.5, 1.2, 1); o.position.x = 0.5;
-    const h = nbHouse(); h.scale.setScalar(0.72); h.position.set(-0.55, 0.17, -0.1); h.rotation.y = 0.5; g.add(h);
+    const h = smBake(nbHouse()); h.scale.setScalar(0.72); h.position.set(-0.55, 0.17, -0.1); h.rotation.y = 0.5; g.add(h);
     p2PingSwept(); smSay(L('Это домик Пинга! Его уносит! 🏠🌊', 'It’s Ping’s little house! It’s drifting away! 🏠🌊'), 3000);
   }
   P.on.push(r);
@@ -925,14 +958,14 @@ const P3 = {
     const G = SM.grp, P = SM.P;
     smSea(0.42, [0, 1.7, 4.4, 2.9], 1);
     const ground = smFloe(4.4, 3.1, 3); ground.position.copy(smAt(0, 1.8, 0)); G.add(ground);
-    const lh = smLighthouse(); lh.scale.setScalar(0.62); lh.position.copy(smAt(-3.3, 2.9, -0.05)); G.add(lh); P.lh = lh;
+    const lh = smTower(0.62); lh.position.copy(smAt(-3.3, 2.9, -0.05)); G.add(lh); P.lh = lh;
     lh.userData.lamp.material.color.setHex(0xFFF1B8); lh.userData.beam.children.forEach(c => c.material.opacity = 0.16);
     P.blocks = [];
     for(let i = 0; i < P3_N; i++){
       const g = new THREE.Group(); g.position.copy(smAt(p3X(i), P3_WZ, 0)); G.add(g);
       const b = addOutline(new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.15, 0.75), toon(0xAEDDF3)), 1.03); b.position.y = 0.5; g.add(b);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 8), toon(0xFFFFFF)); cap.scale.set(1, 0.28, 0.68); cap.position.y = 1.07; g.add(cap);
-      const hl = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.55), new THREE.MeshBasicMaterial({color:0xE8F8FF, transparent:true, opacity:0.7})); hl.position.set(-0.4, 0.6, 0.385); hl.rotation.z = -0.2; g.add(hl);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 8), toon(0xFFFFFF)); cap.scale.set(1, 0.28, 0.68); cap.position.y = 1.07;
+      const hl = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.55), new THREE.MeshBasicMaterial({color:0xE8F8FF})); hl.position.set(-0.4, 0.6, 0.385); hl.rotation.z = -0.2; g.add(smBake(new THREE.Group().add(cap, hl)));
       const cr = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.98), new THREE.MeshBasicMaterial({map:P3_CRACK[0], transparent:true, depthWrite:false})); cr.position.set(0, 0.5, 0.39); cr.visible = false; g.add(cr);
       P.blocks.push({i, lv:0, g, cr, sprayT:0, mat:b.material});
     }
@@ -940,7 +973,7 @@ const P3 = {
     Object.assign(P, {waves:[], waveT:2, pr:0, act:0, leaks:0, g:null, push:0, camK:0, shakeT:0});
     // команда на своих местах
     const cl = makeCloud(); cloudKind(cl, true); cl.scale.setScalar(0.5); G.add(cl);
-    const sh = DV_MAKE.shark(); sh.scale.setScalar(0.9); G.add(sh);
+    const sh = smShark(0.9); G.add(sh);
     const bear = smBear(0.48); G.add(bear); const blot = smBlot(0.55); G.add(blot);
     P.team = {
       cloud:{o:cl, at:[-1.9, 3.7, -4.2], yaw:0.25}, shark:{o:sh, at:[1.75, null, -4.4], yaw:-Math.PI/2 - 0.5},
@@ -948,7 +981,9 @@ const P3 = {
     };
     for(const [k, f] of Object.entries(P.team)){ f.k = k; f.busy = 0; const s = smSprite(P3_TEAM[k].ic + ' !', '#D9527E'); s.visible = false; G.add(s); f.sp = s; const c = smSpot(1, 1); c.rotation.x = 0; c.material.map = TEX.puff; c.material.needsUpdate = true; c.visible = false; G.add(c); f.halo = c; }
     // запас льдинок у медведя
-    for(const [x, y, z] of [[0, 0, 0], [0.5, 0, 0.1], [0.25, 0.36, 0.05]]){ const c = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.4), toon(0xC4E6F6)), 1.06); c.position.copy(smAt(2.45 + x, 1.35 + z, 0.18 + y)); G.add(c); }
+    const pile = new THREE.Group(); G.add(pile);
+    for(const [x, y, z] of [[0, 0, 0], [0.5, 0, 0.1], [0.25, 0.36, 0.05]]){ const c = addOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.4), toon(0xC4E6F6)), 1.06); c.position.copy(smAt(2.45 + x, 1.35 + z, 0.18 + y)); pile.add(c); }
+    smBake(pile);
     const ms = smMe(); SM.me = smActor(ms.root, ms, 'me', SM.host ? -0.65 : 0.65, P3_STAND); SM.me.tgt = null; SM.me.fix = 0;
     mgOn(mgRoot, 'pointerdown', e => {
       if(e.target.closest('button') || SM.st !== 'go') return; e.preventDefault();
@@ -1102,7 +1137,7 @@ function p3GiantStep(dt){
   g.o.userData.h = g.h; g.o.userData.set(() => 1, g.tilt);
   g.o.position.copy(smAt(0, g.z, -0.4 + Math.sin(now*2)*0.06));
   g.face.position.set(Math.sin(now*0.9)*0.25, g.h*0.5, g.h*0.12 + 0.35 + Math.max(0, g.tilt)*0.3); g.face.rotation.x = -0.1; g.face.scale.setScalar(Math.max(0.4, g.h*0.34));
-  if(Math.random() < 0.4) smFoamAt((Math.random() - 0.5)*6.5, g.z + 1, g.h*0.8, new V3(0, 0.5, 0.8), 0.6);
+  if(Math.random() < 0.2) smFoamAt((Math.random() - 0.5)*6.5, g.z + 1, g.h*0.8, new V3(0, 0.5, 0.8), 0.6);
 }
 // зовём друга: каждый сбивает волну по-своему
 function p3Call(k){
@@ -1453,6 +1488,7 @@ async function stormRun(mode, pal0, part){
   const fog = scene.fog, bg = scene.background, sunC = sun.color.getHex();
   scene.fog = new THREE.Fog(0x7E8AA6, 24, 80); scene.background = smSkyDark; sun.color.setHex(0xC9D2E6);
   smRoot.visible = true; runCam.on = true;
+  waterGeo.computeVertexNormals = () => {};   // море больницы за километр отсюда и не видно — не считаем его блики каждый кадр
   document.body.classList.add('run-on', 'storm-on');
   const homeB = document.createElement('button'); homeB.id = 'btnRunHome'; homeB.className = 'round home';
   homeB.innerHTML = '<span aria-hidden="true">🏠</span>'; homeB.setAttribute('aria-label', L('Домой', 'Home')); $('#corner').prepend(homeB);
@@ -1521,6 +1557,7 @@ async function stormRun(mode, pal0, part){
   SM = null;
   homeB.remove(); document.body.classList.remove('run-on', 'storm-on');
   smRoot.visible = false; runCam.on = false; homeLights(false);
+  delete waterGeo.computeVertexNormals;
   scene.fog = fog; scene.background = bg; sun.color.setHex(sunC);
   return res ? {res, next} : null;
 }
