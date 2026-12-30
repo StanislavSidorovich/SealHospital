@@ -1,6 +1,6 @@
 /* ---------------- Соседи (Фаза 10): пингвин Пинг живёт рядом с малышом ----------------
    После того как Сабрина разоблачила пингвина-самозванца в больнице (shift.js), Пинг приплывает
-   на своей льдинке к уголку малыша и остаётся жить по соседству (NB_POS, за табличкой с именем).
+   к уголку малыша и остаётся жить по соседству (NB_POS, за табличкой с именем).
    • Мяч втроём: ты → малыш → Пинг → снова ты (кнопка ⚽ «Поиграть» или облачко-желание малыша).
    • Просьба дня: у Пинга над головой облачко с тем, что он хочет посмотреть (искупать малыша, прогулка,
      трюк, забег, наряд, мяч втроём). Сделала — у Пинга подарок 🎁: касание по нему → ракушки и дружба 💙.
@@ -8,10 +8,12 @@
    • Пинг шутник: касание без просьбы — шутка, прыжок или танец. Когда малыш спит, Пинг тоже спит.
    Сохранение: save.nb.ping = {in, xp, q:{d, id, ok, got}} (sanitizeNb в data.js).
    Подключается после adventure.js (walk.js, pet.js уже есть) и до mail.js. */
-const NB_POS = PET_POS.clone().add(new V3(1.6, 0, -6.8));   // центр льдинки Пинга
+const NB_ISL = [PET_ISL[0] + 1.6, PET_ISL[1] - 6.8];        // домик Пинга на острове, [x, z] (земля ровная — ISL_FLAT)
+const NB_HOUSE = [-0.6, -0.9, 1.7];                         // сам домик: x, z от NB_POS и размер
+const NB_POS = PET_POS.clone().add(new V3(1.6, 0, -6.8));   // двор Пинга за уголком малыша
 const NB_SPOT = NB_POS.clone().add(new V3(0.45, 0.25, 0.35));   // где Пинг стоит дома
-const NB_EDGE = NB_POS.clone().add(new V3(0.1, 0.25, 1.05));   // край льдинки Пинга, откуда он прыгает к малышу
-const NB_LAND = PET_POS.clone().add(new V3(0.8, 0.25, -2.4));   // куда приземляется на льдине малыша
+const NB_EDGE = NB_POS.clone().add(new V3(0.1, 0.25, 1.05));   // край двора Пинга, откуда он прыгает к малышу
+const NB_LAND = PET_POS.clone().add(new V3(0.8, 0.25, -2.4));   // куда приземляется во дворе малыша
 const NB_SC = 0.52;          // Пинг-сосед — маленький пингвинёнок
 const NB_GIFT = 6;           // ракушек за выполненную просьбу
 const NB_CAP_AT = 3;         // столько 💙 — и Пинг дарит свою шапочку
@@ -30,7 +32,7 @@ const PING_ASKS = [
   {id:'trick', ic:'🎓', ev:'tricks', ask:() => L('Покажи, какой трюк умеет малыш! Я тоже хочу научиться', 'Show me a trick your pup can do! I want to learn too'),
     thx:() => L('Я попробовал так же… и шлёпнулся! Кря-ха-ха!', 'I tried it too… and plopped over! Quack-ha-ha!')},
   {id:'run',   ic:'🏔️', ev:'run',    ask:() => L('Сбегай в приключение по льдинам! Я буду болеть за вас', 'Go on an ice floe adventure! I\'ll cheer for you'),
-    thx:() => L('Я кричал «Давай-давай!» с моей льдинки!', 'I was shouting “Go, go!” from my floe!')},
+    thx:() => L('Я кричал «Давай-давай!» от своего домика!', 'I was shouting “Go, go!” from my house!')},
   {id:'dress', ic:'🎀', ev:'dress',  ask:() => L('Наряди малыша — устроим показ мод!', 'Dress up your pup — let\'s have a fashion show!'),
     thx:() => L('Самый модный тюлень на всём льду!', 'The most stylish seal on the whole ice!'),
     can:() => SHOP.some(x => x.kind === 'wear' && owns(x.id))}
@@ -60,11 +62,9 @@ WEAR.pingcap = () => {   // тёмно-синяя шапочка-пингвин:
   g.userData.at = [0, 0.6, -0.02, -0.15, 0, 0.1]; return g;
 };
 
-/* ---------- льдинка Пинга: маленький голубой домик и флажок-рыбка ---------- */
+/* ---------- двор Пинга: маленький голубой домик и флажок-рыбка ---------- */
 const nbRoot = new THREE.Group(); nbRoot.position.copy(NB_POS); nbRoot.visible = false; scene.add(nbRoot);
-{ const fl = addOutline(new THREE.Mesh(floeGeo, floe.material), 1.03); fl.position.y = -0.05; fl.scale.set(0.37, 1, 0.37); fl.rotation.y = 0.8; nbRoot.add(fl);
-  const fm = new THREE.Mesh(foam.geometry, foam.material); fm.rotation.x = -Math.PI/2; fm.position.y = 0.1; fm.scale.setScalar(0.37); nbRoot.add(fm);
-  const h = nbHouse(); h.position.set(-0.45, 0.25, -0.3); h.rotation.y = 0.35;
+{ const h = nbHouse(); h.position.set(NB_HOUSE[0], 0.25, NB_HOUSE[1]); h.rotation.y = 0.35; h.scale.setScalar(NB_HOUSE[2]);
   nbRoot.userData.flag = h.userData.flag;
   nbRoot.add(h);
 }
@@ -193,16 +193,19 @@ async function pingSlide(s){
   await turnTo(s, -0.35, 0.3); sfx.quack();
 }
 
-/* ---------- Пинг переезжает (один раз): льдинка приплывает к уголку ---------- */
+/* ---------- Пинг переезжает (один раз): домик выскакивает из снега, хозяин прикатывается на пузе ---------- */
 async function nbMoveIn(){
   nbBusy = true; setBusy(true);
   const p = nbP(); nbPlace(); nbRoot.visible = true;
-  const far = new V3(9, 0, 1.5), s = ping;
+  const far = new V3(7, 0, 0.6), s = ping, h = nbRoot.children[0];
   focusCam(PET_SPOT.clone().lerp(NB_SPOT, 0.5).setY(0.9), 4.8, 0);
-  nbRoot.position.copy(NB_POS).add(far); s.root.position.copy(NB_SPOT).add(far);
-  sfx.quack(); s.flap = 1;
-  await tween(2.6, k => { const o = far.clone().multiplyScalar(1 - k); nbRoot.position.copy(NB_POS).add(o); s.root.position.copy(NB_SPOT).add(o); }, ease.out);
-  s.flap = 0.4; sfx.thud(); burst(TEX.puff, NB_POS.clone().add(new V3(0, 0.1, 0.8)), 8, 1.2, 0.45);
+  h.scale.setScalar(0.001); s.root.position.copy(NB_SPOT).add(far); s.root.rotation.y = -Math.PI/2; s.inner.rotation.x = 1.35;
+  sfx.quack(); sfx.whoosh(); s.flap = 1;
+  await tween(1.6, k => s.root.position.copy(NB_SPOT).add(far.clone().multiplyScalar(1 - k)), ease.out);
+  await tween(0.3, k => s.inner.rotation.x = 1.35*(1 - k)); s.inner.rotation.x = 0; await turnTo(s, -0.35, 0.3);
+  sfx.pop(); burst(TEX.puff, NB_POS.clone().add(new V3(NB_HOUSE[0], 0.5, NB_HOUSE[1])), 14, 1.8, 0.5);
+  await tween(0.7, k => h.scale.setScalar(NB_HOUSE[2]*Math.max(0.001, k)), ease.back);
+  s.flap = 0.4; sfx.thud();
   floatText(L('Привет, соседи!', 'Hi, neighbours!'), headTop(s), '#D9527E');
   await hop(s, 0.4, 0.45);
   if(petSeal && !petSeal.sleeping){ petSeal.happyUntil = now + 4; setMood(petSeal, 'happy'); sfx.arf(); hop(petSeal, 0.35, 0.45); floatText(L('Ар-ар!', 'Arf arf!'), headTop(petSeal)); }
@@ -224,7 +227,7 @@ async function nbBall(s){
   while(nbIdle) await wait(0.1);   // докатится на пузе — и придёт
   nbSleep = false; setMood(P, 'ok');
   focusCam(PET_SPOT.clone().lerp(NB_POS, 0.45).setY(0.8), 6.5, 0.2);
-  // Пинг прыгает с льдинки на льдинку и шлёпает к малышу
+  // Пинг шлёпает от своего домика к малышу
   sfx.quack(); floatText(L('Я иду!', 'Coming!'), headTop(P), '#D9527E');
   await waddleTo(P, NB_EDGE, 0.6);
   await hopTo(P, NB_LAND, 1.3, 0.9);
@@ -320,8 +323,8 @@ WISHES.ping = {tex:bubbleTex('🐧'), ic:'🐧', say:() => L('Позовём П�
 function nbTick(t, dt){
   const p = nbP();
   if(!ping && nbIn()) nbPlace();
-  nbRoot.visible = (nbIn() || nbBusy) && !homeMode && !runCam.on;
-  if(ping) ping.root.visible = nbRoot.visible || nbBusy;
+  nbRoot.visible = (nbIn() || nbBusy) && !homeMode && (!runCam.on || !!ISL);   // на прогулке по острову домик на месте, а сам Пинг — ISL.ping
+  if(ping) ping.root.visible = (nbRoot.visible || nbBusy) && !ISL;
   if(!ping || !ping.root.visible) return nbMaybeMoveIn(dt);
   updateSeal(ping, t, dt);
   const f = nbRoot.userData.flag; f.rotation.y = Math.sin(t*2.2)*0.4; f.rotation.z = Math.sin(t*3.1)*0.1;

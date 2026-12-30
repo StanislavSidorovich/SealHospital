@@ -21,8 +21,8 @@
 const VS_SPOT = new V3(-1.45, 0.25, 0.2);    // где гость встаёт на льдине (от PET_POS)
 const VS_CAM = new V3(-0.6, 0.15, 0.9);      // пока гость рядом, камера чуть отъезжает: видно обоих
 const VS_SC = 0.66;                          // в гостях все — малыши: взрослый тюлень папы не заслоняет её малыша
-const VS_EDGE = new V3(-2.75, -0.55, 0.95);  // край льдины в воде: отсюда запрыгивает
-const VS_SEA = new V3(-5.4, -0.55, 1.5);     // откуда приплывает
+const VS_EDGE = new V3(-2.0, -0.55, 4.0);    // вода у самого берега: отсюда запрыгивает
+const VS_SEA = new V3(-3.4, -0.55, 6.6);     // откуда приплывает: море перед уголком, слева
 const VS_MAX = 3;                            // угощений и мячей за визит
 const VS_PAT_XP = 6;                         // столько 💗 малышу за поглаживания гостя за визит
 const VS_LOST = 240;                         // сколько секунд ждём пропавшую связь (телефон уснул, метро), прежде чем попрощаться
@@ -71,7 +71,7 @@ async function vsMenu(){
   mgOpen('');
   const panel = mgNode('div', 'mg-panel fun-pick vs-menu', `
     <p class="ttl display">🏝️ ${L('Остров в гостях', 'Island visit')}</p>
-    <p class="got">${L('Позови папу или друга: он приплывёт к тебе на льдину, поможет с малышом — а потом выберете игру вместе.', 'Invite Dad or a friend: they swim over to your ice floe, help with your pup — and then you pick a game together.')}</p>
+    <p class="got">${L('Позови папу или друга: он приплывёт к тебе на остров, поможет с малышом — а потом выберете игру вместе.', 'Invite Dad or a friend: they swim over to your island, help with your pup — and then you pick a game together.')}</p>
     <div class="picks">
       <button data-k="vhost" class="wide"><span class="ic">🏝️</span><b>${L('Позвать к себе', 'Invite over')}</b><small>${L('создать комнату — и сказать код', 'make a room and tell the code')}</small></button>
       <button data-k="vjoin" class="wide"><span class="ic">⛵</span><b>${L('Поплыть в гости', 'Go visiting')}</b><small>${L('у меня есть код', 'I have a code')}</small></button>
@@ -291,7 +291,7 @@ async function vsSwimAway(s){
   if(s.lbl) s.lbl.visible = false;
   const p0 = s.root.position.clone(), e = vsW(VS_EDGE), sea = vsW(VS_SEA);
   s.flap = 0.6; floatText(L('Пока-пока!', 'Bye-bye!'), headTop(s), '#3E8DB8');
-  await tween(0.4, k => { s.root.rotation.y = -Math.PI/2*k; });
+  await tween(0.4, k => { s.root.rotation.y = -0.45*k; });   // к морю, на нас и влево
   await tween(0.75, k => { s.root.position.lerpVectors(p0, e, k); s.root.position.y += Math.sin(k*Math.PI)*1.1; }, ease.lin);
   sfx.splash(); burst(TEX.puff, e.clone().setY(0.1), 10, 1.6, 0.45); s.swimming = true;
   await tween(1.4, k => { s.root.position.lerpVectors(e, sea, k); s.inner.position.y = Math.sin(now*4)*0.06; }, ease.io);
@@ -638,7 +638,7 @@ function vsGuestView(on, v = V){
     v.view = true; v.hid = [];
     document.body.classList.add('visit-on');
     if(typeof petSeal !== 'undefined' && petSeal && petSeal.root.visible){ petSeal.root.visible = false; v.hid.push(petSeal.root); }   // Пинга-соседа прячет сам nbTick (runCam.on)
-    mgOpen(L(`🏝️ Ты в гостях у малыша ${v.name}! Нажми на льдину — пойдёшь туда, на малыша — погладишь 💗`, `🏝️ You are visiting ${v.name}! Tap the ice to walk there, tap the pup to pat it 💗`), {hintBottom:false});
+    mgOpen(L(`🏝️ Ты в гостях у малыша ${v.name}! Нажми на снег — пойдёшь туда, на малыша — погладишь 💗`, `🏝️ You are visiting ${v.name}! Tap the snow to walk there, tap the pup to pat it 💗`), {hintBottom:false});
     setTimeout(() => { if(V && V.view && mgHintEl.textContent.startsWith('🏝️')) mgHint(''); }, 6500);
     const bar = mgNode('div', 'vs-bar', `
       <button class="round vs-fish" aria-label="${L('Угостить рыбкой', 'Give a fish')}">🐟</button>
@@ -712,7 +712,7 @@ async function vsGuestFx(m){
     toast(m.why === 'sleep' ? L(`Тсс! ${n} спит 💤`, `Shh! ${n} is asleep 💤`) : m.why === 'full' ? L(`${n} уже ${f ? 'сыта' : 'сыт'}! 🐟`, `${n} is full already! 🐟`)
       : m.why === 'fun' ? L(`${n} уже ${f ? 'наигралась' : 'наигрался'} — давай попозже ⚽`, `${n} has played enough — a bit later ⚽`)
       : m.why === 'max' ? L('На сегодня хватит — спасибо! 💗', 'That\'s enough for today — thank you! 💗')
-      : m.why === 'away' ? L(`${n} сейчас не на льдине — подожди 🌊`, `${n} is not on the ice right now — wait a bit 🌊`) : L('Сейчас заняты — чуть позже 🙂', 'Busy right now — a bit later 🙂'), 2800);
+      : m.why === 'away' ? L(`${n} сейчас не у домика — подожди 🌊`, `${n} is not at home right now — wait a bit 🌊`) : L('Сейчас заняты — чуть позже 🙂', 'Busy right now — a bit later 🙂'), 2800);
     return;
   }
   if(m.k === 'fish') await vsFish(V.me, V.pup); else await vsBall(V.me, V.pup);
@@ -771,8 +771,8 @@ function vsGuestSay(){   // где хозяйка: на льдине, в дом�
   const n = V.name, w = V.w;
   const say = w === 'home' ? (V.inH ? '' : L(`${n} в домике 🏠 Идём туда!`, `${n} is in the igloo 🏠 Let's go in!`))   // в иглу идём за ней в любую комнату (js/homeduo.js)
     : w === 'build' ? L(`${n} на площадке 🧱 Идём туда!`, `${n} is at the playground 🧱 Let's go!`)
-    : w === 'play' ? L(`${n} играет 🎮 Скоро вернётся — подожди на льдине`, `${n} is playing 🎮 Back soon — wait on the ice`)
-    : w === 'away' ? L('Все ушли в больницу 🏥 Подожди на льдине 🌊', 'Everyone went to the hospital 🏥 Wait on the ice 🌊')
+    : w === 'play' ? L(`${n} играет 🎮 Скоро вернётся — подожди у домика`, `${n} is playing 🎮 Back soon — wait by the igloo`)
+    : w === 'away' ? L('Все ушли в больницу 🏥 Подожди у домика 🌊', 'Everyone went to the hospital 🏥 Wait by the igloo 🌊')
     : w === 'game' ? L('Там играют… Скоро вернутся 🎮', 'They are playing… Back soon 🎮')
     : w === 'sleep' ? L(`${n} спит 💤 Тсс!`, `${n} is asleep 💤 Shh!`) : '';
   if(say) mgHint(say); else if(V.said && mgHintEl.textContent === V.said) mgHint('');
@@ -804,7 +804,7 @@ async function vsBall(vis, pup){
 
 /* ---------- вкладка 🏝️ в «Вместе» (js/coop.js) ---------- */
 if(typeof CO_GAMES !== 'undefined') CO_GAMES.visit = {ic:'🏝️', name:() => L('В гости', 'Visit'),
-  say:() => L(`Позови к себе на льдину — или поплыви в гости ${pg('сам', 'сама')}! Там вместе ухаживаете за малышом и оттуда выбираете игру.`, 'Invite someone to your ice floe — or go visiting yourself! Look after the pup together and pick a game from there.'),
+  say:() => L(`Позови к себе на остров — или поплыви в гости ${pg('сам', 'сама')}! Там вместе ухаживаете за малышом и оттуда выбираете игру.`, 'Invite someone to your island — or go visiting yourself! Look after the pup together and pick a game from there.'),
   wins:() => save.coop.visit.n ? `🏝️ ${L(`Встреч в гостях: ${save.coop.visit.n}`, `Visits: ${save.coop.visit.n}`)}` : '',
-  picks:() => `${save.pet ? `<button data-k="vhost" class="wide"><span class="ic">🏝️</span><b>${L('Позвать к себе', 'Invite over')}</b><small>${L('на льдину к малышу', 'to your pup\'s ice floe')}</small></button>` : ''}
+  picks:() => `${save.pet ? `<button data-k="vhost" class="wide"><span class="ic">🏝️</span><b>${L('Позвать к себе', 'Invite over')}</b><small>${L('на берег к малышу', 'to your pup\'s shore')}</small></button>` : ''}
     <button data-k="vjoin" class="wide"><span class="ic">⛵</span><b>${L('Поплыть в гости', 'Go visiting')}</b><small>${L('у меня есть код', 'I have a code')}</small></button>`};

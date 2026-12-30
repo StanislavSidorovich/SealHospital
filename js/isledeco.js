@@ -18,7 +18,7 @@ const IDE_PATHS = [
   [[-1, -14], [-8, -24], [-15, -28.4]],             // 🎣 мостки
   [[-1, -14], [5, -15.5], [9.6, -16.6]],            // 🛷 на горку
   [[0, -4], [-9, -3], [-20, 1], [-29.6, 3.4]],      // 🛍️ лавка
-  [[0, -4], [8, -4.6], [14, -2.4], [20, -2.8]],     // 🏠 иглу
+  [[0, -4], [8, -4.6], [14, -2.4], [20, -2.8]],     // ⭐ снежный холмик со звёздочкой
   [[14, -2.4], [20.5, -11], [22, -21]],             // 🏔️ забег
   [[14, -2.4], [22, 4], [27.6, 9.4]],               // 🛣️ дорога к Туче
   [[20, -2.8], [24, -1.6], [26.4, -1.2]],           // 🧱 стройка
@@ -26,7 +26,8 @@ const IDE_PATHS = [
   [[-14, 8.4], [-16, 17], [-17, 24.4]],             // 🤿 причал
   [[-14, 8.4], [-20.5, 15], [-22.6, 20.6]],         // 🎣 лунка у берега
   [[0, -4], [4, 4], [8.8, 11.4]],                   // 🔎 потеряшка
-  [[4, 4], [0.2, 12], [-0.6, 21], [-3, 29.6]]       // 🏊 к заплыву, на берег
+  [[4, 4], [0.2, 12], [-0.6, 21], [-3, 29.6]],      // 🏊 к заплыву, на берег
+  [[0.2, 12], [1.2, 19], [1.6, 23.4], [4.2, 26]]    // 🦭 уголок малыша: домик, миска, лунка
 ];
 const IDE_PATH_W = 0.7;                                         // полуширина тропинки, м
 const IDE_MOSS = [[-27, 16, 2.6], [13.5, 7.2, 2.0], [-18, -6.5, 2.1], [26.5, -3.5, 2.0], [-9, 26, 2.3], [5, -30, 2.0], [-33, -9, 2.0]];   // проталины: x, z, радиус
@@ -67,9 +68,12 @@ function idePathAt(P, t, side = 0){
 
 /* ---------- земля: зовёт islBuild для каждой вершины ---------- */
 // свет на земле ≈ ×1,45 (солнце + небо): светлые цвета выгорают в белый, поэтому тут всё темнее, чем видно на экране
-const IDE_C = {path:new THREE.Color(0xAE99A8), edge:new THREE.Color(0xA2B0CA), ice:new THREE.Color(0x9AB6CE), moss:new THREE.Color(0xA3C58C), moss2:new THREE.Color(0x8FB879)};
+const IDE_C = {yard:new THREE.Color(0x93A9BE), path:new THREE.Color(0xAE99A8), edge:new THREE.Color(0xA2B0CA), ice:new THREE.Color(0x9AB6CE), moss:new THREE.Color(0xA3C58C), moss2:new THREE.Color(0x8FB879)};
 function ideTint(x, z, h, c){
   if(h < 0.1) return;   // у воды — как было (голубой лёд)
+  // двор у домика малыша: чуть голубее снега вокруг, чтобы белый малыш был виден
+  const yd = Math.hypot(x - PET_ISL[0], z - PET_ISL[1] + 0.6);
+  if(yd < 4.6) c.lerp(IDE_C.yard, islSm(Math.min(1, (4.6 - yd)/1.6)));
   // пятна голубого льда на ровных местах
   const n = Math.sin(x*0.23 + 1.3)*Math.sin(z*0.19 + 0.4) + 0.55*Math.sin(x*0.47 - z*0.33 + 2);
   if(n > 0.95) c.lerp(IDE_C.ice, Math.min(1, (n - 0.95)*3)*0.8);
@@ -140,7 +144,7 @@ function ideParcels(G, x, z){
 function ideMat(G, x, z){   // коврик у двери иглу
   const m = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), toon(0xFF9BB8)); m.scale.set(1, 0.6, 1); m.rotation.x = -Math.PI/2;
   m.position.set(x, ideY(x, z) + 0.04, z); G.add(m);
-  const h = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.heart, transparent:true, depthWrite:false})); h.scale.setScalar(0.35); h.position.set(x, ideY(x, z) + 0.12, z); G.add(h);
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.heart, transparent:true, depthWrite:false})); h.scale.setScalar(0.35); h.position.set(x, ideY(x, z) + 0.24, z); G.add(h);
 }
 function ideLamp(G, x, z){
   const g = new THREE.Group(), y = ideY(x, z); g.position.set(x, y, z); G.add(g);
@@ -226,7 +230,7 @@ function ideBuild(G){
   D.flags = ideInst(G, tri, fm, flags); D.flagItems = flags;
   // у мест: сценки
   ideBench(G, -25.4, -15.2, 0.25); ideBucket(G, -18.9, -15.4);
-  ideMat(G, 20, -3.1); D.steam = new V3(20, ideY(20, -6) + 2.35, -6);
+  ideMat(G, PET_ISL[0] + PET_DOOR.x, PET_ISL[1] + PET_DOOR.z); D.steam = new V3(PET_ISL[0] + PET_HOUSE[0], 1.9, PET_ISL[1] + PET_HOUSE[1]);
   ideCrate(G, -32.7, 0.4, 0.7, 0.2); ideCrate(G, -32.6, 0.45, 0.5, -0.3, 0.7); ideBarrel(G, -27.2, 0.3);
   ideRing(G, -18.25, 0.95, 25.1, Math.PI/2); ideBarrel(G, -15.3, 24.1); ideBarrel(G, -14.7, 24.9);
   ideParcels(G, -0.7, -25.4);
@@ -284,8 +288,13 @@ function ideFeet(D, R, sc){
 }
 
 /* ---------- каждый кадр прогулки ---------- */
-function ideStep(dt){
-  const D = islRoot.userData.deco; if(!D || !ISL) return;
+const ideHome = PET_SPOT.clone().sub(ISL_POS);
+function ideStep(dt){   // и в уголке (без ISL: там малыш сидит на коврике — ни тени, ни следов)
+  const D = islRoot.userData.deco; if(!D) return;
+  if(ISL) ideWalker(D, dt); else { D.shadow.visible = D.pShadow.visible = false; ideMarksDraw(D, false); }
+  ideLife(D, dt, ISL ? ISL.R.pos : ideHome);
+}
+function ideWalker(D, dt){
   const R = ISL.R, P = R.pos, sc = petScale();
   // тень под малышом: меньше и светлее, когда высоко
   const g = islGround(P.x, P.z), wet = g < ROAM_DEEP, up = Math.max(0, P.y - g);
@@ -295,6 +304,8 @@ function ideStep(dt){
   else D.pShadow.visible = false;
   // следы
   ideFeet(D, R, sc); ideMarksDraw(D, false);
+}
+function ideLife(D, dt, P){
   // флажки треплются (раз в несколько кадров хватает)
   D.flagT = (D.flagT || 0) - dt;
   if(D.flags && D.flagT <= 0){

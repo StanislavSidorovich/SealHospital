@@ -100,26 +100,26 @@ function holBuild(h){
   // на узком телефоне стоя видно немного: всё — рядом с пациентом и малышом (проверено на 375×812)
   if(h.id === 'halloween'){
     at(makePumpkin(1), 1.1, 1.7, -0.5); at(makePumpkin(0.75), 1.5, -1.55, -0.3); at(makePumpkin(0.65), -0.55, -2.3, 0.1);
-    at(makePumpkin(0.8), P.x + 1.45, 0.55, -0.5); at(makePumpkin(0.6), P.x - 1.45, 1.25, 0.4);   // в уголке — мимо миски и мячика
+    at(makePumpkin(0.8), P.x + 1.45, P.z + 0.55, -0.5); at(makePumpkin(0.6), P.x - 1.45, P.z + 1.25, 0.4);   // в уголке — мимо миски и мячика
     const gh = at(makeGhost(), -0.6, -2.4, 0.3, 2.8); holBits.bob.push({o:gh, y:2.8, ph:0});
-    const g2 = at(makeGhost(), P.x + 0.4, -2.4, -0.3, 2.7); g2.scale.setScalar(0.7); holBits.bob.push({o:g2, y:2.7, ph:2});
+    const g2 = at(makeGhost(), P.x + 0.4, P.z - 2.4, -0.3, 2.7); g2.scale.setScalar(0.7); holBits.bob.push({o:g2, y:2.7, ph:2});
   }
   if(h.id === 'newyear'){
     const t1 = at(makeTree(1), 1.5, -1.6, 0); holBits.blink.push(t1);
     at(makeGiftBox(0xFF9BB8), 1.1, 1.7, 0.3); at(makeGiftBox(0x9BD3F0, 0.8), 0.6, 1.95, -0.4);
-    const t2 = at(makeTree(0.75), P.x + 0.75, -2.2, 0); holBits.blink.push(t2);   // за малышом, не закрывает табличку с именем
-    at(makeGiftBox(0xFFD66B, 0.8), P.x - 1.75, 0.55, 0.5);
+    const t2 = at(makeTree(0.75), P.x + 0.75, P.z - 2.2, 0); holBits.blink.push(t2);   // за малышом, не закрывает табличку с именем
+    at(makeGiftBox(0xFFD66B, 0.8), P.x - 1.75, P.z + 0.55, 0.5);
   }
   if(h.id === 'valentine' || h.id === 'bday'){
     const cols = [0xFF9BB8, 0xFF6F95, 0xFFC2D4];
-    [[1.2, 1.6], [1.5, -1.5], [-0.9, -2.2], [P.x + 1.45, 0.55], [P.x + 1.4, -1.5]].forEach(([x, z], i) => { const b = at(makeBalloon(cols[i % 3]), x, z, 0); holBits.bob.push({o:b.userData.top, y:1.5, ph:i}); });
+    [[1.2, 1.6], [1.5, -1.5], [-0.9, -2.2], [P.x + 1.45, P.z + 0.55], [P.x + 1.4, P.z - 1.5]].forEach(([x, z], i) => { const b = at(makeBalloon(cols[i % 3]), x, z, 0); holBits.bob.push({o:b.userData.top, y:1.5, ph:i}); });
     if(h.id === 'bday') at(makeGiftBox(0xB69CF2), 0.6, 1.95, 0.3);
   }
 }
 if(HOL) holBuild(HOL);
 function holTick(t, dt){
   if(!HOL) return;
-  holRoot.visible = !homeMode && !runCam.on;
+  holRoot.visible = !homeMode && (!runCam.on || !!ISL);   // на прогулке по острову украшения у домика на месте
   for(const b of holBits.bob){ b.o.position.y = b.y + Math.sin(t*1.4 + b.ph)*0.12; b.o.rotation.z = Math.sin(t*0.9 + b.ph)*0.08; }
   for(const tr of holBits.blink) tr.userData.bulbs.forEach((bb, i) => bb.visible = Math.sin(t*3 + i*1.7) > -0.3);
 }

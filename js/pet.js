@@ -1,13 +1,17 @@
 /* ---------------- мой тюленёнок (Фаза 3): знакомство, уголок, потребности, уход, рост, ласка ----------------
-   Малыш из события «в гости» остаётся жить у Сабрины. Его уголок — вторая льдина справа от больницы
-   (PET_POS); кнопка 🦭/🏥 в углу плавно везёт туда камеру (camOff в game.js).
+   Малыш из события «в гости» остаётся жить у Сабрины. Его уголок — на южном берегу острова (PET_POS): домик, миска, лунка
+   и табличка стоят прямо на снегу, вокруг виден весь остров (islNearTick в island.js), кнопка «🏝️ Гулять» — и малыш идёт
+   дальше с того же места. Кнопка 🦭/🏥 в углу переносит камеру в больницу и обратно (вспышка, camOff в game.js).
    Четыре потребности тают в реальном времени, у каждой своя мини-игра на слое #mg.
    Проиграть нельзя: малыш не болеет и не обижается, просто грустит и показывает пузырь-мысль.
    Часть 2: за сердечки дружбы малыш растёт по стадиям STAGES (размер, пропорции, пятнышки, усы, сияние),
    на новой стадии — праздник, фото в альбом и подарок.
    Подключается после shift.js и до game.js. */
-const PET_POS = new V3(10, 0, 0);           // центр льдины-уголка
-const PET_SPOT = new V3(10, 0.25, 0.2);     // где стоит малыш
+const ISL_POS = new V3(-1400, 0, 1400);     // остров целиком (js/island.js)
+const PET_ISL = [4.5, 27.2];                // уголок на острове: южный берег, [x, z] острова (земля под ним ровная — ISL_FLAT)
+const PET_POS = ISL_POS.clone().add(new V3(PET_ISL[0], 0, PET_ISL[1]));   // центр уголка: от него считают место все игры малыша
+const PET_SPOT = PET_POS.clone().add(new V3(0, 0.25, 0.2));               // где стоит малыш
+const PET_HOUSE = [-1.9, -2.7, 1.5], PET_DOOR = new V3(-1.4, 0.25, -0.9); // домик: x, z от PET_POS и размер; где стоит у двери
 // Стадии роста. at — сколько сердечек дружбы нужно; sc — размер; head — голова относительно тела (у малыша большая);
 // body — пропорции тела (x, y, z): с возрастом тюлень вытягивается
 const STAGES = [
@@ -72,12 +76,10 @@ const petK = () => petScale()/STAGES[0].sc;   // во сколько раз ма
 // в уголке камера ближе, чем в больнице: малыш меньше пациента; подрастает — камера отъезжает
 function petView(){ const q = 1 - 0.75*(petScale() - STAGES[0].sc)/(STAGES[3].sc - STAGES[0].sc); return new V3(0, -0.75*q, -2.2*q); }
 
-/* ---------- уголок: льдина, домик, табличка с именем, миска, мяч ---------- */
+/* ---------- уголок: домик, табличка с именем, миска, мяч ---------- */
 const petCorner = new THREE.Group(); petCorner.position.copy(PET_POS); scene.add(petCorner);
-{ const fl = addOutline(new THREE.Mesh(floeGeo, floe.material), 1.02); fl.position.y = -0.05; fl.rotation.y = 2.1; fl.scale.setScalar(0.92); petCorner.add(fl);
-  const fm = new THREE.Mesh(foam.geometry, foam.material); fm.rotation.x = -Math.PI/2; fm.position.y = 0.1; fm.scale.setScalar(0.92); petCorner.add(fm);
-  // домик-иглу с сердечком вместо креста (в Фазе 4 он станет настоящим домом)
-  const h = new THREE.Group(); h.position.set(-1.5, 0.25, -2.0); h.rotation.y = 0.3;
+{ // домик-иглу с сердечком вместо креста (в Фазе 4 он станет настоящим домом)
+  const h = new THREE.Group(); h.position.set(PET_HOUSE[0], 0.25, PET_HOUSE[1]); h.rotation.y = 0.3; h.scale.setScalar(PET_HOUSE[2]);
   h.add(addOutline(new THREE.Mesh(new THREE.SphereGeometry(0.8, 28, 14, 0, Math.PI*2, 0, Math.PI/2), toon(0xFFF4F7)), 1.03));
   const tunnel = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.5, 18, 1, false, -Math.PI/2, Math.PI), toon(0xFFF4F7)), 1.05);
   tunnel.rotation.x = Math.PI/2; tunnel.position.set(0, 0, 0.75); h.add(tunnel);
@@ -304,9 +306,9 @@ function petGive(n){
 }
 
 /* ---------- переключатель «Больница / Мой малыш» ---------- */
-function setPetMode(on){
+function setPetMode(on){   // больница и остров далеко друг от друга — камера переносится сразу, под вспышку
   petMode = on; twPlace = on ? 'pet' : 'hosp'; document.body.classList.toggle('pet-mode', on);
-  camOffWant.copy(on ? PET_POS.clone().add(petView()) : new V3()); unfocusCam();
+  camOffWant.copy(on ? PET_POS.clone().add(petView()) : new V3()); camOff.copy(camOffWant); unfocusCam(); camFocus.k = 0; flash();
   $('#night').classList.toggle('on', on && !!petSeal && petSeal.sleeping);
   renderPetBtn();
 }
@@ -323,9 +325,8 @@ function goPet(on, stay){
   if(busy || !mgRoot.hidden) return toast(L('Сначала закончи то, что начала 🙂', 'Finish what you started first 🙂'));
   if(homeMode) homeExit();   // из домика — сразу в больницу
   sfx.whoosh(); setPetMode(on); navHold();
-  if(!on && isleFrom) camOff.copy(camOffWant);   // с острова — сразу в больницу, без проезда над уголком
   if(!on && mgParked){
-    flash(); camOff.copy(camOffWant); mgUnpark(); camFocus.k = camFocus.want;   // всё идёт дальше сразу — и камера сразу на месте
+    mgUnpark(); camFocus.k = camFocus.want;   // всё идёт дальше сразу — и камера сразу на месте
     const w = mgWho();
     return toast(w ? L(`${w.name} ${w.f ? 'ждала' : 'ждал'} тебя! Продолжаем 🩺`, `${w.name} waited for you! Let's go on 🩺`) : L('С возвращением! Продолжаем 🩺', 'Welcome back! Let\'s go on 🩺'), 2400);
   }
@@ -455,22 +456,24 @@ function petPhoto(cap){
   albumAdd({name:save.pet.name, img, d:Date.now(), pet:true, stage:save.pet.stage, cap});
   renderAlbumCount(); return img;
 }
-// малыш прыгает в воду, плывёт к своей льдине, камера едет следом
+// малыш прыгает в воду у больницы и уплывает; вспышка — и он выходит из моря на берег острова, к своему домику
 async function petMoveIn(){
   const s = petSeal, r = s.root, x0 = r.position.x;
-  setPetMode(true);
   s.flap = 0.6;
   await tween(0.4, k => { r.rotation.y = k*Math.PI/2; });
   await tween(0.75, k => { r.position.x = x0 + 3.5*k; r.position.y = 0.25 - 0.8*k + Math.sin(k*Math.PI)*1.3; }, ease.lin);
   sfx.splash(); burst(TEX.puff, new V3(x0 + 3.5, 0.1, r.position.z), 10, 1.6, 0.45);
   s.swimming = true; s.flap = 0;
-  const x1 = PET_SPOT.x - 3.4, z0 = r.position.z;
-  await tween(1.7, k => { r.position.x = x0 + 3.5 + (x1 - x0 - 3.5)*k; r.position.z = z0 + (PET_SPOT.z - z0)*k; }, ease.io);
-  sfx.splash(); burst(TEX.puff, new V3(x1, 0.1, PET_SPOT.z), 10, 1.6, 0.45);
+  await tween(1.0, k => { r.position.x = x0 + 3.5 + 3*k; }, ease.io);
+  setPetMode(true);
+  const sea = PET_SPOT.clone().add(new V3(7.4, -0.8, 3.6)), shore = PET_SPOT.clone().add(new V3(5.4, -0.8, 1.0));   // из бухточки справа (ISL_COVE)
+  r.position.copy(sea); r.rotation.y = -Math.PI/2 - 0.4;
+  await tween(1.4, k => r.position.lerpVectors(sea, shore, k), ease.io);
+  sfx.splash(); burst(TEX.puff, shore.clone().setY(0.1), 10, 1.6, 0.45);
   s.swimming = false; s.inner.position.y = 0;
-  await tween(0.75, k => { r.position.x = x1 + 3.4*k; r.position.y = -0.55 + 0.8*k + Math.sin(k*Math.PI)*1.3; }, ease.lin);
+  await tween(0.8, k => { r.position.lerpVectors(shore, PET_SPOT, k); r.position.y += Math.sin(k*Math.PI)*1.1; }, ease.lin);
   r.position.copy(PET_SPOT); sfx.thud(); await squash(s);
-  await tween(0.45, k => { r.rotation.y = Math.PI/2*(1 - k); });
+  await tween(0.45, k => { r.rotation.y = (-Math.PI/2 - 0.4)*(1 - k); });
 }
 
 /* ---------- уход: общий вход для кнопок внизу ---------- */
@@ -531,8 +534,15 @@ async function petFeed(s){
   const p = save.pet;
   let n = Math.max(1, Math.min(3, Math.ceil((1 - p.needs.food)/0.34)));
   // сначала охота у своей лунки (малыш сам ныряет, fishCast): первая рыбка сразу к малышу, остальные — из миски
-  const c = await fishCast({hole:PET_HOLE, cam:[PET_HOLE.clone().add(new V3(-0.75, 0.45, 0.35)), 3.3*Math.max(1, petK()*0.75), -0.2], diver:s});
-  if(await fishLand(c, () => worldOf(s, s.mouthLocal))){
+  // ✕ в углу — передумала рыбачить: малыш выныривает, ничего не потрачено
+  const quit = fishQuit(), homeB = document.createElement('button'); homeB.id = 'btnRunHome'; homeB.className = 'round home';
+  homeB.innerHTML = '<span aria-hidden="true">✕</span>'; homeB.setAttribute('aria-label', L('Закончить рыбалку', 'Stop fishing'));
+  homeB.addEventListener('click', () => { sfx.tap(); quit.go(); }); $('#corner').prepend(homeB); document.body.classList.add('petfish-on');
+  const fishOff = () => { homeB.remove(); document.body.classList.remove('petfish-on'); };
+  const c = await fishCast({hole:PET_HOLE, cam:[PET_HOLE.clone().add(new V3(-0.75, 0.45, 0.35)), 3.3*Math.max(1, petK()*0.75), -0.2], diver:s, quit});
+  if(!c){ fishOff(); navHold(); return false; }
+  const ate = await fishLand(c, () => worldOf(s, s.mouthLocal), quit); fishOff();
+  if(ate){
     s.mouthO.visible = true; s.smile.visible = false; sfx.chomp(); floatText(L('Ням!', 'Nom!'), headTop(s));
     await wait(0.35); s.mouthO.visible = false; s.smile.visible = true;
     n--;
