@@ -38,7 +38,7 @@ const ANSWER = process.argv[3] || 'yes';   // yes | no
   // у хозяйки — «Тук-тук! … Пустить?»
   await host.waitForFunction(() => !document.getElementById('talk').hidden && !document.querySelector('#talk .tk-btns').hidden, null, { timeout: 40000 });
   console.log('host talk:', (await host.textContent('#talk .tk-text')));
-  console.log('guest toast:', await guest.evaluate(() => $('#toast').hidden ? '' : $('#toast').textContent));
+  console.log('guest says:', await guest.evaluate(() => (document.querySelector('.net-lobby .net-say') || {}).textContent || ''));
   await host.click(`#talk .tk-btns [data-k="${ANSWER === 'no' ? 'no' : 'yes'}"]`);
   if(ANSWER !== 'no'){
     await host.waitForFunction(() => typeof V !== 'undefined' && V && V.role === 'host', null, { timeout: 30000 });
@@ -83,7 +83,7 @@ const ANSWER = process.argv[3] || 'yes';   // yes | no
     console.log('host door after visit:', await host.evaluate(() => !!(DR.peer && DR.peer.open)));
   } else {
     await guest.waitForTimeout(3000);
-    console.log('guest after nope:', await guest.evaluate(() => ({ toast: $('#toast').textContent, conn: !!net.conn })));
+    console.log('guest after nope:', await guest.evaluate(() => ({ say: (document.querySelector('.net-lobby .net-say') || {}).textContent, conn: !!net.conn })));
   }
   await browser.close(); srv.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

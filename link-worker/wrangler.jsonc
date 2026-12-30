@@ -1,0 +1,16 @@
+// Выкладка: из этой папки  wrangler deploy  (аккаунт Cloudflare — тот, где зона simexio.com).
+// Секреты — только wrangler secret put (список в worker.mjs).
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "seal-link",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "link.simexio.com", "custom_domain": true }],
+  "observability": { "enabled": false },
+  "ratelimits": [
+    { "name": "RATE", "namespace_id": "5301", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RATE_CODE", "namespace_id": "5302", "simple": { "limit": 8, "period": 60 } }
+  ]
+}

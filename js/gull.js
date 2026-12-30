@@ -94,7 +94,7 @@ function gullMic(btn){
     if(net.mic){ netMicOff(false); btn.classList.remove('on'); btn.textContent = '🎤'; return; }
     const ok = await netMicOn();
     if(ok){ btn.classList.add('on'); btn.textContent = '🎙️'; toast(L('Микрофон включён — вас слышно 🎙️', 'Microphone on — you can be heard 🎙️')); }
-    else toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
+    else if(ok === false) toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
   });
 }
 
@@ -260,7 +260,7 @@ function gullIsleUi(on){   // плашка «чайка рядом»: 💗, 🎤
     if(net.mic){ netMicOff(false); mic.classList.remove('on'); mic.textContent = '🎤'; return; }
     const ok = await netMicOn();
     if(ok){ mic.classList.add('on'); mic.textContent = '🎙️'; toast(L('Микрофон включён — вас слышно 🎙️', 'Microphone on — you can be heard 🎙️')); }
-    else toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
+    else if(ok === false) toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
   };
   el.querySelector('.gull-bye').onclick = () => {
     if(!GL) return; sfx.tap();
