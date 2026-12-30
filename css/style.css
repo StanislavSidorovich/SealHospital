@@ -940,6 +940,7 @@ body.sky-storm{--sky1:#8390AB;--sky2:#C3CBDA}
 .sm-hud .sm-hold.on{opacity:1;background:#DDF5EA;transform:scale(.9);animation:none}
 @keyframes smPulse{to{transform:scale(1.14)}}
 .sm-hud{flex-wrap:nowrap}
+body.storm-on:has(.co-heart) .mg-hint.bottom{right:86px}   /* 💗 не под подсказкой */
 .sm-hud .bar{min-width:40px}
 .sm-end .sm-steps{display:flex;justify-content:center;gap:8px;font-size:26px}
 .sm-end .sm-steps span{opacity:.3;filter:grayscale(1)}
