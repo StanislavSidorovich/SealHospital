@@ -138,7 +138,7 @@ function vsMic(btn){   // 🎤 — как в парных играх, тольк
     if(net.mic){ netMicOff(false); btn.classList.remove('on'); btn.textContent = '🎤'; return; }
     const ok = await netMicOn();
     if(ok){ btn.classList.add('on'); btn.textContent = '🎙️'; toast(L('Микрофон включён — вас слышно 🎙️', 'Microphone on — you can be heard 🎙️')); }
-    else toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
+    else if(ok === false) toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
   });
 }
 function vsHeart(){ const s = V && (V.role === 'host' ? petSeal : V.me); if(!s) return; burst(TEX.heart, headTop(s), 8, 1.6, 0.3); sfx.purr(); netSend({t:'emo'}); }
@@ -321,11 +321,18 @@ function doorShut(){
 }
 function doorOpen(code){
   DR.code = code; DR.retryAt = now + 20; DR.t0 = now;   // пока знакомимся с сервером — не дёргаем ещё раз
-  netPeer(NET_PREFIX + code).then(p => {
+  netPeer(NET_PREFIX + code, false).then(p => {   // без пропуска: пока не постучали, запросов нет
     const c = doorCfg();
     if(!c.on || c.code !== code || DR.peer){ p.destroy(); return; }
     DR.peer = p;
-    p.on('connection', conn => conn.on('open', () => net.peer === p ? doorRejoin(conn) : doorKnock(conn)));
+    p.on('connection', conn => {
+      netFreshIce(p);   // постучали — берём пропуск: для голоса и переподключений
+      conn.on('open', () => {
+        if(netOld(conn)){ netTurnAway(conn); return toast(netFailText('old'), 4200); }
+        netSay(conn, {t:'ver', v:NET_VER, door:1});
+        net.peer === p ? doorRejoin(conn) : doorKnock(conn);
+      });
+    });
     p.on('call', call => { if(net.peer === p) netAnswer(call); });
     p.on('disconnected', () => { DR.t0 = now; if(!p.destroyed) try{ p.reconnect(); }catch(e){} });
     p.on('error', e => {   // код занят (дверь открыта на другом устройстве или сервер ещё не забыл старую) — попробуем позже
@@ -335,17 +342,17 @@ function doorOpen(code){
   }).catch(() => { DR.retryAt = now + 30; });
 }
 // гость в гостях потерял связь и стучится снова — как в netHost: потерявшегося пускаем обратно
-function doorRejoin(c){ if(net.conn && net.conn.open && !net.lost && !netSame(c)){ c.close(); return; } netWire(c); }
+function doorRejoin(c){ if(net.conn && !netSame(c)) return netNo(c, true); netSay(c, {t:'in'}); netWire(c); }
 // кто был в гостях последним (и когда виделись): вернулся после обрыва — свой, пускаем сразу
 function doorLastSet(gid){ if(gid) store.set(DOOR_LAST, {gid, t:Date.now()}); }
 function doorBack(gid){ const l = store.get(DOOR_LAST, null); return !!gid && !!l && l.gid === gid && Date.now() - (+l.t || 0) < DOOR_BACK*1000; }
 function doorKnock(c){
   const say = m => { try{ c.send(m); }catch(e){} };
-  if(DR.pend || V || netLive()){ say({t:'nope', busy:true}); setTimeout(() => { try{ c.close(); }catch(e){} }, 600); return; }
+  if(DR.pend || V || netLive()) return netNo(c, true);
   const md = c.metadata && typeof c.metadata === 'object' ? c.metadata : {};
   const gid = typeof md.gid === 'string' ? md.gid.slice(0, 16) : '';
   DR.pend = {c, t:now, gid, back:doorBack(gid), name:typeof md.name === 'string' ? md.name.replace(/[<>&"]/g, '').slice(0, 16) : '', asked:false};
-  say({t:'wait'}); DR.pend.iv = setInterval(() => say({t:'wait'}), 15000);
+  say({t:'wait'}); DR.pend.iv = setInterval(() => say({t:'wait'}), 10000);
   c.on('close', () => { if(DR.pend && DR.pend.c === c){ clearInterval(DR.pend.iv); DR.pend = null; } });
   sfx.thud(); setTimeout(() => sfx.thud(), 230);   // тук-тук
 }
@@ -370,7 +377,7 @@ async function doorLetIn(P, back){
   if(!P.c.open) return toast(L('Гость ушёл — можно позвать ещё раз 🌊', 'The guest left — you can invite again 🌊'));
   // гуляет по острову — гость приплывает прямо туда (js/isleduo.js; из пещеры — подождёт у входа)
   const p = DR.peer; DR.peer = null;
-  netClose(true); net.host = true; net.peer = p; DR.owned = p; net.code = DR.code; netWire(P.c);
+  netClose(true); net.host = true; net.peer = p; DR.owned = p; net.code = DR.code; netSay(P.c, {t:'in'}); netWire(P.c);
   const isl = typeof ISL !== 'undefined' && !!ISL;   // на острове слой мини-игр занят прогулкой: только тост, иначе она бы закрылась
   if(isl) toast(L('Здороваемся… 👋', 'Saying hello… 👋')); else mgOpen(L('Здороваемся… 👋', 'Saying hello… 👋'));
   const pal = await coHello('visit'); if(!isl) mgClose();
@@ -473,10 +480,11 @@ async function vsRejoin(code, done){
   for(let i = 0; i < 15 && !stop; i++){
     await wait(i ? 8 : 2);
     if(stop || V) break;
-    const ok = await new Promise(r => netJoin(code, st => r(st === 'joined')));
+    let why = '';
+    const ok = await new Promise(r => netJoin(code, (st, w) => { why = w; r(st === 'joined'); },
+      () => { panel.querySelector('.net-say').textContent = L('Тук-тук! Ждём, когда откроют… 🚪', 'Knock knock! Waiting for the door… 🚪'); }));
     if(stop) break;
-    if(!ok){ netClose(true); continue; }
-    panel.querySelector('.net-say').textContent = L('Тук-тук! Ждём, когда откроют… 🚪', 'Knock knock! Waiting for the door… 🚪');
+    if(!ok){ netClose(true); if(why === 'no') break; continue; }   // там сказали «не сейчас»
     const pal = await coHello('visitor');
     if(stop) break;
     if(pal && pal.want === 'visit'){
@@ -485,7 +493,7 @@ async function vsRejoin(code, done){
       return;
     }
     netClose(true);
-    if(pal && pal.nope) break;   // там сказали «не сейчас»
+    if(pal && pal.nope) break;
   }
   if(!mgRoot.hidden) mgClose();
   if(!stop) toast(L('Не получилось вернуться. Постучи по ссылке ещё раз 🚪', 'Could not get back. Knock with the link again 🚪'), 4000);
@@ -612,7 +620,7 @@ function vsChip(on){
 function visitGuest(pal){
   if(V) return;
   const name = (pal && pal.name) || L('Малыш', 'The pup');
-  V = {role:'guest', door:net.code && net.code.length === 5 ? net.code : '', pal, name, went:pal && pal.f ? 'ушла' : 'ушёл', me:vsSeal(coPetDesc(), ''), pup:vsSeal(pal, ''), pos:VS_SEA.clone(), tgt:null, yaw:Math.PI/2,
+  V = {role:'guest', door:net.door ? net.code : '', pal, name, went:pal && pal.f ? 'ушла' : 'ушёл', me:vsSeal(coPetDesc(), ''), pup:vsSeal(pal, ''), pos:VS_SEA.clone(), tgt:null, yaw:Math.PI/2,
     sw:true, walkT:0, hy:0, sendT:0, h:null, hp:new V3(0, 0.25, 0.2), hv:false, w:'pet', cd:0, fxCd:0, view:false, arr:null, arrK:0, done:null, said:''};
   V.me.root.visible = V.pup.root.visible = false;
   net.keep = true;

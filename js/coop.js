@@ -501,7 +501,7 @@ function coHudBuild(){
     if(net.mic){ netMicOff(false); mic.classList.remove('on'); mic.textContent = '🎤'; return; }
     const ok = await netMicOn();
     if(ok){ mic.classList.add('on'); mic.textContent = '🎙️'; toast(L('Микрофон включён — вас слышно 🎙️', 'Microphone on — you can be heard 🎙️')); }
-    else toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
+    else if(ok === false) toast(L('Микрофон не разрешён. Можно созвониться по телефону 📞', 'The microphone is not allowed. You can call each other on the phone 📞'));
   });
   coHud();
 }
@@ -830,11 +830,12 @@ async function coopFromIntro(){
 (function coopFromLink(){
   const q = new URLSearchParams(location.search), code = q.get('room'), g = q.get('g');
   if(!code) return;
-  try{ const u = new URL(location.href); u.searchParams.delete('room'); u.searchParams.delete('g'); history.replaceState(null, '', u.href); }catch(e){}
-  if(!/^[0-7]{3,6}$/.test(code)) return;   // 3 картинки — комната; 5 — 🚪 «дверь» в гости (js/visit.js)
+  try{ const u = new URL(location.href); u.searchParams.delete('room'); u.searchParams.delete('g'); u.searchParams.delete('r'); history.replaceState(null, '', u.href); }catch(e){}
+  const room = q.has('r');   // комната (r=1) или постоянная 🚪 «дверь» (js/visit.js): в обеих пять картинок
+  if(!/^[0-7]{3,6}$/.test(code)) return;
   if(!netAvail()) return setTimeout(() => toast(L('Здесь играть по сети не получится — открой ссылку в браузере 🌐', 'Online play does not work here — open the link in a browser 🌐'), 4000), 900);
   setTimeout(async () => {
-    const G = CO_GAMES[g], door = code.length > 3;   // игры из следующих файлов (chase.js, dive.js…) к этому времени уже на месте
+    const G = CO_GAMES[g], door = g === 'visit' && code.length === 5 && !room;   // игры из следующих файлов (chase.js, dive.js…) к этому времени уже на месте
     if(!mgRoot.hidden) return;
     const intro = $('#intro'), was = !intro.hidden;
     intro.hidden = true;
@@ -853,9 +854,9 @@ async function coopFromIntro(){
         ac(); sfx.tap(); goB.disabled = true; say.textContent = L('Стучимся в комнату…', 'Knocking on the room…');
         netJoin(code, (st, why) => {
           if(st === 'joined') return r(true);
-          say.innerHTML = (why === 'peer-unavailable' ? door ? L('Сейчас никого нет дома — игра закрыта. Постучи попозже 🌙', 'Nobody is home right now — the game is closed. Knock later 🌙') : L('Комната уже закрылась. Попроси новую ссылку 💌', 'The room is closed. Ask for a new link 💌') : L('Не получилось подключиться. Попробуй ещё.', 'Could not connect. Try again.')) + netWhy(why);
+          say.innerHTML = why === 'peer-unavailable' ? door ? L('Сейчас никого нет дома — игра закрыта. Постучи попозже 🌙', 'Nobody is home right now — the game is closed. Knock later 🌙') : L('Комната уже закрылась. Попроси новую ссылку 💌', 'The room is closed. Ask for a new link 💌') : netFailText(why);
           sfx.bad(); goB.disabled = false; goB.textContent = L('Ещё раз ↻', 'Try again ↻');
-        });
+        }, () => { say.textContent = door ? L('🔔 Тук-тук! Ждём, когда откроют дверь…', '🔔 Knock knock! Waiting for the door to open…') : L('Тук-тук! Ждём, когда пустят… 🚪', 'Knock knock! Waiting to be let in… 🚪'); });
       };
     });
     mgClose();
