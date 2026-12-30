@@ -5,6 +5,29 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xE2F3F9, 20, 58);
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
+/* Видеопамять. three.js r128 не освобождает её сам: тюлени, пингвины и декорации, убранные со сцены, оставались в ней
+   до перезагрузки (замер — tools/memory.js). Раз в 10 с освобождаем всё, чего на сцене уже нет. Это безопасно:
+   понадобится снова — загрузится заново. */
+const gpuLive = new Set();   // геометрии и текстуры, которые сейчас занимают видеопамять
+for(const P of [THREE.BufferGeometry.prototype, THREE.Texture.prototype]){
+  const add = P.addEventListener;
+  P.addEventListener = function(type, fn){
+    if(type === 'dispose' && !gpuLive.has(this)){
+      const off = () => { gpuLive.delete(this); this.removeEventListener('dispose', off); };
+      gpuLive.add(this); add.call(this, 'dispose', off);
+    }
+    add.call(this, type, fn);
+  };
+}
+function gpuSweep(){
+  const used = new Set([scene.background]);
+  scene.traverse(o => {   // невидимые тоже на сцене: спрятанный остров или уровень не трогаем
+    if(o.geometry) used.add(o.geometry);
+    for(const m of [].concat(o.material || [])) for(const v of Object.values(m)) if(v && v.isTexture) used.add(v);
+  });
+  for(const x of gpuLive) if(!used.has(x)) x.dispose();
+}
+setInterval(gpuSweep, 10000);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xA9D4E6, 0.75));
 const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(4, 8, 6); scene.add(sun);
 
