@@ -4,14 +4,16 @@
      🎂 торт на санках: везёт Силач (🛷); мост через трещину поднят — Прыгун запрыгивает на полку и тянет рычаг;
      🏮 гирлянда: встаньте у двух столбиков и держите концы 🏮 вместе — повиснет и загорится.
    Всё готово — гости кричат «Ура!», и тут с сугроба прыгает 🐻‍❄️ белый медведь, рычит и утаскивает торт!
-   Мини-босс (проиграть нельзя): медведь пятится в три шага и кидается снежками — катящиеся разбиваются о Силача
-   (Прыгун перепрыгивает или прячется за ним), а большие летят дугой — где упадут, видно по тени, отойди.
-   Подойдите к нему оба — он рычит и отступает дальше. У сугроба деваться некуда — медведь садится и плачет:
-   в лапе ледяная заноза! Тянем вместе ✋ (Пинг и папа по сети тоже тянут) → медведь-друг возвращает торт и остаётся.
+   Финал — успокоить медведя делом (проиграть нельзя; над ним облачко: настроение и чего он хочет):
+     🎈 подпрыгни за шариком, донеси и подари (снежок попал — «пуф!», шарик улетел на место; катящиеся разбиваются о Силача);
+     🍰 кидай кусочки торта, когда он открыл рот (закрыт — шлёп по носу, смешно);
+     🎵 песенка по ролям: Прыгун поёт высоко, Силач — низко, ноты по очереди;
+     ✋ медведь сел и плачет: в лапе ледяная заноза — тяни в такт, когда кольцо сжалось (мимо — щекотно, окно станет шире).
+   Медведь-друг возвращает торт и остаётся. Пинг делает не больше, чем ты. Без напарника дел меньше (feNeed).
    3 жемчужинки 🦪: за шариками (Прыгун), на дне трещины (Силач ныряет), над столбиком гирлянды (Прыгун).
    Физика, пузыри, кнопки, сеть и итоги — общие, в rescue.js; тут только сам уровень (RS_LVS.fest).
-   Сеть: шарик — qfbal, санки — qsled (ведёт тот, кто везёт), гирлянда — qgar, медведь (ведёт хозяин) — qbear,
-   снежки — qfeb/qfebx, тянем занозу — qfep, заноза вышла — qfeout. Подключается после kelpforest.js. */
+   Сеть: шарик — qfbal, санки — qsled (ведёт тот, кто везёт), гирлянда — qgar, шаги медведя (ведёт хозяин) — qbear,
+   снежки — qfeb/qfebx, шарик взял/подарил/упустил — qfet, кусочек — qfeat, нота — qfesong, тянем занозу — qfep, заноза вышла — qfeout. Подключается после kelpforest.js. */
 const FE = {
   ground:[[-3, 26, -3.2, 0], [28, 71, -3.2, 0]],
   walls:[[-2.2, -1, 0, 8], [26, 28, -4.4, -3.2], [64, 65, 0, 3], [70, 71, 0, 8]],   // левый край, дно трещины, сугроб, край
@@ -24,12 +26,18 @@ const FE = {
   sled:{x:18.5, stop:25.2, park:50.5},
   posts:[35, 43],
   table:56.5,
-  rounds:[54.5, 58, 61.8],                                      // где стоит медведь; последний — у сугроба
+  rounds:[54.5, 58, 61.8],                                      // где стоит медведь: 🎈, 🍰, 🎵 (у сугроба)
+  toys:[{x:49.6, y:1.75}, {x:50.6, y:1.9}, {x:51.6, y:1.8}],    // куда ветер от прыжка медведя сдул шарики — подпрыгнуть и достать
   pearls:[{x:15.8, y:2.7}, {x:27, y:-2.8}, {x:43, y:3.5}]
 };
-const FE_BALL = {r:0.3, v:3, roll:1.9, arc:2.5, fly:1.1};       // снежки: радиус, скорость, как часто, сколько летит дуга
+const FE_BALL = {r:0.3, v:3, roll:2.6, arc:3.4, fly:1.2};       // снежки: радиус, скорость, как часто, сколько летит дуга
 const FE_COME = 48;                                            // докуда дойти, чтобы начался праздник
-const FE_PULL = 14, FE_PULL_SOLO = 9;                          // сколько раз потянуть занозу (вдвоём / одной)
+// сколько раз надо: [без напарника, с Пингом, по сети]; у Пинга в 🎈 и 🍰 своя доля, занозу считаем только твою
+const FE_NEED = {toy:[2, 3, 3], eat:[3, 5, 6], pull:[5, 5, 8]};
+const FE_MOUTH = {open:1.5, shut:0.9};                         // рот открыт / закрыт, с
+const FE_SONG = [['jump', 2], ['strong', 0], ['jump', 3], ['jump', 4], ['strong', 1], ['strong', 2], ['jump', 3], ['strong', 0]];   // кто поёт и какую ноту
+const FE_BEAT = {t:1.15, ok:0.26, more:0.07, max:0.5};         // такт занозы: период, окно ±, на сколько шире после промаха
+const feNeed = k => FE_NEED[k][Q.mode === 'solo' ? 0 : Q.mode === 'net' ? 2 : 1];
 
 /* ---------- постройка ---------- */
 const feRoot = new THREE.Group(); feRoot.visible = false; scene.add(feRoot);
@@ -70,6 +78,11 @@ function feBearMake(){   // белый медведь: круглый, с рум
   }
   const mz = new THREE.Mesh(SMALL, FE_MAT.cream); mz.scale.set(0.24, 0.17, 0.14); mz.position.set(0, -0.12, 0.44); head.add(mz);
   const nose = new THREE.Mesh(SMALL, inkMat); nose.scale.set(0.08, 0.055, 0.05); nose.position.set(0, -0.05, 0.57); head.add(nose);
+  // рот: круглый (открыт — ждёт кусочек) и улыбка; спрятаны, пока не нужны (медведь ещё и в больнице, и в иглу)
+  const mouth = new THREE.Group(); mouth.position.set(0, -0.27, 0.5); mouth.visible = false; head.add(mouth);
+  const mo = new THREE.Mesh(SMALL, inkMat); mo.scale.set(0.13, 0.13, 0.06); mouth.add(mo);
+  const tg = new THREE.Mesh(SMALL, FE_MAT.icing); tg.scale.set(0.08, 0.06, 0.04); tg.position.set(0, -0.05, 0.04); mouth.add(tg);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.016, 6, 14, Math.PI), inkMat); smile.rotation.z = Math.PI; smile.position.set(0, -0.14, 0.59); smile.visible = false; head.add(smile);
   const brows = [-1, 1].map(sd => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.03), inkMat); b.position.set(sd*0.2, 0.2, 0.5); head.add(b); return b; });
   // лапа с ледяной занозой (поднимает её, когда плачет)
   const paw = new THREE.Group(); paw.position.set(0.62, 1.05, 0.25); inner.add(paw);
@@ -77,14 +90,44 @@ function feBearMake(){   // белый медведь: круглый, с рум
   const pad = new THREE.Mesh(SMALL, FE_MAT.pink); pad.scale.set(0.13, 0.13, 0.05); pad.position.set(0, 0.05, 0.22); paw.add(pad);
   const shard = addOutline(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.34, 6), RS_MAT.bar), 1.15); shard.position.set(0, 0.08, 0.3); shard.rotation.x = Math.PI/2; paw.add(shard);
   const other = addOutline(new THREE.Mesh(SMALL, FE_MAT.white), 1.08); other.scale.set(0.22, 0.28, 0.22); other.position.set(-0.62, 0.95, 0.25); inner.add(other);
-  g.userData = {inner, head, brows, paw, shard};
+  g.userData = {inner, head, brows, paw, shard, mouth, smile, other};
   return g;
 }
-function feBrows(mood){   // 'mad' — брови домиком вниз, 'sad' — вверх, 'ok' — ровно
-  const b = FEW.bear.userData.brows, a = mood === 'mad' ? 0.45 : mood === 'sad' ? -0.45 : 0;
+function feBrows(mood){   // 'mad' — брови домиком вниз, 'hm' — почти ровно, 'sad' — вверх, 'ok' — улыбается
+  const U = FEW.bear.userData, b = U.brows, a = mood === 'mad' ? 0.45 : mood === 'hm' ? 0.12 : mood === 'sad' ? -0.45 : 0;
   b[0].rotation.z = -a; b[1].rotation.z = a;
   b.forEach(o => o.visible = mood !== 'ok');
+  U.smile.visible = mood === 'ok';
 }
+/* облачко над медведем: лицо и сколько ещё надо (сделанное — ярко, остальное — бледно); рисуем, только когда поменялось */
+function feSignMake(){
+  const c = document.createElement('canvas'); c.width = 320; c.height = 256;
+  const t = new THREE.CanvasTexture(c), sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
+  sp.scale.set(2.5, 2, 1); sp.visible = false; sp.renderOrder = 5; feRoot.add(sp);
+  return {sp, c, t, key:''};
+}
+function feSignDraw(face, list){   // list — [[значок, сделано], …]
+  const S = FEW.sign, key = face + list.map(l => l[0] + (l[1] ? 1 : 0)).join(''); if(S.key === key) return;
+  S.key = key; S.pop = now;
+  const g = S.c.getContext('2d'), F = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.clearRect(0, 0, 320, 256); g.fillStyle = '#FFFDF8'; g.strokeStyle = '#3B3A4A'; g.lineWidth = 8; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(46, 8); g.lineTo(274, 8); g.quadraticCurveTo(312, 8, 312, 46); g.lineTo(312, 174); g.quadraticCurveTo(312, 212, 274, 212);
+  g.lineTo(182, 212); g.lineTo(160, 246); g.lineTo(138, 212); g.lineTo(46, 212); g.quadraticCurveTo(8, 212, 8, 174); g.lineTo(8, 46); g.quadraticCurveTo(8, 8, 46, 8);
+  g.fill(); g.stroke(); g.fillStyle = '#3B3A4A'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const n = list.length, two = n > 6, row = two ? n/2 : n, w = Math.min(62, 280/Math.max(1, row));   // длинное — в два ряда
+  g.font = `${n ? two ? 72 : 92 : 130}px ${F}`; g.fillText(face, 160, n ? two ? 54 : 68 : 118);
+  g.font = `${Math.round(w*0.78)}px ${F}`;
+  list.forEach((l, i) => { g.globalAlpha = l[1] ? 1 : 0.28; g.fillText(l[0], 160 + (i % row - (row - 1)/2)*w, two ? 122 + Math.floor(i/row)*56 : 164); });
+  g.globalAlpha = 1; S.t.needsUpdate = true;
+}
+const feSlice = () => {   // кусочек торта
+  const g = new THREE.Group();
+  const a = addOutline(new THREE.Mesh(FE_SLICE, FE_MAT.cake), 1.1); g.add(a);
+  const b = new THREE.Mesh(FE_SLICE, FE_MAT.icing); b.scale.y = 0.45; b.position.y = 0.13; g.add(b);
+  const c = new THREE.Mesh(SMALL, FE_MAT.berry); c.scale.setScalar(0.06); c.position.set(0, 0.22, 0.14); g.add(c);
+  return g;
+};
+const FE_SLICE = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 6, 1, false, -0.45, 0.9);
 function feBuild(){
   if(feBuilt) return; feBuilt = true;
   const F = FE, R = rsRand(29);
@@ -134,6 +177,12 @@ function feBuild(){
   // тени снежков-дуг
   FEW.balls = []; FEW.ballId = 0;
   FEW.bear = feBearMake(); feRoot.add(FEW.bear);
+  FEW.sign = feSignMake();
+  // кусочки торта на столе (остались, когда медведь утащил торт) и такт занозы: кольцо сжимается к лапе
+  FEW.slices = Array.from({length:6}, (_, i) => { const o = feSlice(); o.position.copy(rsAt(FE.table - 0.4 + (i % 3)*0.4, FEW.tableTop + 0.12, -0.85 + Math.floor(i/3)*0.32)); o.visible = false; feRoot.add(o); return o; });
+  FEW.fly = [];
+  const ring = (r, w, c, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - w, r, 40), new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:o, depthTest:false, depthWrite:false, side:THREE.DoubleSide})); m.renderOrder = 6; m.visible = false; m.position.z = 0.55; FEW.bear.userData.paw.add(m); return m; };
+  FEW.aim = ring(0.5, 0.07, 0x2F9E72, 0.95); FEW.ring = ring(0.5, 0.06, 0xD9527E, 0.95);
   RS_LVS.fest.pearlO = rsPearlsBuild(RS_LVS.fest);
 }
 function feReset(){
@@ -145,8 +194,13 @@ function feReset(){
   for(const l of W.lamps) l.gl.visible = false;
   for(const b of W.balls){ feRoot.remove(b.o); if(b.sh) feRoot.remove(b.sh); }
   W.balls.length = 0;
-  W.bear.visible = false; W.bear.userData.shard.visible = true; feBrows('mad');
-  W.phase = 'prep'; W.round = 0; W.pulls = 0; W.rollT = 1.2; W.arcT = 2; W.nearT = 0;
+  const U = W.bear.userData;
+  W.bear.visible = false; W.sign.sp.visible = false; W.sign.key = ''; U.shard.visible = true; U.shard.position.set(0, 0.08, 0.3); U.shard.rotation.z = 0;
+  U.paw.position.y = 1.05; U.inner.rotation.z = 0; U.inner.scale.set(1, 1, 1); U.mouth.visible = false; W.aim.visible = W.ring.visible = false; feBrows('mad');
+  for(const f of W.fly) feRoot.remove(f.o); W.fly.length = 0;
+  for(const o of W.slices) o.visible = false;
+  for(const b of W.balloons){ b.toy = ''; b.by = null; }
+  Object.assign(W, {phase:'prep', round:0, pulls:0, rollT:1.6, arcT:2.6, fed:0, note:0, noteT:0, mouthT:0, chewT:0, gigT:0, hopT:0, beat0:0, beatN:-1, miss:0, busyT:0});
   feSync();
 }
 function feSync(){
@@ -200,7 +254,7 @@ function feWorld(dt){
     if(come) feParty();
     else if(!Q.said.has('feCome')){ Q.said.add('feCome'); mgHint(L('Всё собрали! Беги на праздник ➡️', 'All gathered! Run to the party ➡️')); Q.hintT = now + 5; }
   }
-  if(W.phase === 'bear' || W.phase === 'pull') feBearStep(dt);
+  if(W.phase === 'bear' || W.phase === 'pull' || W.phase === 'done') feBearStep(dt);
   feBalls(dt);
   feSync();
 }
@@ -254,7 +308,6 @@ function feGarland(remote){
 async function feParty(){
   const W = FEW; if(W.phase !== 'prep') return;
   W.phase = 'party'; Q.hintT = 0;
-  mgHint(L('Всё готово! Праздник! 🎉', 'All set! Party time! 🎉'));
   for(const g of Q.feGuests) g.hop = now + 2;
   floatText(L('Ура! Спасибо, спасатели!', 'Hooray! Thank you, rescuers!'), rsAt(56, 2.8), '#D9527E'); sfx.hug();
   await wait(2.2); if(!Q || W.phase !== 'party') return;
@@ -265,59 +318,187 @@ async function feParty(){
   sfx.thud(); burst(TEX.puff, rsAt(58.8, 0.2, 0.5), 14, 2, 0.45);
   floatText(L('Р-р-р! Торт мой!', 'Grrr! The cake is mine!'), rsAt(58.8, 3.4), '#3B3A4A');
   for(const g of Q.feGuests){ g.tz = -2.6; g.tx = 49.5 + (g.tx - 49.5)*0.25; g.scare = true; }
+  for(let i = 0; i < feNeed('eat'); i++) W.slices[i].visible = true;   // от торта отвалились кусочки — ими и угостим
+  // а шарики от его прыжка сдуло пониже — теперь их можно достать
+  for(const b of W.balloons) b.toy = 'free';
   const c = FEW.sled.cake, from = c.position.clone();
   await tween(0.6, k => { c.position.lerpVectors(from, feRoot.worldToLocal(rsAt(63.2, 0, 0)), k); c.position.y += Math.sin(k*Math.PI)*1.2; }, ease.io);
   if(!Q) return;
-  W.phase = 'bear'; W.round = 0; W.bx = 58.8; W.bTo = FE.rounds[0]; W.rollT = 1; W.arcT = 1.8;
+  W.phase = 'bear'; W.round = 0; W.bx = 58.8; W.bTo = FE.rounds[0]; W.rollT = 1.6; W.arcT = 2.6; W.busyT = now;
   Q.hintT = 0;
 }
-// медведь пятится к сугробу и кидает снежки; подошли оба — рычит и отступает; у сугроба — садится и плачет
+// медведь: 🎈 сердится и кидает снежки → 🍰 голодный → 🎵 грустный, слушает → ✋ плачет, лапа с занозой → друг. Шаги считает хозяин
+const feFace = () => { const W = FEW; return W.phase === 'done' ? '🥰' : W.phase === 'pull' ? (W.pulls ? '🥺' : '😢') : [feToys() ? '😮' : '😠', W.fed ? '😋' : '🤨', W.note > 3 ? '😌' : '🙁'][Math.min(2, W.round)]; };
+const feToys = () => FEW.balloons.filter(b => b.toy === 'bear').length;
 function feBearStep(dt){
-  const W = FEW, B = W.bear, host = Q.mode !== 'net' || net.host;
+  const W = FEW, B = W.bear, U = B.userData, host = Q.mode !== 'net' || net.host, go = Q.st === 'go';
   W.bx += (W.bTo - W.bx)*Math.min(1, dt*3);
-  B.position.copy(rsAt(W.bx, 0, 0));
-  B.rotation.y += ((W.phase === 'pull' ? -0.35 : -0.75) - B.rotation.y)*Math.min(1, dt*4);
-  const inner = B.userData.inner;
+  const hop = W.hopT > now ? Math.abs(Math.sin((W.hopT - now)*9))*0.25 : 0;
+  B.position.copy(rsAt(W.bx, hop, 0));
+  B.rotation.y += ((W.phase === 'bear' ? -0.75 : -0.35) - B.rotation.y)*Math.min(1, dt*4);
+  const inner = U.inner, gig = W.gigT > now ? Math.sin(now*28)*0.05 : 0;   // хихикает — трясётся
+  feToyStep(dt); feFlyStep(dt);
+  // облачко: лицо и чего хочет
+  const n = (ic, k, need) => Array.from({length:need}, (_, i) => [ic, i < k]);
+  feSignDraw(feFace(), W.phase === 'done' ? [] : W.phase === 'pull' ? n('✋', W.pulls, feNeed('pull')) : W.round === 0 ? n('🎈', feToys(), feNeed('toy')) : W.round === 1 ? n('🍰', W.fed, feNeed('eat')) : n('🎵', W.note, FE_SONG.length));
+  const S = W.sign, pop = 1 + Math.max(0, 0.25 - (now - (S.pop || 0)))*0.8;
+  S.sp.visible = W.phase !== 'done' || go || now - W.busyT < 0.9; S.sp.scale.set(2.5*pop, 2*pop, 1); S.sp.position.copy(rsAt(W.bx - 0.35, 3.75 + hop, 0.6));
+  let mouth = 0;
   if(W.phase === 'bear'){
     inner.scale.y = 1 + Math.sin(now*3)*0.02;
-    if(host && Q.st === 'go'){
-      const fast = 1 - W.round*0.15;   // с каждым шагом кидает чуть чаще
-      if((W.rollT -= dt) <= 0){ W.rollT = FE_BALL.roll*fast*(0.8 + Math.random()*0.4); feThrow('roll'); }
-      if((W.arcT -= dt) <= 0){ W.arcT = FE_BALL.arc*fast*(0.8 + Math.random()*0.4); feThrow('arc'); }
-      const need = Q.mode === 'solo' ? [Q.me] : rsBoth();
-      const near = need.every(s => !s.bub && s.x > W.bTo - 2.4);
-      W.nearT = near ? W.nearT + dt : 0;
-      if(W.nearT > 1){ W.nearT = 0;   // постояли рядом под снежками секунду — рычит и отступает
-        feRound(W.round + 1); if(Q.mode === 'net') netSend({t:'qbear', r:W.round}); }
+    inner.rotation.z = gig || (W.round === 0 && !feToys() ? Math.sin(now*34)*0.012 : W.round === 2 ? Math.sin(now*1.8)*0.02*(1 + W.note) : 0);   // злится — дрожит; под песенку — качается
+    if(W.round === 1){
+      const T = FE_MOUTH.open + FE_MOUTH.shut; W.mouthT += dt;
+      if(W.mouthT > T) W.mouthT -= T;
+      if(feMouth() || W.fly.length) mouth = 1;
+    } else if(W.round === 2 && now - W.noteT < 0.35) mouth = 0.6;   // подпевает
+    if(go){
+      if(host && W.round === 0){
+        const calm = 1 + feToys()*0.5;   // с каждым шариком кидает реже
+        if((W.rollT -= dt) <= 0){ W.rollT = FE_BALL.roll*calm*(0.8 + Math.random()*0.4); feThrow('roll'); }
+        if((W.arcT -= dt) <= 0){ W.arcT = FE_BALL.arc*calm*(0.8 + Math.random()*0.4); feThrow('arc'); }
+      }
+      const full = W.round === 0 ? feToys() >= feNeed('toy') : W.round === 1 ? W.fed >= feNeed('eat') : W.note >= FE_SONG.length;
+      if(host && full && now - W.busyT > 0.7){ feRound(W.round + 1); if(Q.mode === 'net') netSend({t:'qbear', r:W.round}); }
     }
-  } else {   // плачет, лапа с занозой вперёд
-    inner.rotation.z = Math.sin(now*6)*0.03;
-    B.userData.paw.position.y = 1.35 + Math.sin(now*5)*0.04;
-    B.userData.shard.position.z = 0.3 + (W.pulls/feNeed())*0.25 + Math.sin(now*30)*0.01*(W.pulls > 0 ? 1 : 0);
-    if(now > (W.cryT || 0)){ W.cryT = now + 3.5; floatText(L('У-у-у… лапка болит…', 'Boo-hoo… my paw hurts…'), rsAt(W.bx, 3.3), '#6B6A7E'); }
-  }
+  } else if(W.phase === 'pull'){   // плачет, лапа с занозой вперёд; кольцо сжимается в такт
+    if(go && W.pulls >= feNeed('pull')){ feOut(); return; }   // напарник ушёл — надо меньше, а уже сделано
+    inner.rotation.z = gig || Math.sin(now*6)*0.03;
+    U.paw.position.y = 1.35 + Math.sin(now*5)*0.02;
+    U.shard.position.z = 0.3 + W.pulls/feNeed('pull')*0.3;
+    const b = Math.floor((now - W.beat0)/FE_BEAT.t), k = (now - W.beat0)/FE_BEAT.t - b, off = Math.min(k, 1 - k)*FE_BEAT.t, hit = off < feWin();
+    W.aim.visible = W.ring.visible = go;
+    W.ring.scale.setScalar(1 + (1 - k)*1.7); W.aim.scale.setScalar(hit ? 1.12 : 1); W.aim.material.opacity = hit ? 1 : 0.45;
+    if(b !== W.beatN){ W.beatN = b; if(go) marimba(pn(b % 2 ? 2 : 0), {vol:0.05, d:0.2}); }
+    if(now > (W.cryT || 0)){ W.cryT = now + 6; floatText(L('У-у-у… лапка болит…', 'Boo-hoo… my paw hurts…'), rsAt(W.bx - 1.9, 2.5, 0.7), '#6B6A7E'); }
+  } else { inner.rotation.z = gig; inner.scale.y = 1; W.aim.visible = W.ring.visible = false; }
+  U.mouth.visible = mouth > 0 && !(W.chewT > now); U.mouth.scale.setScalar(mouth || 1);
+  if(W.chewT > now) inner.scale.y = 1 + Math.sin(now*22)*0.03;   // жуёт
+  // давно ничего не выходит — напомним, что делать
+  if(go && now - W.busyT > 9){ W.busyT = now; rsHintNow(true); }
 }
-const feNeed = () => Q.mode === 'solo' ? FE_PULL_SOLO : FE_PULL;
+const feMouth = () => FEW.mouthT < FE_MOUTH.open;
+const feWin = () => Math.min(FE_BEAT.max, FE_BEAT.ok + FEW.miss*FE_BEAT.more);
+const feBusy = () => { FEW.busyT = now; };
+function feBallsClear(){ const W = FEW; for(const b of W.balls){ feRoot.remove(b.o); if(b.sh) feRoot.remove(b.sh); } W.balls.length = 0; }
 function feRound(r){
   const W = FEW; if(r <= W.round || W.phase !== 'bear') return;
-  W.round = r; sfx.gloom();
-  if(r < FE.rounds.length){
-    W.bTo = FE.rounds[r];
-    floatText([L('Р-р-р! Не подходите!', 'Grrr! Stay back!'), L('Р-Р-Р! Уходите!', 'GRRR! Go away!')][Math.min(1, r - 1)], rsAt(W.bx, 3.4), '#3B3A4A');
-    burst(TEX.puff, rsAt(W.bx, 0.3, 0.5), 10, 1.8, 0.4);
-    // рык сдувает всех чуть назад — не больно
-    for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone && !p.bub && p.x > W.bx - 4){ p.vx = -6; p.vy = 4; p.air = true; p.face = 1; }
-    Q.hintT = 0;
+  W.round = r; feBusy(); feBallsClear(); Q.hintT = 0;
+  W.gigT = 0; W.mouthT = 0;
+  if(r < FE.rounds.length){   // стесняется и пятится — но уже не рычит
+    W.bTo = FE.rounds[r]; W.hopT = now + 0.7; sfx.purr();
+    feBrows(r === 1 ? 'hm' : 'sad');
+    floatText([L('Шарики! Мне?.. А ещё я голодный…', 'Balloons! For me?.. And I\'m hungry…'), L('Ням! Вкусно… А лапке грустно…', 'Yum! Tasty… But my paw is sad…')][r - 1], rsAt(W.bx - 1.9, 2.5, 0.7), '#D9527E');
+    burst(TEX.heart, rsAt(W.bx, 2.3, 0.6), 6, 1.6, 0.26);
+    if(r === 1) for(const b of W.balloons) if(b.toy !== 'bear') feToyFree(b);   // лишний шарик — обратно в воздух
+    if(r === 2) for(const o of W.slices) o.visible = false;
     return;
   }
-  // деваться некуда: садится, плачет, показывает лапу
-  W.phase = 'pull'; W.pulls = 0; feBrows('sad');
-  for(const b of W.balls){ feRoot.remove(b.o); if(b.sh) feRoot.remove(b.sh); }
-  W.balls.length = 0;
-  sfx.bad(); mgHint(L('Ой! Медведь плачет — у него в лапе ледяная заноза! Подойди и тяни ✋', 'Oh! The bear is crying — there\'s an ice splinter in his paw! Walk up and pull ✋'));
-  Q.hintT = now + 8;
-  floatText(L('Ай-ай… заноза…', 'Ouch… a splinter…'), rsAt(W.bx, 3.3), '#6B6A7E');
+  // песенка успокоила: садится, плачет и сам показывает лапу
+  W.phase = 'pull'; W.pulls = 0; W.miss = 0; W.beat0 = now; W.beatN = -1; W.cryT = now + 2.5; feBrows('sad');
+  sfx.mama(); burst(TEX.puff, rsAt(W.bx, 0.3, 0.5), 8, 1.4, 0.36);
+  floatText(L('Ай… у меня тут заноза…', 'Ouch… I have a splinter here…'), rsAt(W.bx - 1.9, 2.5, 0.7), '#6B6A7E');
 }
+
+/* ---------- 🎈 шарики медведю ---------- */
+function feToyFree(b){ b.toy = 'free'; b.by = null; }
+function feToyOf(p){ return FEW.balloons.find(b => b.toy === 'held' && b.by === p); }
+function feToyTake(p, b, remote){
+  if(!b || b.toy === 'bear' || (b.toy === 'held' && !(remote && !net.host))) return;   // схватили оба сразу — прав хозяин
+  if(remote){ const mine = feToyOf(p); if(mine) feToyFree(mine); }
+  b.toy = 'held'; b.by = p; feBusy(); sfx.pop();
+  floatText(L('Есть! 🎈', 'Got it! 🎈'), rsAt(p.x, p.y + 1.5, 0.4), '#D9527E');
+  if(!remote && Q.mode === 'net') netSend({t:'qfet', i:FEW.balloons.indexOf(b), k:'take'});
+}
+function feToyGive(p, remote){
+  const b = feToyOf(p), W = FEW; if(!b) return;
+  b.toy = 'bear'; b.by = null; p.gave = (p.gave || 0) + 1; feBusy();
+  W.gigT = now + 0.6; W.hopT = now + 0.4; feBrows('hm'); sfx.giggle();
+  burst(TEX.star, rsAt(W.bx - 0.4, 2.2, 0.7), 8, 1.6, 0.24);
+  floatText([L('Р-р… ой! Шарик?', 'Grr… oh! A balloon?'), L('Хи-хи! Ещё!', 'Hee-hee! More!'), L('Какие красивые!', 'So pretty!')][Math.min(2, feToys() - 1)], rsAt(W.bx - 1.9, 2.5, 0.7), '#D9527E');
+  if(!remote && Q.mode === 'net') netSend({t:'qfet', i:W.balloons.indexOf(b), k:'give'});
+}
+function feToyLost(p, remote){
+  const b = feToyOf(p); if(!b) return;
+  feToyFree(b);
+  if(!remote && Q.mode === 'net') netSend({t:'qfet', i:FEW.balloons.indexOf(b), k:'lost'});
+}
+function feToyStep(dt){
+  const W = FEW, k = Math.min(1, dt*6); let nB = 0;
+  W.balloons.forEach((b, i) => {
+    if(!b.toy) return;
+    const t = FE.toys[i]; let x = t.x + Math.sin(now*1.3 + i)*0.08, y = t.y + 0.35 + Math.sin(now*2 + i*2)*0.07, z = 0.2;
+    if(b.toy === 'held'){ if(!b.by || b.by.gone){ feToyFree(b); return; } x = b.by.x - b.by.face*0.25; y = b.by.y + 1.85; z = 0.1; }
+    if(b.toy === 'bear'){ x = W.bx + 1.05 + nB*0.32; y = 2.5 + (nB % 2)*0.35 + Math.sin(now*2 + i)*0.05; z = -0.4; nB++; }
+    b.o.position.lerp(rsAt(x, y, z), k);
+    if(b.toy !== 'free' || W.phase !== 'bear' || W.round !== 0 || Q.st !== 'go') return;
+    for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone && !p.bub && !(p.inv > 0) && !feToyOf(p) && Math.abs(p.x - t.x) < 0.75 && p.y + RS_H + 0.35 > t.y && (p.kind !== 'ai' || p.aiToy === i)){ feToyTake(p, b); break; }
+  });
+}
+function feSnow(p){   // снежок попал: «пуф!», отскочила, шарик улетел на своё место — и сразу играем дальше
+  if(p.inv > 0) return;
+  p.inv = 1.3; p.vx = -4.5; p.vy = 4; p.air = true; p.hold = false;
+  sfx.plop(); burst(TEX.puff, rsAt(p.x, p.y + 0.8, 0.4), 14, 2, 0.42);
+  floatText(feToyOf(p) && p.kind !== 'ai' ? L('Пуф! Шарик, стой!', 'Poof! Balloon, wait!') : L('Пуф! Щекотно!', 'Poof! That tickles!'), rsAt(p.x, p.y + 1.5, 0.4), '#3E8DB8');
+  if(p.kind !== 'ai') feToyLost(p);   // Пинг свой держит крепко — ждать его не надо
+}
+
+/* ---------- 🍰 кусочки ---------- */
+function feFeed(p, hit, remote){
+  const W = FEW; if(W.phase !== 'bear' || W.round !== 1) return;
+  if(!remote){
+    if(now - (p.fedT || 0) < 0.45 || W.fed + W.fly.filter(f => f.hit).length >= feNeed('eat')) return;
+    p.fedT = now; p.face = 1; hit = feMouth() || W.fly.some(f => f.hit);
+    if(Q.mode === 'net') netSend({t:'qfeat', h:hit ? 1 : 0});
+  }
+  const o = feSlice(); feRoot.add(o); sfx.whoosh();
+  W.fly.push({o, hit, p, k:0, x0:p.x + 0.3, y0:p.y + 0.9});
+}
+function feFlyStep(dt){
+  const W = FEW;
+  for(let i = W.fly.length - 1; i >= 0; i--){
+    const f = W.fly[i], tx = W.bx - 0.45, ty = f.hit ? 1.7 : 1.95;
+    f.k = Math.min(1, f.k + dt*2.2);
+    f.o.position.copy(rsAt(f.x0 + (tx - f.x0)*f.k, f.y0 + (ty - f.y0)*f.k + Math.sin(f.k*Math.PI)*1.2, 0.6*f.k)); f.o.rotation.z -= dt*7;
+    if(f.k < 1) continue;
+    feRoot.remove(f.o); W.fly.splice(i, 1); feBusy();
+    if(f.hit){
+      W.fed++; f.p.fed = (f.p.fed || 0) + 1; W.chewT = now + 0.5; sfx.chomp();
+      if(W.slices[feNeed('eat') - W.fed]) W.slices[feNeed('eat') - W.fed].visible = false;
+      burst(TEX.heart, rsAt(tx, ty, 0.9), 5, 1.3, 0.24);
+      floatText(W.fed === 1 ? L('Ам! Вкусно!', 'Yum! Tasty!') : L('Ням!', 'Nom!'), rsAt(W.bx - 1.9, 2.5, 0.7), '#D9527E');
+    } else {
+      W.gigT = now + 0.7; sfx.boing(); burst(TEX.puff, rsAt(tx, ty, 0.9), 10, 1.5, 0.34);
+      floatText(L('Шлёп! Прямо в нос! Хи-хи', 'Splat! Right on the nose! Hee-hee'), rsAt(W.bx - 1.9, 2.5, 0.7), '#3E8DB8');
+    }
+  }
+}
+
+/* ---------- 🎵 песенка по ролям ---------- */
+const feTurn = p => { const t = FE_SONG[FEW.note]; return !!t && (Q.mode === 'solo' || t[0] === p.role); };
+function feSing(p, i, remote){
+  const W = FEW; if(W.phase !== 'bear' || W.round !== 2 || !p) return;
+  if(!remote){
+    if(now - (p.singT || 0) < 0.22 || W.note >= FE_SONG.length) return;
+    p.singT = now;
+    if(!feTurn(p)){   // не её очередь — смешной «петух», песня не сбивается
+      squeak(420, 900, 0.22, {vol:0.06}); W.gigT = now + 0.5;
+      floatText(L('Кук-ка!.. Ой, не моя нота', 'Honk!.. Oops, not my note'), rsAt(p.x, p.y + 1.5, 0.4), '#6B6A7E');
+      return;
+    }
+    i = W.note;
+    if(Q.mode === 'net') netSend({t:'qfesong', i});
+  }
+  if(i < W.note || !FE_SONG[i]) return;
+  const [role, n] = FE_SONG[i], hi = role === 'jump', f = pn(n + (hi ? 5 : 0));
+  W.note = i + 1; W.noteT = now; feBusy();
+  squeak(f, f*1.03, hi ? 0.32 : 0.42, {vol:0.07}); bell(f, {vol:0.04, d:0.6});
+  p.m.flap = 1;
+  floatText(hi ? '🎵' : '🎶', rsAt(p.x + 0.3, p.y + 1.4, 0.4), hi ? '#D9527E' : '#3E8DB8');
+  for(let j = 0; j < 3; j++) emit(TEX.heart, rsAt(p.x + 0.4 + j*0.25, p.y + 1.1, 0.4), {v:new V3(2, 0.9, 0), life:0.8, size:0.22});
+  if(W.note === 4) feBrows('ok');
+}
+
 function feThrow(k, remote, id, tx){
   const W = FEW;
   id = id || ++W.ballId;
@@ -349,7 +530,7 @@ function feBalls(dt){
       for(const s of rsBoth()){
         if(hit || s.bub || Math.abs(s.x - b.x) > RS_HW + FE_BALL.r*0.8 || s.y > FE_BALL.r*2 - 0.05) continue;
         if(s.role === 'strong'){ hit = true; if(rsLocal(s)){ sfx.thud(); floatText(L('Бум! 💪', 'Boom! 💪'), rsAt(s.x, s.y + 1.4), '#3E8DB8'); } }
-        else if(rsLocal(s) && s.inv <= 0){ hit = true; rsBubble(s); }
+        else if(rsLocal(s) && s.inv <= 0){ hit = true; feSnow(s); }
       }
     } else {
       b.t += dt; const k = Math.min(1, b.t/FE_BALL.fly);
@@ -358,23 +539,45 @@ function feBalls(dt){
       b.sh.scale.setScalar(0.4 + k*0.6); b.sh.material.opacity = 0.2 + k*0.25;
       if(k >= 1){
         hit = true; sfx.plop();
-        for(const s of [Q.me, Q.pal]) if(s && rsLocal(s) && !s.gone && !s.bub && s.inv <= 0 && Math.abs(s.x - b.tx) < 0.75 && s.y < 1) rsBubble(s);
+        for(const s of [Q.me, Q.pal]) if(s && rsLocal(s) && !s.gone && !s.bub && s.inv <= 0 && Math.abs(s.x - b.tx) < 0.75 && s.y < 1) feSnow(s);
       }
     }
     if(hit) feBallGone(i, b.k === 'roll');
   }
 }
 function fePull(p, remote){
-  const W = FEW; if(W.phase !== 'pull' || W.pulls >= feNeed()) return;
-  W.pulls++;
-  if(!remote && Q.mode === 'net') netSend({t:'qfep'});
-  sfx.tick(); burst(TEX.star, rsAt(W.bx + 0.5, 1.4, 0.8), 4, 1, 0.18);
-  if(p === Q.me || remote){ mgHint(`${L('Тянем!', 'Pull!')} ✋ ${'●'.repeat(Math.round(W.pulls/feNeed()*7))}${'○'.repeat(7 - Math.round(W.pulls/feNeed()*7))}`); Q.hintT = now + 4; }
-  if(W.pulls >= feNeed()) feOut();
+  const W = FEW; if(W.phase !== 'pull' || W.pulls >= feNeed('pull')) return;
+  if(!remote){
+    const b = Math.round((now - W.beat0)/FE_BEAT.t), off = Math.abs(now - W.beat0 - b*FE_BEAT.t);
+    if(p.beat === b) return;   // за один такт — один рывок
+    if(off > feWin()){   // мимо такта: щекотно, а окно становится шире
+      W.miss++; W.gigT = now + 0.5; feBusy(); sfx.giggle();
+      floatText(L('Ой, щекотно! Жди кольцо', 'Hee, that tickles! Wait for the ring'), rsAt(W.bx - 1.9, 2.5, 0.7), '#3E8DB8');
+      return;
+    }
+    p.beat = b;
+    if(Q.mode === 'net') netSend({t:'qfep'});
+  }
+  W.pulls++; feBusy();
+  sfx.good(); burst(TEX.star, rsAt(W.bx + 0.5, 1.5, 0.9), 8, 1.6, 0.24);
+  p.vx = -2.5;
+  if(Q.pal && Q.pal.kind === 'ai' && p === Q.me && Math.abs(Q.pal.x - W.bx) < 3) Q.pal.vx = -2.5;   // Пинг тянет вместе с тобой
+  floatText([L('Раз!', 'Heave!'), L('И-и два!', 'Ho!')][W.pulls % 2 ? 0 : 1], rsAt(p.x, p.y + 1.5, 0.4), '#2F9E72');
+  if(W.pulls >= feNeed('pull')) feOut(remote);
+}
+// концовка: торт едет на стол, а ты хлопаешь хлопушками (кнопка необязательная)
+function rsActBtnFe(){ const b = Q.actB; if(!b) return; b.dataset.k = 'cheer'; b.textContent = '🎉'; b.setAttribute('aria-label', L('Хлопушка', 'Party popper')); b.hidden = false; }
+function feCheer(p, remote){
+  if(now - (p.cheerT || 0) < 0.22) return; p.cheerT = now;
+  sfx.pop(); if(Math.random() < 0.4) sfx.sparkle();
+  const x = p.x + 0.6 + Math.random()*1.6, y = 2 + Math.random()*0.9;
+  burst(TEX.star, rsAt(x, y, 0.5), 8, 2.2, 0.26); burst(TEX.heart, rsAt(x, y, 0.5), 5, 1.8, 0.26);
+  for(const g of Q.feGuests) if(!g.scare) g.hop = Math.max(g.hop, now + 0.5);
+  if(!remote && Q.mode === 'net') netSend({t:'qfehey'});
 }
 async function feOut(remote){
   const W = FEW; if(W.phase !== 'pull') return;
-  W.phase = 'done'; Q.cage = true; Q.st = 'end'; if(Q.actB) Q.actB.hidden = true;
+  W.phase = 'done'; Q.cage = true; Q.st = 'end'; feBusy(); rsActBtnFe();
   if(!remote && Q.mode === 'net') netSend({t:'qfeout'});
   const B = W.bear, sh = B.userData.shard, from = sh.position.clone();
   sfx.pop(); sfx.good();
@@ -383,18 +586,19 @@ async function feOut(remote){
   mgHint(L('Заноза вышла! 💗', 'The splinter is out! 💗'));
   await wait(0.8); if(!Q) return;
   feBrows('ok'); B.userData.paw.position.y = 1.05;
-  floatText(L('Ой, не болит! Простите, я рычал от боли…', 'Oh, it doesn\'t hurt! Sorry, I growled because it hurt…'), rsAt(W.bx, 3.4), '#D9527E');
+  floatText(L('Ой, не болит!', 'Oh, it doesn\'t hurt!'), rsAt(W.bx, 3.4), '#D9527E');
+  wait(0.9).then(() => { if(Q) floatText(L('Простите, что рычал…', 'Sorry I growled…'), rsAt(W.bx, 3), '#D9527E'); });
   burst(TEX.heart, rsAt(W.bx, 2.4), 12, 2, 0.3); sfx.purr();
   await wait(1.6); if(!Q) return;
   // медведь возвращает торт на стол, гости выходят
   const c = FEW.sled.cake, c0 = c.position.clone(), c1 = feRoot.worldToLocal(rsAt(FE.table, FEW.tableTop, -0.7));
-  W.bTo = FE.table + 2.2;
+  W.bTo = FE.table + 1.5;
   await tween(1.1, k => { c.position.lerpVectors(c0, c1, k); c.position.y += Math.sin(k*Math.PI)*1.4; }, ease.io);
   if(!Q) return;
   for(const g of Q.feGuests){ g.tz = g.z0; g.tx = g.x0; g.scare = false; g.hop = now + 3; }
   floatText(L('Медведь — тоже гость! 🐻‍❄️', 'The bear is a guest too! 🐻‍❄️'), rsAt(FE.table, 3.2), '#D9527E');
   sfx.hug();
-  Q.photoX = FE.table - 1.2;
+  Q.photoX = FE.table - 0.6;
   for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone){ p.auto = p.role === 'jump' ? FE.table - 1.6 : FE.table - 2.8; p.hold = false; if(p.bub) rsRevive(p); }
   for(let i = 0; i < 6; i++) wait(0.3*i).then(() => { if(Q) burst([TEX.star, TEX.heart][i % 2], rsAt(FE.table - 3 + i*1.2, 2.5 + Math.random(), 0.5), 12, 2.2, 0.3); });
   await wait(2); if(!Q) return;
@@ -441,9 +645,17 @@ function fePre(){
   }
 }
 function feAct(me){
-  if(me.bub || me.air) return null;
-  const W = FEW, S = W.sled;
-  if(W.phase === 'pull' && Math.abs(me.x - W.bx) < 2) return {k:'pull', ic:'✋', aria:L('Тянуть занозу', 'Pull the splinter')};
+  if(me.bub) return null;
+  const W = FEW, S = W.sled, d = W.bx - me.x;
+  if(W.phase === 'party') return {k:'cheer', ic:'🎉', aria:L('Хлопушка', 'Party popper')};
+  if(W.phase === 'pull') return Math.abs(d) < 2.2 ? {k:'pull', ic:'✋', aria:L('Тянуть занозу', 'Pull the splinter')} : null;
+  if(W.phase === 'bear'){
+    if(W.round === 0) return feToyOf(me) && d < 3 ? {k:'give', ic:'🎈', aria:L('Подарить шарик', 'Give the balloon')} : null;
+    if(W.round === 1) return d < 5.5 ? {k:'feed', ic:'🍰', aria:L('Кинуть кусочек торта', 'Throw a slice of cake')} : null;
+    if(d > 4.5) return null;
+    return feTurn(me) ? {k:'sing', ic:'🎵', aria:L('Петь', 'Sing')} : {k:'hush', ic:'👂', aria:L('Слушаем напарника', 'Listen to your partner')};
+  }
+  if(me.air) return null;
   if(W.phase !== 'prep') return null;
   if(!W.garland.hung && FE.posts.some(x => feNear(me, x))) return {k:'hold', ic:'🏮', aria:L('Держать гирлянду', 'Hold the garland')};
   if(!S.park && S.by !== me && me.role === 'strong' && Math.abs(me.x - (S.x + 0.6)) < 1.1 && me.y < 0.3) return {k:'sled', ic:'🛷', aria:L('Везти санки', 'Pull the sled')};
@@ -451,6 +663,10 @@ function feAct(me){
 }
 function feDoAct(p, k){
   if(k === 'pull'){ if(now - (p.pullT || 0) < 0.15) return; p.pullT = now; fePull(p); }
+  else if(k === 'cheer') feCheer(p);
+  else if(k === 'give') feToyGive(p);
+  else if(k === 'feed') feFeed(p);
+  else if(k === 'sing' || k === 'hush') feSing(p);
   else if(k === 'sled') feSledOn(p);
   else if(k === 'hold'){
     p.hold = !p.hold; p.face = 1; sfx.tick();
@@ -466,19 +682,23 @@ function feAI(p, dt){
   if(p.hold && Math.abs(o.tx - p.x) > 0.4) p.hold = false;
   return o;
 }
-function feBearAI(p){   // медведь: Силач идёт первым, Прыгун — за ним и прыгает через снежки; от тени — в сторону
-  const W = FEW, me = Q.me;
-  if(W.phase === 'pull') return {tx:W.bx - 1.2 - (p.role === 'jump' ? 0.5 : 0), act:Math.abs(p.x - W.bx) < 1.9 && !p.air && now - (p.aiPull || 0) > 0.35 ? (p.aiPull = now, 'pull') : null};
-  if(W.phase !== 'bear') return {tx:p.role === 'jump' ? 52.6 : 51.4};
+function feBearAI(p){   // медведь: Пинг делает своё, но не больше, чем ты; от тени — в сторону
+  const W = FEW, me = Q.me, J = p.role === 'jump', near = W.bTo - 2.4 - (J ? 0.6 : 0);
+  if(W.phase === 'pull') return {tx:W.bx - (J ? 2.4 : 2)};   // держится за тебя и тянет вместе (fePull)
+  if(W.phase !== 'bear') return {tx:J ? 52.6 : 51.4};
   const sh = W.balls.find(b => b.k === 'arc' && Math.abs(b.tx - p.x) < 1.1);
   if(sh) return {tx:sh.tx > p.x ? p.x - 1.6 : p.x + 1.6};
-  const goal = W.bTo - 2;
-  if(p.role === 'jump'){
-    const s = rsBoth().find(o => o.role === 'strong');
-    const roll = W.balls.some(b => b.k === 'roll' && b.x > p.x && b.x - p.x < 1.6);
-    return {tx:s && s !== p && s.x < goal - 0.3 ? Math.min(goal, s.x - 0.9) : goal, jump:roll && !p.air};
+  const jump = J && !p.air && W.balls.some(b => b.k === 'roll' && b.x > p.x && b.x - p.x < 1.6);
+  if(W.round === 0){
+    if(feToyOf(p)) return {tx:W.bTo - 2.3, jump, act:W.bx - p.x < 2.9 ? 'give' : null};
+    if(!p.gave && (me.gave || feToyOf(me))){   // после твоего первого — и он берёт один (остальные твои)
+      const i = W.balloons.findIndex(b => b.toy === 'free');
+      if(i >= 0){ p.aiToy = i; const x = FE.toys[i].x; return {tx:x, jump:jump || (Math.abs(p.x - x) < 0.35 && !p.air)}; }
+    }
+    return {tx:J ? Math.min(near, me.x - 1) : Math.min(near, me.x + 1.1), jump};   // Силач идёт впереди — снежки разбиваются о него
   }
-  return {tx:goal};
+  if(W.round === 1) return {tx:near - 0.6, act:(me.fed || 0) > (p.fed || 0) && feMouth() && !W.fly.length && now - W.busyT > 0.5 ? 'feed' : null};
+  return {tx:near, act:W.bx - p.x < 4.5 && W.bx - me.x < 4.5 && feTurn(p) && now - W.noteT > 0.5 ? 'sing' : null};
 }
 function feAIS(p){
   const W = FEW, S = W.sled, me = Q.me;
@@ -540,7 +760,7 @@ function feSec(p){
   if(W.phase === 'done') return 9;
   if(W.phase === 'pull') return 8;
   if(W.phase === 'bear') return 7 + W.round*10;
-  if(W.phase === 'party') return 10;
+  if(W.phase === 'party') return 11;
   if(p.x > 46.5) return 6;
   if(p.x > 31) return W.garland.hung ? 10 : 5;
   if(p.x > 16) return W.sled.by ? (W.bridge.k > 0.95 ? 10 : 4) : W.sled.park ? 10 : 3;
@@ -550,9 +770,6 @@ function feSec(p){
 function feHint(sec, role){
   const n = Q.pal && !Q.pal.gone ? Q.pal.name : '', J = role === 'jump', solo = Q.mode === 'solo';
   const nJ = solo ? L('Прыгун', 'the jumper') : n, nS = solo ? L('Силач', 'the strong one') : n;
-  if(sec === 7 || sec === 17 || sec === 27) return sec === 7 ? (J ? L(`Медведь кидается снежками! Катящиеся перепрыгивай ⬆️ или прячься за ${solo ? 'Силачом' : 'напарником'} 💪. От тени отходи! Подойдите к нему оба`, `The bear throws snowballs! Jump over the rolling ones ⬆️ or hide behind ${nS}. Step away from shadows! Walk up to him together`)
-      : L('Медведь кидается снежками! Катящиеся разбиваются о тебя 💪, а от тени — отходи. Подойдите к нему оба', 'The bear throws snowballs! Rolling ones smash against you 💪, step away from shadows. Walk up to him together'))
-    : L('Он отступает! Ещё ближе — вдвоём ➡️', 'He\'s backing off! Closer still — together ➡️');
   switch(sec){
     case 0: return L('Мамы потеряшек устраивают праздник в вашу честь! Но ветер разнёс украшения — соберите их ➡️', 'The lost pups\' mums are throwing a party for you! But the wind blew the decorations away — gather them ➡️');
     case 2: return J ? L(`Шарики улетели! Прыжок и ещё раз ⬆️⬆️. До самого высокого — с головы ${ruOf(nS)}`, `The balloons flew off! Jump, then once more ⬆️⬆️. The highest one — from ${nS}'s head`)
@@ -563,7 +780,11 @@ function feHint(sec, role){
       : L(`Мост поднят — санки не проедут. ${nJ} опустит его рычагом на полке`, `The bridge is up — the sled can't cross. ${nJ} lowers it with the lever on the shelf`);
     case 5: return L('Гирлянда! Встаньте у двух столбиков и держите концы 🏮 вместе', 'A garland! Stand by the two posts and hold both ends 🏮 together');
     case 6: return L(`Ещё нужно: ${feMissing()}`, `Still needed: ${feMissing()}`);
-    case 8: return L('Медведь плачет — в лапе ледяная заноза! Подойди и тяни ✋✋✋', 'The bear is crying — an ice splinter in his paw! Walk up and pull ✋✋✋');
+    case 7: return feToyOf(Q.me) ? L('Неси шарик медведю и нажми 🎈', 'Take the balloon to the bear and press 🎈') : L('Медведь сердится! Поймай шарик ⬆️ и подари', 'The bear is cross! Catch a balloon ⬆️ and give it to him');
+    case 17: return L('Он голодный! Открыл рот — кидай 🍰', 'He\'s hungry! Mouth open — throw 🍰');
+    case 27: return solo ? L('Спой ему 🎵', 'Sing to him 🎵') : L('Спойте по очереди! Твоя нота — жми 🎵', 'Sing in turns! Your note — press 🎵');
+    case 8: return L('В лапе заноза! Кольцо сжалось — тяни ✋', 'A splinter! When the ring closes — pull ✋');
+    case 11: return L('Всё готово! Праздник! 🎉', 'All set! Party time! 🎉');
     case 9: return L('Праздник! 🎉', 'Party time! 🎉');
   }
   return '';
@@ -580,7 +801,8 @@ function feStuck(dt){
 }
 function feCam(){
   const W = FEW;
-  if(W.phase === 'party' || W.phase === 'bear' || W.phase === 'pull') return [Math.min(Q.me.x + 3.4, Math.max(Q.me.x + 1.5, W.phase === 'party' ? 56 : W.bx - 3)), 1.4, 1.2];   // ты всегда в кадре
+  if(W.phase === 'party') return [Math.min(Q.me.x + 3.4, Math.max(Q.me.x + 1.5, 56)), 1.4, 1.2];   // ты всегда в кадре
+  if(W.phase === 'bear' || W.phase === 'pull') return [Math.min(Q.me.x + 2.9, Math.max(Q.me.x + 0.8, W.bx - (W.round === 0 ? 1.9 : 0.8))), 1.3, W.phase === 'pull' ? 0.85 : 0.95];   // ближе: видно лицо и лапу
   return null;
 }
 function feWire(){
@@ -597,6 +819,13 @@ function feWire(){
   on('qbear', m => feRound(m.r));
   on('qfeb', m => { if(!FEW.balls.some(b => b.id === m.id)) feThrow(m.k, true, m.id, m.tx); });
   on('qfebx', m => { const i = FEW.balls.findIndex(b => b.id === m.id); if(i >= 0) feBallGone(i, false); });
+  on('qfet', m => { const b = FEW.balloons[m.i]; if(!b) return;
+    if(m.k === 'take') feToyTake(Q.pal, b, true);
+    else if(m.k === 'give'){ if(b.toy !== 'bear'){ b.toy = 'held'; b.by = Q.pal; feToyGive(Q.pal, true); } }
+    else feToyLost(Q.pal, true); });
+  on('qfeat', m => feFeed(Q.pal, !!m.h, true));
+  on('qfesong', m => feSing(Q.pal, m.i, true));
+  on('qfehey', () => feCheer(Q.pal, true));
   on('qfep', () => fePull(Q.pal, true));
   on('qfeout', () => feOut(true));
 }
@@ -614,8 +843,9 @@ RS_LVS.fest = {id:'fest', ic:'🎉', name:() => L('Праздник мам', 'Mu
     const c = FEW.sled.cake; if(c.parent !== FEW.sled.o){ FEW.sled.o.add(c); c.position.set(0, 0.28, 0); c.rotation.set(0, 0, 0); }
     for(const b of FEW.balls){ feRoot.remove(b.o); if(b.sh) feRoot.remove(b.sh); }
     FEW.balls.length = 0;
+    for(const f of FEW.fly) feRoot.remove(f.o); FEW.fly.length = 0;
   },
-  endX:FE.table - 1.2, photoY:1.2,
+  endX:FE.table - 0.6, photoY:1.2,
   photo:() => L('Праздник мам и белый медведь', 'The mums\' party and the polar bear'),
   endTtl:() => L('Праздник мам! 🎉', 'The mums\' party! 🎉'),
   endSay:() => L('Все мамы и малыши вместе, а медведь теперь друг — спасибо, спасатели! 🐻‍❄️', 'All the mums and pups are together, and the bear is a friend now — thank you, rescuers! 🐻‍❄️')
