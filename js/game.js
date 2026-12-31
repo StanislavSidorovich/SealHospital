@@ -229,7 +229,7 @@ async function hug(e0){
   $('#curedImg').src = img;
   $('#curedTitle').textContent = L(`${s.p.name} ${s.p.f ? 'здорова' : 'здоров'}!`, `${s.p.name} is well!`);
   const thx = thanksFor(s.p, Object.keys(wearIds(s)).length > 0);
-  $('#curedThanks').textContent = L(`${s.p.name}: “${thx}”`, `${s.p.name}: “${thx}”`);
+  $('#curedThanks').textContent = L(`${s.p.name}: «${thx}»`, `${s.p.name}: “${thx}”`);
   $('#curedLetter').hidden = !isSabrinaPlayer();   // записка от папы — только у Сабрины
   $('#cured').hidden = false; setBusy(false);
 }
