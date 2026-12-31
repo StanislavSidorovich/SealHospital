@@ -3,8 +3,10 @@
    локально (file://) и в Claude Artifact игра просто работает без него, как раньше.
    js/css — «сначала сеть, потом кеш»: так Сабрина не застревает на старой версии после правок.
    vendor/ и иконки почти не меняются — «сначала кеш, потом сеть», это быстрее.
-   Поменяй CACHE, если нужно один раз сбросить старый кеш у всех разом (например, после большой правки). */
-const CACHE = 'sh-v29';
+   Поменяй CACHE, если нужно один раз сбросить старый кеш у всех разом (например, после большой правки).
+   На старом адресе (github.io) игры больше нет: воркер только удаляет свой кеш sh-v… и себя. */
+const CACHE = 'sh-v30';
+const MOVED = self.location.hostname === 'stanislavsidorovich.github.io';
 const CORE = [
   './', './manifest.json', './css/style.css', './js/move.js',
   './vendor/three.min.js', './vendor/peerjs.min.js',
@@ -19,12 +21,17 @@ const CORE = [
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}));
+  if(!MOVED) e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}));
 });
 // Убираем только свои старые кеши (sh-v…) и офлайн-копию математики (sausage-seal-…), которая раньше жила на seal.simexio.com.
 // Если копия математики была — открытые вкладки показывают старую игру, обновляем их один раз.
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
+    if(MOVED){   // чужие кеши на этом адресе не трогаем
+      await Promise.all((await caches.keys()).filter(k => /^sh-v\d+$/.test(k)).map(k => caches.delete(k)));
+      await self.registration.unregister();
+      return;
+    }
     const old = (await caches.keys()).filter(k => k !== CACHE && /^(sh-v|sausage-seal-)/.test(k));
     await Promise.all(old.map(k => caches.delete(k)));
     await self.clients.claim();
@@ -37,6 +44,7 @@ self.addEventListener('activate', e => {
 const NET_FIRST = /\.(?:js|css)$/;   // js/css — свежее важнее скорости
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if(MOVED) return;
   if(req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;   // чужие запросы (TURN, сигнализация) не трогаем
   const url = new URL(req.url), isPage = req.mode === 'navigate';
   if(isPage || NET_FIRST.test(url.pathname)){
