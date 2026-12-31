@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Переезд на seal.simexio.com: оба адреса подставляются перехватом запросов (в интернет ничего не уходит),
    сохранения — выдуманные. Запуск: node tools/move.js [--only=full,again,...]. Снимки — в tools/out/. */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';   // чтобы перехватывать и запросы service worker'а
 const { ROOT, findPlaywright, launch } = require('./lib');
 
 const NEW = 'https://seal.simexio.com', OLD = 'https://stanislavsidorovich.github.io', OLD_GAME = OLD + '/SealHospital/';
@@ -215,6 +216,82 @@ const TESTS = {
       ok(eq(Object.fromEntries(Object.entries(await dump(t.page)).filter(([k]) => k.startsWith('sausage-'))), kept) && !t.errors.length, `${w}×${h}: ключи sausage-… целы`, t.errors);
       await t.ctx.close();
     }
+  },
+  // со старого адреса на новый: настоящая игра играется на старом, потом переезжает
+  async move(browser){
+    const t = await open(browser);
+    await t.ctx.unrouteAll(); await route(t.ctx, t.opts);
+    // сохранения в том виде, в каком их пишет сама игра
+    await seed(t.page, NEW, pack(FAMILY)); await t.page.goto(NEW + '/?test=1'); await gameUp(t.page);
+    await t.page.evaluate(() => persist());
+    const before = await dump(t.page); delete before['sh.doorLast']; delete before['sh.moved'];
+    await t.ctx.close();
+    const u = await open(browser);
+    await seed(u.page, OLD, { ...before, 'sh.doorLast':'{"gid":"abc123def456","t":1}', 'other-app':'x' });
+    const was = await dump(u.page);
+    u.opts.onlyMove = true;   // на новом адресе работает только move.js: сравниваем ровно то, что приехало
+    await u.page.goto(OLD_GAME + '?lang=ru&room=01234', { waitUntil:'commit' });
+    await u.page.waitForURL(x => x.origin === NEW, { waitUntil:'commit' }); await u.page.waitForTimeout(1500);
+    const after = await dump(u.page); delete after['sh.moved'];
+    const a = parsed(before), b = parsed(after), diff = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !eq(a[k], b[k]));
+    ok(!diff.length, `со старого адреса на новый: все ключи совпали (${Object.keys(a).length})`, diff.map(k => [k, b[k]]));
+    ok(new URL(u.page.url()).search === '?lang=ru&room=01234' && !new URL(u.page.url()).hash, 'параметры ссылки сохранены, фрагмента нет', u.page.url().slice(0, 200));
+    await u.page.goto(OLD + '/blank/');
+    ok(eq(await dump(u.page), was), 'на старом адресе ничего не записано и не удалено');
+    u.opts.onlyMove = false;
+    await u.page.goto(OLD_GAME, { waitUntil:'commit' }); await u.page.waitForURL(x => x.origin === NEW, { waitUntil:'commit' }); await gameUp(u.page);
+    ok(!(await card(u.page)) && await u.page.evaluate(() => PLAYERS.list.length === 2 && save.album.length >= 0 && !location.hash) && !u.errors.length, 'повторный заход по старой ссылке: те же два игрока', u.errors);
+    await u.ctx.close();
+  },
+  // старый адрес сам по себе: игра не запускается, чужое не трогаем, большое сохранение не теряется
+  async old(browser){
+    const t = await open(browser);
+    await t.ctx.route(NEW + '/**', r => r.fulfill({ contentType:'text/html', body:'<!doctype html><title>new</title>' }));
+    await seed(t.page, OLD, {});
+    await t.page.goto(OLD_GAME + '?ice=abcd', { waitUntil:'commit' }); await t.page.waitForURL(x => x.origin === NEW);
+    ok(t.page.url() === NEW + '/?ice=abcd', 'пустое сохранение: просто переход, параметры на месте', t.page.url());
+    const big = n => ({ version:2, who:{name:'Тестя', asked:true}, progress:1, album:Array.from({length:n}, (_, i) => ({name:'Моти', img:PHOTO + 'A'.repeat(30000), d:i, pet:i < 2})) });
+    await seed(t.page, OLD, { 'sh.save':JSON.stringify(big(40)) });
+    await t.page.goto(OLD_GAME, { waitUntil:'commit' }); await t.page.waitForFunction(() => document.getElementById('moveCard')); await settle(t.page);
+    let url = await t.page.getAttribute('#moveCard button[data-url]', 'data-url'), sent = JSON.parse(JSON.parse(decodeURIComponent(url.split('#move=')[1])).k['sh.save']);
+    ok(t.page.url() === OLD_GAME && url.length < 1100000 && sent.album.filter(e => e.pet).length === 2 && sent.album.length === 12 && /фото/.test(await card(t.page)), 'альбом не влезает: часть фото остаётся, об этом сказано, ждём нажатия', [url.length, sent.album.length]);
+    const huge = { version:2, who:{name:'Тестя', asked:true}, progress:7, shells:11, lv:{got:['x'.repeat(1100000)]} };
+    await seed(t.page, OLD, { 'sh.save':JSON.stringify(huge) });
+    await t.page.goto(OLD_GAME, { waitUntil:'commit' }); await t.page.waitForFunction(() => document.querySelector('#moveCard textarea')); await settle(t.page);
+    const code = await t.page.inputValue('#moveCard textarea');
+    ok(t.page.url() === OLD_GAME && code.startsWith('SEAL1.') && !(await t.page.getAttribute('#moveCard button[data-url]', 'data-url')).includes('#'), 'совсем не влезает: код для ручного переноса');
+    await t.ctx.unroute(NEW + '/**'); await arrive(t.page, ''); await gameUp(t.page);
+    ok(await t.page.evaluate(c => { const d = readCode(c); return !!d && d.shells === 11 && d.progress === 7; }, code), 'игра на новом адресе читает этот код');
+    // значок «На экран Домой» на iPhone: сами не уходим
+    await t.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value:true }));
+    await seed(t.page, OLD, { 'sh.save':JSON.stringify(FAMILY['sh.save']) });
+    await t.page.goto(OLD_GAME, { waitUntil:'commit' }); await t.page.waitForFunction(() => document.getElementById('moveCard')); await settle(t.page);
+    ok(t.page.url() === OLD_GAME && await t.page.locator('#moveCard textarea').count() === 1, 'значок на iPhone/iPad: показывает код и ждёт');
+    await t.ctx.close();
+  },
+  // на старом адресе стоял прежний service worker игры
+  async swold(browser){
+    const ctx = await browser.newContext({ serviceWorkers:'allow' }), opts = {};
+    await route(ctx, opts);
+    let before = true;
+    const was = f => cp.execFileSync('git', ['show', '7ac5087:' + f], { cwd:ROOT, maxBuffer:1 << 26 });
+    await ctx.route(OLD_GAME + '**', r => {
+      if(!before) return r.fallback();
+      let p = new URL(r.request().url()).pathname.slice('/SealHospital/'.length) || 'index.html';
+      try{ return r.fulfill({ contentType:TYPES[path.extname(p)] || 'application/octet-stream', body:was(p) }); }catch(e){ return r.fulfill({ status:404, body:'' }); }
+    });
+    await ctx.route(NEW + '/**', r => r.fulfill({ contentType:'text/html', body:'<!doctype html><title>new</title>' }));
+    const page = await ctx.newPage();
+    await page.goto(OLD_GAME); await gameUp(page); await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(() => caches.keys().then(k => k.includes('sh-v25')));
+    await page.evaluate(async () => { await caches.open('other-app-v1'); persist(); });
+    before = false;
+    await page.goto(OLD_GAME, { waitUntil:'commit' }); await page.waitForURL(x => x.origin === NEW, { timeout:20000 });
+    ok(true, 'прежний service worker: при заходе сразу переход на новый адрес');
+    await page.goto(OLD + '/blank/'); await page.waitForTimeout(1500);
+    const st = await page.evaluate(async () => ({ regs:(await navigator.serviceWorker.getRegistrations()).length, caches:await caches.keys(), save:!!localStorage['sh.save'] }));
+    ok(st.regs === 0 && eq(st.caches, ['other-app-v1']) && st.save, 'воркер и кэш sh-v убраны, чужой кэш и сохранение целы', st);
+    await ctx.close();
   },
   // на адресе стоял service worker математики: новый убирает её кэш и обновляет вкладку
   async oldsw(browser){

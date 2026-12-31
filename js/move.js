@@ -6,6 +6,8 @@
      второй раз не добавляется (отметки в sh.moved). Пришли не со старого адреса — сначала спрашиваем.
    • Раньше на этом адресе жила математика (ключи sausage-…): спрашиваем, куда идти, и даём увезти её на
      math.simexio.com в том же формате, что games/math/seal-redirect. Ключи sausage-… не удаляем.
+   • Отдача: на старом адресе (stanislavsidorovich.github.io/SealHospital/) игра не запускается: собираем sh.*
+     и уходим на новый. Там ничего не пишем и не удаляем; убираем только свой service worker и кэш sh-v….
    Пока на экране наша карточка, игры нет: остаток index.html превращается в скрытый текст (<plaintext>),
    ни один скрипт после этого не выполняется. После ответа — перезагрузка.
    На file://, в Claude Artifact и на других адресах файл ничего не делает. */
@@ -28,7 +30,8 @@
     location.reload(); return true;
   };
 
-  if(!HOSTS.includes(location.hostname)) return;
+  const oldHome = location.origin === OLD_ORIGIN && /^\/SealHospital(\/|$)/.test(location.pathname);
+  if(!oldHome && !HOSTS.includes(location.hostname)) return;
 
   /* ---------------- что может приехать ---------------- */
   const SAVE_RE = /^sh\.save(\.p\d{1,3})?$/, BG_RE = /^sh\.bg\.[a-z0-9]{2,12}\.[a-z0-9]{1,12}$/i;
@@ -170,7 +173,7 @@
   const button = (txt, onClick, color = '#FFFDF8') => { const b = el('button', txt, BTN + 'background:' + color); b.addEventListener('click', onClick); return b; };
   const title = t => el('h1', t, 'font-size:24px;margin:0 0 8px;white-space:pre-line');
   const note = t => el('p', t, 'margin:8px 0;white-space:pre-line');
-  function screen(){
+  function screen(worker = true){
     document.write('<plaintext style="display:none">');   // игра дальше не запустится и ничего не запишет; не window.stop(): после него страница так и остаётся «не загруженной»
     document.body && document.body.remove();
     const body = document.createElement('body');
@@ -180,7 +183,64 @@
     box.style.cssText = 'box-sizing:border-box;width:100%;max-width:440px;padding:18px';
     body.appendChild(box);
     // новый service worker должен встать и здесь: он убирает офлайн-копию математики
-    if('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if(worker && 'serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  /* ---------------- отдача (только старый адрес) ---------------- */
+  const NEW_URL = 'https://seal.simexio.com/';
+  const STAYS = ['sh.doorLast', DONE_KEY, CHOICE_KEY];
+  // photos: сколько фото пациентов оставить у каждого (фото своего малыша остаются, пока photos не 0)
+  function packOld(photos){
+    const k = {};
+    for(const key of keys()){
+      if(!key.startsWith('sh.') || STAYS.includes(key)) continue;
+      let v = get(key);
+      const s = photos !== Infinity && SAVE_RE.test(key) ? parse(v) : null;
+      if(isObj(s) && Array.isArray(s.album)){
+        let left = photos;
+        s.album = photos ? s.album.slice().reverse().filter(e => e && e.pet || left-- > 0).reverse() : [];
+        v = JSON.stringify(s);
+      }
+      if(v !== null && !(photos !== Infinity && key === 'sh.album')) k[key] = v;
+    }
+    return Object.keys(k).length ? PREFIX + encodeURIComponent(JSON.stringify({v:1, k})) : '';
+  }
+  // тот же «код сохранения», что в ⚙️ (makeCode в data.js; data.js здесь не грузится)
+  function codeOf(save){
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify({...save, album:[]})))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    let h = 5381; for(let i = 0; i < b.length; i++) h = ((h*33) ^ b.charCodeAt(i)) >>> 0;
+    return `SEAL1.${h.toString(36)}.${b}`;
+  }
+  // убрать свой service worker и только его кэш: адрес github.io общий с другими приложениями автора
+  function cleanUp(){
+    const here = new URL('./', location.href).href;
+    // прежний воркер ещё дописывает в кэш то, что запросила эта страница, — даём ей догрузиться
+    return new Promise(r => addEventListener('load', () => setTimeout(r, 500))).then(async () => {
+      if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+        for(const r of await navigator.serviceWorker.getRegistrations()) if(r.scope === here) await r.unregister();
+      if(window.caches) for(const n of await caches.keys()) if(/^sh-v\d+$/.test(n)) await caches.delete(n);
+    }).catch(() => {});
+  }
+  function send(){
+    let f = packOld(Infinity), cut = false;
+    for(const photos of [10, 0]) if(f.length > MAX_CHARS){ f = packOld(photos); cut = true; }
+    const big = f.length > MAX_CHARS;
+    const url = NEW_URL + location.search + (big ? '' : f);
+    // значок «На экран Домой» на iPhone/iPad хранит игру отдельно от Safari: переход может открыться там, где значок её не увидит
+    const icon = navigator.standalone === true;
+    screen(false);
+    title('Остров переехал на seal.simexio.com\nSeal Island has moved');
+    if(icon) note('Это значок на экране. Скопируй код, открой новый адрес в браузере и вставь код в ⚙️ → «Код сохранения».\nThis is a home screen icon. Copy the code, open the new address and paste it into ⚙️ → Save code.');
+    else if(big) note('Игра слишком большая для ссылки. Скопируй код и вставь на новом адресе в ⚙️ → «Код сохранения» (второму игроку сначала «➕ Новый игрок»).\nThe game is too large for a link. Copy the code and paste it at the new address: ⚙️ → Save code.');
+    else if(cut) note('Всё переедет, кроме части фото из альбома: они не помещаются и остаются здесь.\nEverything moves except some album photos: they do not fit and stay here.');
+    else note('Забираем твою игру с собой…\nTaking your game along…');
+    if(icon || big) for(const key of keys().filter(x => SAVE_RE.test(x)).sort()){
+      const s = parse(get(key));
+      if(isObj(s) && hasData(s)) manualBlock(`🦭 ${s.who && s.who.name || ''}`, codeOf(s));
+    }
+    button('Перейти / Go ▶', () => location.assign(url), '#DDF5EA').dataset.url = url;
+    const waited = new Promise(r => setTimeout(r, 3000));
+    Promise.race([cleanUp(), waited]).then(() => { if(!icon && !big && !cut) location.replace(url); });
   }
 
   /* ---------------- приём ---------------- */
@@ -271,6 +331,8 @@
     }, '#DDF5EA');
     return true;
   }
+
+  if(oldHome) return send();
 
   // ссылку переноса открыли в уже открытой вкладке — меняется только «хвост», нужна перезагрузка
   addEventListener('hashchange', () => { if(location.hash.startsWith(PREFIX)) location.reload(); });
