@@ -1079,6 +1079,29 @@ body.bg-on #corner>:not(#bag){display:none!important}
 .isl-go .btn{width:100%;min-height:52px;font-size:21px;padding:6px 10px}
 body.isle-on .mg-hint.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}
 body.isle-on .mg{touch-action:none}
+/* 🕹️ Джойстик прогулки (js/roam.js): кружок слева внизу. Касаний сам не ловит — их слушает слой игры */
+#roamJoy{--j:116px;position:absolute;z-index:3;left:calc(env(safe-area-inset-left,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  width:var(--j);height:var(--j);box-sizing:border-box;border-radius:50%;border:3px solid var(--ink);background:rgba(255,253,248,.62);
+  box-shadow:0 4px 0 var(--ink);opacity:.6;pointer-events:none;display:grid;place-items:center}
+#roamJoy[hidden]{display:none}
+#roamJoy i{width:46%;height:46%;box-sizing:border-box;border-radius:50%;border:3px solid var(--ink);background:var(--pink);box-shadow:0 3px 0 var(--ink)}
+#roamJoy.act{opacity:.92}
+body.home-mode #roamJoy{bottom:calc(env(safe-area-inset-bottom,0px) + 132px)}
+@media (min-width:700px) and (min-height:700px){ #roamJoy{--j:156px;left:calc(env(safe-area-inset-left,0px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px)} }
+@media (min-width:600px){ body.home-mode #roamJoy{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)} body.joy-on.home-mode .toast{max-width:calc(100% - 420px)} }   /* нижние кнопки иглу по центру: угол свободен */
+body.joy-on #homeBar{pointer-events:none} body.joy-on #homeBar>*{pointer-events:auto}   /* полоса кнопок во всю ширину не должна забирать палец у джойстика */
+/* «Идём ▶» и подсказка: на узком экране — над кружком, на широком — между кружком и прыжком */
+body.joy-on.isle-on .isl-go{bottom:calc(env(safe-area-inset-bottom,0px) + 148px);right:16px}
+body.joy-on.isle-on .mg:has(.idu-bar) .isl-go{right:84px}
+@media (max-width:599px){ body.joy-on.home-mode .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 264px)} }
+body.joy-on.isle-on .mg-hint.bottom,body.joy-on.bd-on .mg-hint.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 148px)}
+body.joy-on.isle-on .mg:has(.isl-go:not([hidden])) .mg-hint.bottom{top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;right:76px}   /* над «Идём ▶» подсказка закрыла бы малыша — она уходит наверх */
+@media (min-width:600px){
+  body.joy-on.isle-on .isl-go,body.joy-on.isle-on .mg:has(.idu-bar) .isl-go{left:calc(env(safe-area-inset-left,0px) + 200px);right:124px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
+  body.joy-on.isle-on .mg-hint.bottom,body.joy-on.isle-on .mg:has(.isl-go:not([hidden])) .mg-hint.bottom,body.joy-on.bd-on .mg-hint.bottom{left:calc(env(safe-area-inset-left,0px) + 200px);right:124px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
+  body.joy-on.isle-on .mg:has(.isl-go:not([hidden])) .mg-hint.bottom{top:auto;right:124px;bottom:calc(env(safe-area-inset-bottom,0px) + 136px)}
+}
+@media (min-width:600px) and (max-height:499px){ body.joy-on.isle-on .mg:has(.isl-go:not([hidden])) .mg-hint.bottom{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto;left:270px;right:76px} }   /* телефон лёжа: наверх, между звёздочками и домиком */
 /* 🎬 Сцены и шаги истории (js/beats.js): разговор героев внизу экрана, титул главы, наклейка «шаг истории», звезда дня */
 .talk{position:absolute;inset:0;z-index:20;touch-action:none;background:linear-gradient(to top,rgba(59,58,74,.34),rgba(59,58,74,0) 52%)}
 .tk-box{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);max-width:440px;margin:0 auto;box-sizing:border-box;

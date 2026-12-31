@@ -1,6 +1,6 @@
 /* ---------------- 🐾 Ходить самой по иглу (Спринт 7, задача 5) ----------------
    Кнопка «Ходить» внизу: малыша ведёт сама Сабрина, как на острове (js/roam.js, одно управление на весь остров и иглу).
-   Держи палец — идёт туда, где палец; коснись пола — дойдёт; ⤴ (или касание по малышу) — прыжок: можно запрыгнуть на кровать и пуфик.
+   🕹️ Джойстик слева (js/roam.js) или держи палец — идёт туда, где палец; коснись пола — дойдёт; ⤴ (или касание по малышу) — прыжок: можно запрыгнуть на кровать и пуфик.
    Коснись вещи, значка ➕ или арки — подойдёт сам и сделает то же, что обычным касанием: поиграет с вещью, откроет выбор, уйдёт в другую комнату.
    Подойдёшь к открытой арке — пройдёшь в комнату (для этого надо идти, а не стоять). Кнопка «Стоп» или «Обустроить» — обычный режим, малыш снова бродит сам.
    Пол каждой комнаты — круг (HW_RAD); вещи на полу — препятствия (HW_SOL: радиус и высота; невысокое — кровать и пуфик — с пологим краем: можно зайти или запрыгнуть).
@@ -60,7 +60,8 @@ async function hwToggle(){
   HW = {R, room, was:false, near:0, doors:[], dn:null};
   hwSync();
   setBusy(false); homeUi(); hwJumpBtn(true);
-  if(!tipSeen('hwalk')){ tipDone('hwalk'); toast(L('Держи палец — малыш идёт за ним. ⤴ — прыжок. Нажми на вещь — подойдёт сам 🐾', 'Hold your finger — your pup follows it. ⤴ jumps. Tap a thing — your pup walks over 🐾'), 5200); }
+  if(!tipSeen('hwalk')){ tipDone('hwalk'); tipDone('joy'); toast(JOY.touch ? L('Веди кружок слева — малыш идёт туда. ⤴ — прыжок. Нажми на вещь — подойдёт сам 🐾', 'Drag the circle on the left — your pup walks that way. ⤴ jumps. Tap a thing — your pup walks over 🐾')
+    : L('Стрелки или мышь — веди малыша. ⤴ — прыжок. Нажми на вещь — подойдёт сам 🐾', 'Arrow keys or the mouse lead your pup. ⤴ jumps. Click a thing — your pup walks over 🐾'), 5200); }
 }
 function hwStop(say){
   if(!HW) return;
@@ -101,6 +102,10 @@ function hwJumpBtn(on){
 function hwTap(e){
   if(!HW) return false;
   if(!hwFree()) return true;
+  if(joyDown(HW.R, e, q => { if(HW && hwFree()){ hwTouch(q); hwUp(q); } })) return true;   // короткое касание в зоне джойстика — как везде
+  return hwTouch(e);
+}
+function hwTouch(e){
   const R = HW.R;
   if(petPart(e)){ roamJump(R); return true; }   // коснулась самого малыша — подпрыгнул
   const h = homeHit(e);
@@ -121,15 +126,16 @@ addEventListener('pointermove', e => {
   const R = HW.R; if(R.hold){ R.fx = e.clientX; R.fy = e.clientY; }
   if(Math.hypot(e.clientX - HW.dn.x, e.clientY - HW.dn.y) > 14) HW.dn.moved = true;
 });
-for(const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => {
+for(const ev of ['pointerup', 'pointercancel']) addEventListener(ev, hwUp);
+function hwUp(e){
   if(!HW || !HW.dn || e.pointerId !== HW.dn.id) return;
   const d = HW.dn, R = HW.R; HW.dn = null;
   R.hold = false; if(now - d.t > 0.35) R.tgt = null;   // держала — остановится, где отпустила; коротко — дойдёт до точки
-  if(ev === 'pointercancel' || d.moved || now - d.t > 0.35 || !hwFree()) return;
+  if(e.type === 'pointercancel' || d.moved || now - d.t > 0.35 || !hwFree()) return;
   const Rm = HOME_ROOMS[homeRoom];   // коротко коснулась: вдруг там что-то есть (стекло, кормушка, коробка игры, витрина)
   if(Rm.tap) Rm.tap(d.x, d.y);
   if(busy){ R.tgt = null; R.hold = false; }
-});
+}
 { const K = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1], a:[-1, 0], d:[1, 0], w:[0, -1], s:[0, 1]}, held = new Set();
   const upd = () => { if(!HW) return; const R = HW.R; R.key.set(0, 0, 0); held.forEach(k => { R.key.x += K[k][0]; R.key.z += K[k][1]; }); if(R.key.lengthSq()) R.key.normalize(); };
   addEventListener('keydown', e => {
@@ -156,7 +162,7 @@ function hwTick(dt){
   if(!HW.was || HW.room !== homeRoom){ HW.was = true; hwSync(); }   // до этого малыша водили другие действия — продолжаем оттуда
   roamStep(R, dt);
   // дошла до открытой арки, идя к ней (не просто стоя рядом) — проходим
-  const sp = Math.hypot(R.vel.x, R.vel.z), moving = sp > 0.8 && (R.hold || R.tgt || R.key.lengthSq());
+  const sp = Math.hypot(R.vel.x, R.vel.z), moving = sp > 0.8 && (R.hold || R.tgt || R.key.lengthSq() || JOY.R === R);
   const d = HW.doors.find(x => x.open() && Math.hypot(x.pt.x - R.pos.x, x.pt.z - R.pos.z) < 0.85);
   if(d && moving){ HW.near += dt; if(HW.near > 0.45){ HW.near = 0; R.vel.set(0, 0, 0); R.hold = false; R.tgt = null; d.act(); } } else HW.near = 0;
 }

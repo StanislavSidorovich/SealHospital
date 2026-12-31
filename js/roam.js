@@ -1,6 +1,6 @@
 /* ---------------- «Иди куда хочешь»: общее управление свободной прогулкой (Спринт 7, задача 1) ----------------
-   Сабрина сама ведёт своего малыша (как в Seally Seal): держи палец — идёт в ту сторону, пока держишь (как джойстик),
-   коснись точки — дойдёт до неё, коснись подписи места — идёт туда сам,
+   Сабрина сама ведёт своего малыша (как в Seally Seal): 🕹️ джойстик слева внизу (roamJoy…, ниже), а вне его зоны —
+   держи палец: идёт в ту сторону, пока держишь; коснись точки — дойдёт до неё, коснись подписи места — идёт туда сам,
    кнопка ⤴ — прыжок (в воде — «дельфинчик» с кувырком). Со склона малыш сам ложится на пузико и едет быстрее,
    в воде плывёт быстрее, чем ходит. Камера сзади-сверху и сама не крутится (на телефоне от этого укачивает).
    Мир описывает одна функция высоты ground(x, z): земля, горы, крыши, льдинки. Куда нельзя забраться шагом —
@@ -28,6 +28,75 @@ function roamStart({s, at, pos, ground, bounce = null, onGoal = null, vk = 1, no
 function roamFloor(R, x, z){ const g = R.ground(x, z); return g < ROAM_DEEP ? ROAM_SWIM : g; }
 const roamSc = () => typeof petScale === 'function' && save.pet ? petScale()/0.84 : 1;   // подросток = 1; малыш меньше — и чуть медленнее
 
+/* ---------- 🕹️ джойстик слева внизу (31.12, просьба папы: рука закрывала малыша, на планшете далеко тянуться) ----------
+   Один на все прогулки. Виден, пока малыша ведёт roamStep (кадр без шага — рыбалка, разговор, панель, редактор — спрятан и отпущен),
+   и только если играют пальцем: мышь его убирает. Палец в левой нижней части экрана — кружок встаёт под него,
+   дальше отвела — быстрее. Коротко коснулась, не сдвинув, — обычное касание (JOY.tap: точка, подпись, вещь).
+   Движение и «отпустила» слушаем на window: палец не залипнет, даже если слой касаний убрали. */
+const JOY = {el:null, touch:matchMedia('(pointer: coarse)').matches, on:false, step:false, pid:null, R:null, cx:0, cy:0, x0:0, y0:0, t0:0, v:new V3(), moved:false, tap:null, r:42, rest:null};
+const joyFree = () => !document.body.classList.contains('talk-on') && !document.querySelector('.overlay:not([hidden]), #mg:not([hidden]) .mg-panel');
+function joyShow(on){
+  if(on && !JOY.el){
+    const el = JOY.el = document.createElement('div'); el.id = 'roamJoy'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i>';
+    $('#app').appendChild(el);
+  }
+  JOY.on = on; if(JOY.el) JOY.el.hidden = !on;
+  document.body.classList.toggle('joy-on', on);
+  if(on) joyMeasure(); else joyDrop();
+}
+function joyMeasure(){   // где кружок стоит в покое (место и размер — в style.css)
+  const el = JOY.el, b = el.offsetParent ? el.offsetParent.getBoundingClientRect() : {left:0, top:0};
+  JOY.r = el.offsetWidth*0.36;
+  JOY.rest = {x:b.left + el.offsetLeft + el.offsetWidth/2, y:b.top + el.offsetTop + el.offsetHeight/2, h:el.offsetHeight/2};
+}
+function joyDrop(){
+  JOY.pid = null; JOY.R = null; JOY.tap = null; JOY.v.set(0, 0, 0);
+  if(JOY.el){ JOY.el.classList.remove('act'); JOY.el.style.transform = ''; JOY.el.firstChild.style.transform = ''; }
+}
+// зона: слева и внизу, шире самого кружка, но не дальше середины экрана
+function joyZone(x, y){
+  const q = JOY.rest; if(!JOY.on || !q) return false;
+  return x < Math.min(innerWidth*0.48, q.x + q.h + 190) && y > q.y - q.h - Math.min(innerHeight*0.22, 220) && y < Math.max(q.y + q.h + 40, innerHeight);
+}
+// касание началось: true — это джойстик (или второй палец, пока ведём первым). tap(e) — что сделать, если это было короткое касание
+function joyDown(R, e, tap){
+  if(e.pointerType) JOY.touch = e.pointerType !== 'mouse';
+  if(JOY.pid !== null && e.isPrimary) joyDrop();   // прошлый палец потерялся (система забрала жест)
+  if(!JOY.on || !e.pointerType || !JOY.touch) return false;
+  if(JOY.pid !== null) return true;
+  if(!joyZone(e.clientX, e.clientY)) return false;
+  Object.assign(JOY, {pid:e.pointerId, R, cx:e.clientX, cy:e.clientY, x0:e.clientX, y0:e.clientY, t0:performance.now(), moved:false, tap});
+  JOY.v.set(0, 0, 0); R.goal = null; R.tgt = null; R.hold = false; R.pid = null;
+  JOY.el.classList.add('act'); joyDraw(0, 0);
+  return true;
+}
+function joyDraw(dx, dy){
+  const q = JOY.rest; JOY.el.style.transform = `translate(${(JOY.cx - q.x).toFixed(1)}px, ${(JOY.cy - q.y).toFixed(1)}px)`;
+  JOY.el.firstChild.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+}
+addEventListener('pointermove', e => {
+  if(JOY.pid === null || e.pointerId !== JOY.pid) return;
+  if(Math.hypot(e.clientX - JOY.x0, e.clientY - JOY.y0) > 10) JOY.moved = true;
+  let dx = e.clientX - JOY.cx, dy = e.clientY - JOY.cy, l = Math.hypot(dx, dy); const r = JOY.r;
+  if(l > r*1.5){ const k = (l - r*1.5)/l; JOY.cx += dx*k; JOY.cy += dy*k; dx -= dx*k; dy -= dy*k; l = r*1.5; }   // увела далеко — кружок едет следом: развернуться можно сразу
+  const m = l < r*0.18 ? 0 : Math.min(1, (l - r*0.18)/(r*0.82)), c = l > r ? r/l : 1;
+  if(l) JOY.v.set(dx/l*m, 0, dy/l*m);
+  joyDraw(dx*c, dy*c);
+}, true);
+for(const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => {
+  if(JOY.pid === null || e.pointerId !== JOY.pid) return;
+  const tap = ev === 'pointerup' && !JOY.moved && performance.now() - JOY.t0 < 300 ? JOY.tap : null;
+  joyDrop(); if(tap) tap(e);
+}, true);
+addEventListener('blur', joyDrop);
+document.addEventListener('visibilitychange', () => { if(document.hidden) joyDrop(); });
+addEventListener('resize', () => { joyDrop(); if(JOY.on) joyMeasure(); });
+// раз в кадр, после всех шагов (game.js): шёл ли сейчас малыш сам
+function joyTick(){
+  const on = JOY.step && JOY.touch && joyFree(); JOY.step = false;
+  if(on !== JOY.on) joyShow(on);
+}
+
 // касание → точка на высоте малыша (горизонтальная плоскость)
 const roamRay = new THREE.Raycaster(), roamNdc = new THREE.Vector2(), roamPl = new THREE.Plane(new V3(0, 1, 0), 0);
 function roamPoint(R, cx, cy){
@@ -40,6 +109,10 @@ function roamPoint(R, cx, cy){
 function roamControls(R, el, hit){
   mgOn(el, 'pointerdown', e => {
     if(e.target.closest && e.target.closest('button, .mg-panel, .run-hud')) return;
+    if(joyDown(R, e, q => {   // короткое касание в зоне джойстика — то же, что в любом другом месте
+      const g = hit && hit(q.clientX, q.clientY);
+      if(g){ R.goal = g; sfx.tap(); } else R.tgt = roamPoint(R, q.clientX, q.clientY);
+    })) return;
     const g = hit && hit(e.clientX, e.clientY);
     if(g){ R.goal = g; R.hold = false; R.tgt = null; sfx.tap(); return; }
     R.goal = null; R.hold = true; R.pid = e.pointerId; R.fx = e.clientX; R.fy = e.clientY; R.tgt = roamPoint(R, R.fx, R.fy); R.t0 = now;
@@ -57,13 +130,21 @@ function roamControls(R, el, hit){
   });
   mgOn(window, 'keyup', e => { const k = K[e.key] ? e.key : e.key.toLowerCase(); if(held.delete(k)) upd(); });
 }
+// первая подсказка прогулки: пальцем — джойстик, на компьютере — стрелки и мышь
+const roamTip = n => JOY.touch ? L(`Веди кружок слева — ${n} идёт туда 🐾 А ⤴ — прыжок!`, `Drag the circle on the left — ${n} walks that way 🐾 And ⤴ jumps!`)
+  : L(`Стрелки или мышь — ${n} идёт туда 🐾 А ⤴ — прыжок!`, `Arrow keys or the mouse — ${n} walks there 🐾 And ⤴ jumps!`);
 function roamJump(R){ R.jumpQ = true; }
 
 function roamStep(R, dt){
   const s = R.s, P = R.pos, sc = roamSc();
-  // куда хотим: клавиши, палец или метка
+  // куда хотим: клавиши, джойстик, палец или метка
+  JOY.step = true;
   const want = new V3();
   if(R.key.lengthSq()) want.copy(R.key);
+  else if(JOY.R === R){
+    want.copy(JOY.v);
+    if(R.nocam && camFocus.yaw) want.applyAxisAngle(roamPl.normal, camFocus.yaw);   // в иглу камеру можно повернуть: «вверх» — от нас
+  }
   else if(R.goal){
     const gp = R.goal.p(), d = new V3(gp.x - P.x, 0, gp.z - P.z), l = d.length();
     if(l < (R.goal.r || 1.6)){ const g = R.goal; R.goal = null; if(R.onGoal) R.onGoal(g); }

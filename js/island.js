@@ -1,6 +1,6 @@
 /* ---------------- 🗺️ Остров целиком: гуляем где хотим (Спринт 7, задача 2) ----------------
    Идея папы (28.09): Сабрина в Seally Seal почти всё время просто бродит и плавает, где хочет. Здесь весь остров —
-   одна сцена, и малыша ведёт она сама (js/roam.js): держи палец — идёт туда, ⤴ — прыжок, в воде — «дельфинчик».
+   одна сцена, и малыша ведёт она сама (js/roam.js): 🕹️ джойстик или держи палец — идёт туда, ⤴ — прыжок, в воде — «дельфинчик».
    На острове стоят все места из книги (ST_PLACES в story.js, раскладка как на карте «Сегодня»): больница, почта, лавка,
    иглу, прогулка, забег, горка на вершине горы, причал для ныряния, акулий плавник в море, маяк на островке…
    Подошла к знаку — внизу «Идём ▶», и открывается та же игра, что и из «Поиграть» (stGo). Замки глав — как везде.
@@ -688,14 +688,15 @@ function islIntro(back){
       mgHint(L('Снова на острове! Куда дальше? 🐾', 'Back on the island! Where next? 🐾'));
       await wait(3); if(ISL) mgHint('');
     } else if(!tipSeen('isle')){
-      tipDone('isle');
-      mgHint(L(`Держи палец на экране — ${n} идёт туда 🐾 А ⤴ — прыжок!`, `Hold your finger on the screen — ${n} walks there 🐾 And ⤴ jumps!`));
+      tipDone('isle'); if(JOY.touch) tipDone('joy');
+      mgHint(roamTip(n));
       await wait(5); if(!ISL) return;
       mgHint(L('Ищи 🌟 звёздочки: на горе, на крышах, на льдинках, в море!', 'Look for 🌟 stars: on the hill, on roofs, on ice floes, in the sea!'));
       await wait(5); if(!ISL) return;
       mgHint(L('Подойди к знаку — и можно зайти ▶ С горы — катись на пузике!', 'Walk up to a sign to go in ▶ Slide down the hill on your tummy!'));
       await wait(5); if(ISL) mgHint('');
     } else {
+      if(JOY.touch && !tipSeen('joy')){ tipDone('joy'); mgHint(roamTip(n)); await wait(4.5); if(!ISL) return; }   // уже гуляла раньше: джойстик новый
       const left = ISL_STARS.length - save.isl.got.length;
       mgHint(left ? L(`Гуляем! Звёздочек осталось найти: ${left} 🌟`, `Let's explore! Stars left to find: ${left} 🌟`) : L('Гуляем! Все звёздочки найдены ✨', 'Let\'s explore! All stars found ✨'));
       await wait(3.5); if(ISL) mgHint('');
