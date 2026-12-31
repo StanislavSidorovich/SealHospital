@@ -351,7 +351,7 @@ function doorKnock(c){
   if(DR.pend || V || netLive()) return netNo(c, true);
   const md = c.metadata && typeof c.metadata === 'object' ? c.metadata : {};
   const gid = typeof md.gid === 'string' ? md.gid.slice(0, 16) : '';
-  DR.pend = {c, t:now, gid, back:doorBack(gid), name:typeof md.name === 'string' ? md.name.replace(/[<>&"]/g, '').slice(0, 16) : '', asked:false};
+  DR.pend = {c, t:now, gid, back:doorBack(gid), name:typeof md.name === 'string' ? whoNameL(md.name.replace(/[<>&"]/g, '').slice(0, 16)) : '', asked:false};
   say({t:'wait'}); DR.pend.iv = setInterval(() => say({t:'wait'}), 10000);
   c.on('close', () => { if(DR.pend && DR.pend.c === c){ clearInterval(DR.pend.iv); DR.pend = null; } });
   sfx.thud(); setTimeout(() => sfx.thud(), 230);   // тук-тук
@@ -439,7 +439,7 @@ function doorRender(){
   }));
   $('#btnDoorShare').addEventListener('click', () => {
     sfx.tap(); const c = doorCfg(); if(!c.on) return;
-    netShare(c.code, 'visit', L(`Моя дверь на Тюленьем острове 🚪 Нажми, когда захочешь в гости (ссылка постоянная):`, `My door on Seal Island 🚪 Tap it whenever you want to visit (the link never changes):`));
+    netShare(c.code, 'visit', L(`Моя дверь на Тюленьем острове 🚪 Нажми, когда захочешь в гости (ссылка постоянная):`, `My door in Seal World 🚪 Tap it whenever you want to visit (the link never changes):`));
   });
   for(const id of ['#btnSettings', '#btnIntroSet']) if($(id)) $(id).addEventListener('click', doorRender);
   doorRender();

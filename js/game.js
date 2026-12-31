@@ -561,7 +561,7 @@ function renderPlayers(){
   const box = $('#playersList'); box.textContent = '';
   for(const p of PLAYERS.list){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id;
-    b.textContent = (p.id === PLAYERS.cur ? '🦭 ' : '') + (p.name || L('Новый игрок', 'New player'));
+    b.textContent = (p.id === PLAYERS.cur ? '🦭 ' : '') + (whoNameL(p.name) || L('Новый игрок', 'New player'));
     b.classList.toggle('on', p.id === PLAYERS.cur);
     b.addEventListener('click', () => { if(p.id === PLAYERS.cur) return; sfx.tap(); playerSwitch(p.id); });
     box.appendChild(b);

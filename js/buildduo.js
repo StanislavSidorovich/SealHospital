@@ -204,7 +204,7 @@ function bduGuestStep(dt){
   const D = BD.du, h = V.h;
   if(!h || h.w !== 'build'){ if((D.awayT += dt) > 0.8) BD.done(); return; } else D.awayT = 0;   // хозяйка ушла с площадки — и мы
   const m = V.bdh; if(!m) return;
-  if(typeof m.who === 'string') BD.who = m.who.replace(/[<>&"]/g, '').slice(0, 16);
+  if(typeof m.who === 'string') BD.who = whoNameL(m.who.replace(/[<>&"]/g, '').slice(0, 16));
   if(m.m === 'shelf' || !m.lv){
     const list = Array.isArray(m.shelf) ? m.shelf.slice(0, BD_LV) : [], k = JSON.stringify(list);
     if(BD.mode !== 'shelf' || D.shelfK !== k){ D.shelfK = k; bduShelf(list); }

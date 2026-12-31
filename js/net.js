@@ -188,7 +188,7 @@ function netHost(cb){
     const iv = setInterval(() => netSay(c, {t:'wait'}), 10000);
     const over = () => { clearInterval(iv); if(pend !== c) return false; pend = null; return true; };
     c.on('close', () => { if(over() && gen === net.gen) cb('code', net.code); });
-    cb('ask', {name:String(c.metadata.name || '').replace(/[<>&"]/g, '').slice(0, 16),
+    cb('ask', {name:whoNameL(String(c.metadata.name || '').replace(/[<>&"]/g, '').slice(0, 16)),
       yes(){ if(!over() || !c.open) return cb('code', net.code); net.friend = gid; netSay(c, {t:'in'}); netWire(c); cb('joined'); },
       no(){ if(over()) netNo(c); cb('code', net.code); }});
   };
@@ -309,7 +309,7 @@ function netInviteUrl(code, g, room){
 // g и text — своя игра и свои слова (🚪 «дверь для папы» в js/visit.js зовёт в гости)
 async function netShare(code, g, text){
   const url = netInviteUrl(code, g, !text); text = text || L(`Поиграем вместе? 🦭 Комната ${netCodeText(code)} — нажми на ссылку:`, `Let's play together! 🦭 Room ${netCodeText(code)} — tap the link:`);
-  try{ if(navigator.share){ await navigator.share({title:L('Тюлений остров', 'Seal Island'), text, url}); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+  try{ if(navigator.share){ await navigator.share({title:L('Тюлений остров', 'Seal World'), text, url}); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
   try{ await navigator.clipboard.writeText(`${text} ${url}`); toast(L('Ссылка скопирована — вставь её в WhatsApp 📋', 'Link copied — paste it into WhatsApp 📋'), 3200); }
   catch(e){ prompt(L('Скопируй ссылку:', 'Copy the link:'), url); }
 }

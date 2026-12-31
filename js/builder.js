@@ -376,7 +376,7 @@ function bdLink(lv){
 }
 async function bdSend(i){
   const lv = save.lv.my[i]; if(!lv || !lv.ok) return;
-  const link = bdLink(lv), text = L(`🧱 Пройди мой уровень «${lv.name}» на Тюленьем острове! ${link}`, `🧱 Beat my level “${lv.name}” on Seal Island! ${link}`);
+  const link = bdLink(lv), text = L(`🧱 Пройди мой уровень «${lv.name}» на Тюленьем острове! ${link}`, `🧱 Beat my level “${lv.name}” in Seal World! ${link}`);
   const r = await iceShare(text);
   if(r === 'copied') toast(L('Ссылка скопирована — вставь её в сообщение 📋', 'Link copied — paste it into a message 📋'), 3200);
   else if(r === 'manual'){

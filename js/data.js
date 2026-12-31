@@ -326,7 +326,9 @@ function playerSwitch(id){
   PLAYERS.cur = id; playersSave(); location.reload();
 }
 playersSync();
-const pname = () => save.who.name;                          // имя игрока (по умолчанию — Сабрина)
+// «Сабрина» — запасное имя самой игры, в сохранении оно лежит на языке, на котором записано: показываем на языке интерфейса. Другие имена не трогаем.
+const whoNameL = n => n === 'Сабрина' || n === 'Sabrina' ? L('Сабрина', 'Sabrina') : n;
+const pname = () => whoNameL(save.who.name);                // имя игрока (по умолчанию — Сабрина)
 const pg = (m, f) => save.who.g === 'm' ? m : f;             // род игрока: pg('вылечил', 'вылечила')
 const isSabrinaPlayer = () => ['Сабрина', 'Sabrina'].includes(save.who.name) && save.who.g === 'f';   // папины письма и записки — только у неё (имя могли записать на другом языке)
 
