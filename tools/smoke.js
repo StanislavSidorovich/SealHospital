@@ -89,6 +89,13 @@ async function runMode(browser, base, name, m, lang, g){
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, deviceScaleFactor: 1 });
   const errors = [];
   await ctx.addInitScript(([s, l]) => { try{ localStorage.setItem('sh.save', JSON.stringify(s)); localStorage.setItem('sh.lang', l); }catch(e){} }, [makeSave(lang, g), lang]);
+  /* Случайное касание может законно перезагрузить страницу (кнопки RU|EN, «Новый игрок»). Счётчик кадров переживает
+     перезагрузку через sessionStorage — иначе он пропадал вместе со страницей и выглядел как «завис: 0 кадров/с». */
+  await ctx.addInitScript(() => {
+    window.__count = () => { const f = () => { window.__fr++; requestAnimationFrame(f); }; requestAnimationFrame(f); };
+    addEventListener('pagehide', () => { if(window.__fr !== undefined) sessionStorage.smokeFr = window.__fr; });
+    if(sessionStorage.smokeFr !== undefined){ window.__fr = +sessionStorage.smokeFr; window.__reloaded = true; window.__count(); }
+  });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
   page.on('console', c => { if(c.type() === 'error' && bad(c.text())) errors.push('console: ' + c.text().slice(0, 240)); });
@@ -101,7 +108,7 @@ async function runMode(browser, base, name, m, lang, g){
     if(m.pet){ await page.evaluate(() => { $('#btnIntroPet').click(); }); await page.waitForTimeout((m.wait || 3) * 1000); }
     await page.evaluate(`(() => { ${m.run}; })()`);
     // кадры считаем сами: если за время игры их почти не было — режим завис
-    await page.evaluate(() => { window.__fr = 0; const f = () => { window.__fr++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await page.evaluate(() => { window.__fr = 0; sessionStorage.smokeFr = 0; window.__count(); });
     const t1 = Date.now();
     for(const sel of m.clicks || []){ await page.waitForSelector(sel, { state: 'attached', timeout: 6000 }).then(() => page.evaluate(q => document.querySelector(q).click(), sel)).catch(() => errors.push('нет кнопки ' + sel)); await page.waitForTimeout(300); }
     while(Date.now() - t1 < SEC * 1000){
@@ -112,7 +119,13 @@ async function runMode(browser, base, name, m, lang, g){
       }
       await page.waitForTimeout(250);
     }
+    await page.waitForLoadState('load');
     info.fps = Math.round((await page.evaluate(() => window.__fr || 0)) / SEC);
+    // после перезагрузки новая страница сама должна рисовать кадры: сумма с прежней не должна прятать зависание
+    if(await page.evaluate(() => !!window.__reloaded)){
+      const n = await page.evaluate(() => new Promise(ok => { const a = window.__fr; setTimeout(() => ok(window.__fr - a), 1000); }));
+      if(n < 3) errors.push('завис после перезагрузки: ' + n + ' кадров/с');
+    }
     info.heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0);
     info.tex = await page.evaluate(() => typeof renderer !== 'undefined' ? renderer.info.memory.textures + '/' + renderer.info.memory.geometries : '');
     if(info.fps < 3) errors.push('завис: ' + info.fps + ' кадров/с');
