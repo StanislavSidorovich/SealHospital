@@ -4,9 +4,9 @@
    js/css — «сначала сеть, потом кеш»: так Сабрина не застревает на старой версии после правок.
    vendor/ и иконки почти не меняются — «сначала кеш, потом сеть», это быстрее.
    Поменяй CACHE, если нужно один раз сбросить старый кеш у всех разом (например, после большой правки). */
-const CACHE = 'sh-v25';
+const CACHE = 'sh-v26';
 const CORE = [
-  './', './index.html', './manifest.json', './css/style.css',
+  './', './manifest.json', './css/style.css', './js/move.js',
   './vendor/three.min.js', './vendor/peerjs.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './js/i18n.js', './js/data.js', './js/letters.js', './js/audio.js', './js/world.js', './js/seal.js',
@@ -21,11 +21,17 @@ self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}));
 });
+// Убираем только свои старые кеши (sh-v…) и офлайн-копию математики (sausage-seal-…), которая раньше жила на seal.simexio.com.
+// Если копия математики была — открытые вкладки показывают старую игру, обновляем их один раз.
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k !== CACHE && /^(sh-v|sausage-seal-)/.test(k));
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+    if(!old.some(k => k.startsWith('sausage-seal-'))) return;
+    const tabs = await self.clients.matchAll({type:'window'});
+    tabs.forEach(t => t.navigate(t.url).catch(() => {}));   // без await: страница ждёт, пока воркер активируется
+  })());
 });
 
 const NET_FIRST = /\.(?:js|css)$/;   // js/css — свежее важнее скорости
@@ -36,7 +42,7 @@ self.addEventListener('fetch', e => {
   if(isPage || NET_FIRST.test(url.pathname)){
     e.respondWith(
       fetch(req).then(res => { caches.open(CACHE).then(c => c.put(req, res.clone())); return res; })
-        .catch(() => caches.match(req).then(r => r || (isPage && caches.match('./index.html'))))
+        .catch(() => caches.match(req).then(r => r || (isPage && caches.match('./'))))
     );
   }else{
     e.respondWith(

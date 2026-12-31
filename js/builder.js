@@ -370,7 +370,7 @@ function bdUnpack(code){
   return p.length <= BD_MAX && p.some(q => q[0] === 'g') ? p : null;
 }
 function bdLink(lv){
-  const base = /github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : 'https://stanislavsidorovich.github.io/SealHospital/';
+  const base = /github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : 'https://seal.simexio.com/';
   const e = encodeURIComponent;
   return `${base}?lv=${bdPack(lv.p)}&n=${e(lv.name.slice(0, 16))}&i=${e(lv.ic)}&from=${e(pname().slice(0, 16))}${LANG === 'en' ? '&lang=en' : ''}`;
 }
