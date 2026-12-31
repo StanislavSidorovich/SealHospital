@@ -450,7 +450,7 @@ const ISL_NPC = [
   {id:'tiny', at:[5.6, 15.2], h:1.35, ok:() => save.coop.resc.lv.bay > 0, say:[
     ['Я больше не теряюсь! Ну… почти 😊', 'I don’t get lost any more! Well… almost 😊'],
     ['Давай в догонялки? Чур, я убегаю!', 'Shall we play tag? I’ll run first!'],
-    ['Мама сказала далеко не уплывать. А вон до той льдинки — это далеко?', 'Mum said not to swim far. Is that ice floe over there far?']]},
+    ['Мама сказала далеко не уплывать. А вон до той льдинки — это далеко?', 'Mom said not to swim far. Is that ice floe over there far?']]},
   {id:'ray', at:[17.2, 9.4], h:1.35, ok:() => save.coop.resc.lv.glow > 0, say:[
     ['Смотри, как я свечусь! ✨', 'Look how I glow! ✨'],
     ['В пещере было темно, а ты — со светом! Спасибо!', 'The cave was dark, and you came with the light! Thank you!'],
@@ -494,7 +494,7 @@ async function islChat(o){
   const N = o.N, q = N.id === 'gull' ? I.q : null, d = new Date().getDate();
   const T = t => ({who:N.id, t});
   const lines = N.id !== 'gull' ? [T(islSayL(N.say[d % N.say.length])), T(islSayL(N.say[(d + 1) % N.say.length]))]
-    : q ? [T(q.ic === '📖' ? L(`Новости острова! Дальше по истории: ${q.t}`, `Island news! Next in the story: ${q.t}`) : L(`Новости острова! Сегодня ждёт дело: ${q.t}`, `Island news! A thing of the day is waiting: ${q.t}`)),
+    : q ? [T(q.ic === '📖' ? L(`Новости острова! Дальше по истории: ${q.t}`, `Island news! Next in the story: ${q.t}`) : L(`Новости острова! Сегодня ждёт дело: ${q.t}`, `Island news! A task for today is waiting: ${q.t}`)),
            T(L('Видишь золотой луч? Он над этим местом. Проводить?', 'See the golden beam? It’s right above that place. Shall I show you the way?'))]
     : [T(L('Сегодня на острове тихо. Ищи звёздочки — одну я видела на крыше! 🌟', 'The island is quiet today. Look for stars — I saw one on a roof! 🌟'))];
   const k = await talk(lines, q ? {btns:[{k:'go', t:L('Идём', 'Off we go') + ' ▶'}, {k:'no', t:L('Потом', 'Later'), ghost:true}]} : {});

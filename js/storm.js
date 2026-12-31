@@ -430,7 +430,7 @@ const P1 = {
     } else for(const p of P.pups) if(!p.inSh){ const d = Math.hypot(p.nx - p.x, p.nz - p.z); if(d > 0.02) smMoveTo(p, p.nx, p.nz, Math.max(1, d*8), dt); else p.hop = 0; }
     for(const p of P.pups){
       if(p.inSh) continue;
-      if(!p.c){ p.shake = Math.sin(now*40)*0.02; if(now > p.callT && go && !P.big){ p.callT = now + 5 + Math.random()*4; smFloat(L('Ма-ма!', 'Mu-um!'), smAt(p.x, p.z, 0.9), '#6B6A7E'); } }
+      if(!p.c){ p.shake = Math.sin(now*40)*0.02; if(now > p.callT && go && !P.big){ p.callT = now + 5 + Math.random()*4; smFloat(L('Ма-ма!', 'Mo-om!'), smAt(p.x, p.z, 0.9), '#6B6A7E'); } }
       else p.shake = 0;
       smDraw(p, dt); p.root.position.x += p.shake;
     }
@@ -446,7 +446,7 @@ const P1 = {
   help(){   // мама Пипы прибегает помогать
     const s = makePenguin({name:'', f:true, color:0x46557A}); s.root.scale.setScalar(0.34);
     const n = smActor(s.root, s, 'npc', P1_DOOR.x, P1_DOOR.z + 0.3); SM.npc.push(n);
-    toast(L('Мама Пипы спешит на помощь! 🐧💗', 'Pipa’s mum is coming to help! 🐧💗'), 2600); sfx.good();
+    toast(L('Мама Пипы спешит на помощь! 🐧💗', 'Pipa’s mom is coming to help! 🐧💗'), 2600); sfx.good();
     if(SM.mode === 'net') netSend({t:'sme', k:'npc'});
   }
 };
@@ -607,7 +607,7 @@ function p1Net(m){
     if(c !== p.c && c === 2 && !p.c) sfx.arf();
     p.c = c; if(i && !p.inSh){ p.inSh = true; P.inSh++; p1HomeFx(p); } });
   else if(m.k === 'spl' && SM.host && SM.pal){ const pl = SM.pal; for(const p of P.pups) if(p.c === 2 && !p.inSh){ p.c = 0; p.x += m.d*0.6 + (Math.random() - 0.5)*0.6; p.tumble = 0.6; } pl.tumble = 0.8; }
-  else if(m.k === 'npc' && !SM.host){ const s = makePenguin({name:'', f:true, color:0x46557A}); s.root.scale.setScalar(0.34); SM.npc.push(smActor(s.root, s, 'npc', P1_DOOR.x, P1_DOOR.z + 0.3)); toast(L('Мама Пипы спешит на помощь! 🐧💗', 'Pipa’s mum is coming to help! 🐧💗'), 2600); }
+  else if(m.k === 'npc' && !SM.host){ const s = makePenguin({name:'', f:true, color:0x46557A}); s.root.scale.setScalar(0.34); SM.npc.push(smActor(s.root, s, 'npc', P1_DOOR.x, P1_DOOR.z + 0.3)); toast(L('Мама Пипы спешит на помощь! 🐧💗', 'Pipa’s mom is coming to help! 🐧💗'), 2600); }
   else if(m.k === 'np' && !SM.host) m.a.forEach(([x, z], j) => { const n = SM.npc[j]; if(n){ n.nx = x; n.nz = z; } });
   else if(m.k === 'win' && !SM.host) p1WinFx();
 }
@@ -618,9 +618,9 @@ function p1HomeFx(p){ sfx.coin(); smFloat(L(`${p.n} в домике! 🏠`, `${p
    Коснись соседа на гребне — летит спасательный круг; потом тяни верёвку пальцем к себе. Спасённые тянут вместе с тобой
    ===================================================================================================== */
 const P2_NB = [   // w — сколько тянуть (в высотах экрана), z — как далеко
-  {n:L('Мама-калан', 'Mummy otter'), w:0.7, z:-6, off:-Math.PI/2, make(){ const g = DV_MAKE.otter(); g.scale.setScalar(0.95); return g; }},
+  {n:L('Мама-калан', 'Mommy otter'), w:0.7, z:-6, off:-Math.PI/2, make(){ const g = DV_MAKE.otter(); g.scale.setScalar(0.95); return g; }},
   {n:L('Черепаха', 'The turtle'), w:0.8, z:-7, off:-Math.PI/2, make(){ const g = DV_MAKE.turtle(); g.scale.setScalar(0.7); return g; }},
-  {n:L('Мама Лучика', 'Little Ray’s mum'), w:0.9, z:-9.5, make(){ const s = rsSealLook({c:0xE3E9F2}, '#FFD66B', 0.42); return s.root; }},
+  {n:L('Мама Лучика', 'Little Ray’s mom'), w:0.9, z:-9.5, make(){ const s = rsSealLook({c:0xE3E9F2}, '#FFD66B', 0.42); return s.root; }},
   {n:L('Крабик', 'The crab'), w:0.8, z:-7.5, make(){ const g = DV_MAKE.crab(); g.scale.setScalar(1); return g; }},
   {n:L('Пингвинёнок', 'The penguin chick'), w:0.8, z:-10, make(){ const s = makePenguin({name:'', f:true, color:0x7C8DB5}); s.root.scale.setScalar(0.36); return s.root; }},
   {n:L('Белый медведь', 'The polar bear'), w:1.9, z:-8, big:true, make(){ return smBear(0.42); }},   // тяжёлый — тут и пригодятся все спасённые
@@ -638,8 +638,8 @@ const p2Amp = () => 0.42 + SM.P.got*0.055;
 const p2Ok = r => r.brave || SM.helped || (r.y + 0.32)/Math.max(0.2, SM.sea.u.uA.value) > P2_OK;
 const P2 = {
   helpAt:3,
-  intro:() => [L('Шторм расколол льдины! Соседей уносит в море 🌊', 'The storm broke the ice! Our neighbours are drifting out to sea 🌊'),
-    L('Соседа подняло на волну — коснись его, бросим круг! 🛟', 'A wave lifts a neighbour — tap them to throw the ring! 🛟'),
+  intro:() => [L('Шторм расколол льдины! Соседей уносит в море 🌊', 'The storm broke the ice! Our neighbors are drifting out to sea 🌊'),
+    L('Соседа подняло на волну — коснись его, бросим круг! 🛟', 'A wave lifts a neighbor — tap them to throw the ring! 🛟'),
     L('Поймал? Тяни пальцем вниз ⬇️', 'Got it? Pull down with your finger ⬇️')],
   setup(){
     const G = SM.grp, P = SM.P;
@@ -1578,12 +1578,12 @@ function smResults(){
 }
 const SM_WIN = [
   () => L('Все малыши в убежище! 🏠', 'All the little ones are safe! 🏠'),
-  () => L('Все соседи спасены! 🛟', 'All the neighbours are saved! 🛟'),
+  () => L('Все соседи спасены! 🛟', 'All the neighbors are saved! 🛟'),
   () => L('Маяк выстоял! 🗼', 'The lighthouse held! 🗼'),
   () => L('Шторм ушёл! 🌈', 'The storm is gone! 🌈')
 ];
 const SM_NEXT = [
-  () => L('А волны всё выше… Льдины откалываются, соседей уносит!', 'But the waves keep rising… Floes are breaking off, the neighbours are drifting away!'),
+  () => L('А волны всё выше… Льдины откалываются, соседей уносит!', 'But the waves keep rising… Floes are breaking off, the neighbors are drifting away!'),
   () => L('Акула везёт плот к маяку, а волны бьют в его стену…', 'The shark takes the raft to the lighthouse, but the waves hit its wall…'),
   () => L('Вдруг всё стихло — это глаз бури. Надо зажечь маяк!', 'Suddenly it’s quiet — it’s the eye of the storm. We must light the lighthouse!'),
   () => L('Все вместе — и никакой шторм не страшен 💗', 'All together — no storm is scary 💗')

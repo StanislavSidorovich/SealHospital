@@ -715,7 +715,7 @@ async function coopFight(mode, pal0 = null){   // по сети зовёт coopN
       }
     }
     mgHint(CO_PH_SAY[0]()); sfx.grr(); await wait(2.4);
-    if(!save.coop.wins){ mgHint(L('Води пальцем — тюлень бежит. Снежки летят сами! ⬆️ — прыжок', 'Slide your finger — your seal runs. Snowballs fly by themselves! ⬆️ — jump')); await wait(2.6); }
+    if(!save.coop.wins){ mgHint(L('Води пальцем — тюлень бежит. Нажимай — кидай снежки ❄️! ⬆️ — прыжок', 'Slide your finger — your seal runs. Tap to throw snowballs ❄️! ⬆️ — jump')); await wait(2.6); }
     for(const n of ['3', '2', '1']){ mgHint(n); sfx.tick(); await wait(0.5); }
     mgHint(L('Вперёд! ❄️', 'Go! ❄️')); sfx.arf();
     CO.st = 'go'; CO.B.st = 'go';
@@ -790,7 +790,7 @@ async function coResultPanel(res){
 FUN_COST.coop = {food:0.2, bath:0.2, sleep:0.2};
 let coGull = false;   // последний раз летали чайкой в чужом забеге (js/gull.js), а не бились с Тучей
 FUN_SAY.coop = () => coGull ? L('Хорошо полетали чайкой! 🐦', 'Great flying as the gull! 🐦')
-  : coGame === 'bg' ? L('Вот это партия! Сыграем ещё? 🎲', 'What a game! Play again? 🎲') : coGame === 'storm' ? L('Мы спасли остров! Вместе мы — сила 🌈', 'We saved the island! Together we are strong 🌈') : coGame === 'chase' ? L('Вот это салки! Акула не угналась 🦈💨', 'What a game of tag! The shark could not keep up 🦈💨') : coGame === 'code' ? L('Какой хитрый код! 🧊', 'What a tricky code! 🧊') : coGame === 'visit' ? L('Как здорово, когда приходят гости! 🏝️', 'It is so nice to have guests! 🏝️') : coGame === 'dive' ? L('Хорошо поплавали вместе! 🤿', 'What a swim together! 🤿') : coGame === 'rescue' ? L('Потеряшка нашла маму — мы молодцы! 💗', 'The lost pup found mum — well done us! 💗') : L('Вот это бой! Вместе мы — сила 💪', 'What a fight! Together we\'re strong 💪');
+  : coGame === 'bg' ? L('Вот это партия! Сыграем ещё? 🎲', 'What a game! Play again? 🎲') : coGame === 'storm' ? L('Мы спасли остров! Вместе мы — сила 🌈', 'We saved the island! Together we are strong 🌈') : coGame === 'chase' ? L('Вот это салки! Акула не угналась 🦈💨', 'What a game of tag! The shark could not keep up 🦈💨') : coGame === 'code' ? L('Какой хитрый код! 🧊', 'What a tricky code! 🧊') : coGame === 'visit' ? L('Как здорово, когда приходят гости! 🏝️', 'It is so nice to have guests! 🏝️') : coGame === 'dive' ? L('Хорошо поплавали вместе! 🤿', 'What a swim together! 🤿') : coGame === 'rescue' ? L('Потеряшка нашла маму — мы молодцы! 💗', 'The lost pup found mom — well done us! 💗') : L('Вот это бой! Вместе мы — сила 💪', 'What a fight! Together we\'re strong 💪');
 async function coopFromPet(s){
   if(typeof GL !== 'undefined' && GL && GL.home) gullRunEnd(true);   // чайка порхала над уголком — отпускаем: новая игра соединяется заново
   const pick = await coopMenu();

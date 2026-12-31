@@ -771,7 +771,7 @@ function feHint(sec, role){
   const n = Q.pal && !Q.pal.gone ? Q.pal.name : '', J = role === 'jump', solo = Q.mode === 'solo';
   const nJ = solo ? L('Прыгун', 'the jumper') : n, nS = solo ? L('Силач', 'the strong one') : n;
   switch(sec){
-    case 0: return L('Мамы потеряшек устраивают праздник в вашу честь! Но ветер разнёс украшения — соберите их ➡️', 'The lost pups\' mums are throwing a party for you! But the wind blew the decorations away — gather them ➡️');
+    case 0: return L('Мамы потеряшек устраивают праздник в вашу честь! Но ветер разнёс украшения — соберите их ➡️', 'The lost pups\' moms are throwing a party for you! But the wind blew the decorations away — gather them ➡️');
     case 2: return J ? L(`Шарики улетели! Прыжок и ещё раз ⬆️⬆️. До самого высокого — с головы ${ruOf(nS)}`, `The balloons flew off! Jump, then once more ⬆️⬆️. The highest one — from ${nS}'s head`)
       : L(`Шарики высоко! Встань под самым высоким — ${nJ} запрыгнет тебе на голову 🎈`, `The balloons are high! Stand under the highest one — ${nJ} jumps on your head 🎈`);
     case 3: return J ? L(`Торт на санках — его повезёт ${nS}. А мост поднят: запрыгни на полку ⬆️⬆️ и потяни рычаг 🔧`, `The cake is on a sled — ${nS} pulls it. The bridge is up: jump onto the shelf ⬆️⬆️ and pull the lever 🔧`)
@@ -830,8 +830,8 @@ function feWire(){
   on('qfeout', () => feOut(true));
 }
 
-RS_LVS.fest = {id:'fest', ic:'🎉', name:() => L('Праздник мам', 'Mums\' party'),
-  say:() => L('Все спасённые мамы и малыши устраивают праздник! Соберите шарики, торт и гирлянду… а кто это рычит за сугробом?', 'All the rescued mums and pups are throwing a party! Gather the balloons, the cake and the garland… and who is growling behind the snowdrift?'),
+RS_LVS.fest = {id:'fest', ic:'🎉', name:() => L('Праздник мам', 'Moms\' party'),
+  say:() => L('Все спасённые мамы и малыши устраивают праздник! Соберите шарики, торт и гирлянду… а кто это рычит за сугробом?', 'All the rescued moms and pups are throwing a party! Gather the balloons, the cake and the garland… and who is growling behind the snowdrift?'),
   root:feRoot, ground:FE.ground, walls:FE.walls, more:[FE.shelf], water:FE.water, stack:true,
   pearls:FE.pearls, pearlO:null,
   W:() => FEW, build:feBuild, reset:feReset, solids:feSolids, world:feWorld, pre:fePre, lever:feLever,
@@ -846,7 +846,7 @@ RS_LVS.fest = {id:'fest', ic:'🎉', name:() => L('Праздник мам', 'Mu
     for(const f of FEW.fly) feRoot.remove(f.o); FEW.fly.length = 0;
   },
   endX:FE.table - 0.6, photoY:1.2,
-  photo:() => L('Праздник мам и белый медведь', 'The mums\' party and the polar bear'),
-  endTtl:() => L('Праздник мам! 🎉', 'The mums\' party! 🎉'),
-  endSay:() => L('Все мамы и малыши вместе, а медведь теперь друг — спасибо, спасатели! 🐻‍❄️', 'All the mums and pups are together, and the bear is a friend now — thank you, rescuers! 🐻‍❄️')
+  photo:() => L('Праздник мам и белый медведь', 'The moms\' party and the polar bear'),
+  endTtl:() => L('Праздник мам! 🎉', 'The moms\' party! 🎉'),
+  endSay:() => L('Все мамы и малыши вместе, а медведь теперь друг — спасибо, спасатели! 🐻‍❄️', 'All the moms and pups are together, and the bear is a friend now — thank you, rescuers! 🐻‍❄️')
 };

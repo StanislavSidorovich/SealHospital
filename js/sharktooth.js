@@ -106,7 +106,7 @@ async function spawnShark(){
   o.rotation.z = 0; sfx.thud(); tail = 3;
   await tween(0.5, k => { o.rotation.y = -k*(Math.PI/2 - 0.45); });   // мордочкой к доктору, чуть боком
   floatText(L('Здравствуйте, доктор! Зуб болит… 😢', 'Hello, doctor! My tooth hurts… 😢'), new V3(0.4, 1.9, 0.4), '#3B3A4A');
-  toast(L('Акула из «Салок» приплыла в больницу! Ей нужен зубной доктор 🦷', 'The shark from «Tag» swam to the hospital! She needs a tooth doctor 🦷'), 3400);
+  toast(L('Акула из «Салок» приплыла в больницу! Ей нужен зубной доктор 🦷', 'The shark from “Tag” swam to the hospital! She needs a tooth doctor 🦷'), 3400);
   await wait(1.6);
   const mouth = () => W(new V3(0, 0, 0));
   focusCam(mouth().add(new V3(0, 0.1, 0)), 3.2, 0, 0.2);

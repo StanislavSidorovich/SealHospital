@@ -133,7 +133,7 @@ async function wlBoard(){
   const q = Q, m = Q.moms.find(o => o.ok);
   if(!m){ Q.end = 'win'; return; }
   floatText(L('Наш лагерь — за ущельем!', 'Our camp is past the gorge!'), rsAt(m.x, 2.4), '#D9527E');
-  mgHint(L('Мама: «Наш лагерь — за ущельем. Только у выхода спит Морж-Соня… Тихонько! 🤫»', 'Mum: “Our camp is past the gorge. But Sleepy Walrus naps by the way out… Shh! 🤫”'));
+  mgHint(L('Мама: «Наш лагерь — за ущельем. Только у выхода спит Морж-Соня… Тихонько! 🤫»', 'Mom: “Our camp is past the gorge. But Sleepy Walrus naps by the way out… Shh! 🤫”'));
   await wait(2.6); if(Q !== q) return;
   flash(); sfx.whoosh();
   wlStart(m);
@@ -345,7 +345,7 @@ async function wlHome(remote){
   setMood(m.s, 'happy'); if(Q.pipa) setMood(Q.pipa.s, 'happy');
   burst(TEX.heart, rsAt(T.sx, 1.0, WL_SZ), 16, 2.2, 0.32); sfx.hug();
   floatText(L('Спасибо, спасатели! ✋', 'Thank you, rescuers! ✋'), rsAt(T.sx, 2.0, WL_SZ), '#D9527E');
-  mgHint(L('Тссс… Морж снова спит 💤 А Пипа с мамой — дома! 💗', 'Shh… The walrus is asleep again 💤 And Pipa and mum are home! 💗'));
+  mgHint(L('Тссс… Морж снова спит 💤 А Пипа с мамой — дома! 💗', 'Shh… The walrus is asleep again 💤 And Pipa and mom are home! 💗'));
   for(const p of [Q.me, Q.pal]) if(p && !p.gone){ p.m.flap = 1; setMood(p.m, 'happy'); }
   Q.photoX = 91.6; Q.photoY = 0.9;
   await wait(2.4); if(Q !== q) return;
@@ -490,5 +490,5 @@ function wlClean(){
     return o.tap(near);
   };
   Lv.say = () => o.say() + ' ' + L('А в конце — 🤫 тихонько мимо спящего моржа!', 'And at the end — 🤫 tiptoe past a sleeping walrus!');
-  Lv.photo = () => L('Пипа, мама и Морж-Соня', 'Pipa, mum and Sleepy Walrus');
+  Lv.photo = () => L('Пипа, мама и Морж-Соня', 'Pipa, mom and Sleepy Walrus');
 }

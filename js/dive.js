@@ -255,7 +255,7 @@ const DV_LIFE = [
   {id:'ray', ic:'🪁', name:L('Скат', 'Stingray'), lim:[20, 44], v:1.3, y:'floor', fy:1.3, z:-0.3, mv:'swim', r:1.0,
     fact:L('Скат — родственник акулы! Он плоский, как блинчик, и «летает» под водой, взмахивая плавниками, как крыльями.', 'A ray is a cousin of the shark! It is flat like a pancake and "flies" underwater, flapping its fins like wings.')},
   {id:'octopus', ic:'🐙', name:L('Осьминог', 'Octopus'), x:42.6, y:'floor', fy:0.05, z:0.6, mv:'still', r:0.8, hy:0.6, front:true,
-    fact:L('У осьминога три сердца и голубая кровь! А ещё он умеет менять цвет, чтобы спрятаться.', 'An octopus has three hearts and blue blood! And it can change colour to hide.')},
+    fact:L('У осьминога три сердца и голубая кровь! А ещё он умеет менять цвет, чтобы спрятаться.', 'An octopus has three hearts and blue blood! And it can change color to hide.')},
   {id:'angler', ic:'🔦', name:L('Рыба-удильщик', 'Anglerfish'), lim:[49, 62], v:0.5, y:-12.2, z:0.2, mv:'swim', r:0.7,
     fact:L('У рыбы-удильщика на голове свой фонарик. В тёмной глубине он светится и приманивает еду прямо к её рту.', 'An anglerfish has its own little lamp on its head. In the dark deep sea it glows and lures food right to its mouth.')},
   {id:'otter', ic:'🦦', name:L('Калан', 'Sea otter'), lim:[4, 30], v:0.5, y:-0.55, z:0.4, mv:'surf', r:0.8, rare:true,
@@ -919,7 +919,7 @@ async function dvTurtle(c){
   await wait(1.2);
   const fresh = !save.dive.seen.includes('turtle'); if(fresh){ save.dive.seen.push('turtle'); DV.fresh++; persist(); }
   await dvCard({img:dvThumb('turtle'), ttl:L(`Ты ${pg('спас', 'спасла')} черепаху! 🐢`, 'You saved the turtle! 🐢'),
-    txt:`${dvDef('turtle').fact} ${L('Старые сети и пакеты в море очень опасны для черепах и тюленей. Поэтому мусор — только в урну ♡', 'Old nets and plastic bags are very dangerous for turtles and seals. That is why rubbish always goes in the bin ♡')}`,
+    txt:`${dvDef('turtle').fact} ${L('Старые сети и пакеты в море очень опасны для черепах и тюленей. Поэтому мусор — только в урну ♡', 'Old nets and plastic bags are very dangerous for turtles and seals. That is why trash always goes in the bin ♡')}`,
     got:fresh ? L('📖 Новый житель в энциклопедии!', '📖 New in the sea book!') : ''});
   dvHud();
   if(DV){ DV.mode = 'swim'; DV.pause = false; await dvBookGift(); }
@@ -1293,7 +1293,7 @@ function dvBigTap(){
   floatText(L('Тяжёлая! 💪', 'So heavy! 💪'), at, '#3B3A4A');
   if(D.ping && !D.ping.hide){ D.ping.big = true; D.ping.hold = false; floatText(L('Помогу! 🐧', 'I\'ll help! 🐧'), dvW(D.ping.pos).add(new V3(0, 0.9, 0)), '#3E8DB8'); }
   else if(D.pal){ if(!D.pal.b) mgHint(L(`Позови: ${D.pal.name}! Большую раковину открывают вдвоём 🤝`, `Call ${D.pal.name}! The giant clam opens only with two 🤝`)); }
-  else mgHint(L('Одной не открыть! Нужен напарник: сосед Пинг или папа по сети («Вместе» → 🤿) 🤝', 'Too heavy for one! You need a partner: Ping the neighbour, or Dad online (“Together” → 🤿) 🤝'));
+  else mgHint(L('Одной не открыть! Нужен напарник: сосед Пинг или папа по сети («Вместе» → 🤿) 🤝', 'Too heavy for one! You need a partner: Ping the neighbor, or Dad online (“Together” → 🤿) 🤝'));
 }
 function dvBigStep(dt){
   const D = DV, c = D.bigC; if(!c) return;

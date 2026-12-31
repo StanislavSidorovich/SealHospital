@@ -19,7 +19,7 @@ const ocDay = () => new Date().toDateString();
 const ocNight = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
 const ocBuilt = () => !!save.home.rooms.ocean;
 const ocLocked = () => typeof stGate === 'function' && stGate('ocean') >= 0;
-const ocWho = () => save.pt && save.pt.bear ? L('Медведь', 'The bear') : pengMet() ? L('Пинг', 'Ping') : L('Соседи', 'The neighbours');
+const ocWho = () => save.pt && save.pt.bear ? L('Медведь', 'The bear') : pengMet() ? L('Пинг', 'Ping') : L('Соседи', 'The neighbors');
 // дно: у стекла ровное, дальше уходит вглубь, с пологими холмиками
 function ocSeabed(x, z){ return -0.55 - Math.max(0, -z - 4.5)*0.09 + 0.22*Math.sin(x*0.45 + 1)*Math.cos(z*0.37) * Math.min(1, Math.max(0, -z - 5)/3); }
 const ocAt = (a, r) => [Math.sin(a)*r, -Math.cos(a)*r];   // точка на полу по углу от задней стенки
@@ -315,7 +315,7 @@ function ocMake(){
 function ocResList(){
   const out = [];
   for(const id of save.sea.got){ const d = seaDef(id); if(d) out.push({key:'sea:' + id, name:d.name, fact:d.fact, make:() => makeSeaFish(d), sc:1.7}); }
-  for(const id of save.adv.fish){ const d = fishDef(id); if(d) out.push({key:'run:' + id, name:d.name, fact:L(`Из приключения «${LEVELS[d.lv] ? levelName(d.lv) : ''}» ♡`, `From the «${LEVELS[d.lv] ? levelName(d.lv) : ''}» adventure ♡`), make:() => makeRunFish(d), sc:1.6}); }
+  for(const id of save.adv.fish){ const d = fishDef(id); if(d) out.push({key:'run:' + id, name:d.name, fact:L(`Из приключения «${LEVELS[d.lv] ? levelName(d.lv) : ''}» ♡`, `From the “${LEVELS[d.lv] ? levelName(d.lv) : ''}” adventure ♡`), make:() => makeRunFish(d), sc:1.6}); }
   return out;
 }
 // жители бухты: где сидят у стекла (glass — прилипла к стеклу: угол и высота-угол), walk — ходит, fl — плавает наверху

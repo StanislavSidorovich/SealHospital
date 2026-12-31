@@ -895,7 +895,7 @@ async function homeFishPanel(tankId){
     <div class="finds pals">${palAll.map(id => { const d = dvDef(id);
       return pals.includes(id) ? `<i data-n="${d.ic} ${d.name}"><img src="${dvThumb(id)}" alt="${d.name}"></i>` : '<i class="no">?</i>'; }).join('')}</div>
     <p class="tip">${!pals.length ? L('Ныряй в бухту 🤿 и фотографируй: краб, звёздочка, медуза и другие малыши попросятся в гости', 'Dive in the bay 🤿 and take photos: the crab, the starfish, the jellyfish and other little ones will ask to visit')
-      : pals.length > pcap ? L(`Здесь помещается ${pcap} — остальные гости ждут ${pcap < 4 ? 'большой аквариум' : 'своей очереди'}`, `${pcap} fit here — the other guests are waiting for ${pcap < 4 ? 'the big tank' : 'their turn'}`)
+      : pals.length > pcap ? L(`Здесь помещается ${pcap} — остальные гости ждут ${pcap < 4 ? 'большой аквариум' : 'своей очереди'}`, `${pcap} ${pcap === 1 ? 'fits' : 'fit'} here — the other guests are waiting for ${pcap < 4 ? 'the big tank' : 'their turn'}`)
       : L('Нажми на гостя — узнаешь, кто это', 'Tap a guest to see who it is')}</p>
     <div class="row"><button class="btn" id="fishFeed">🍤 ${L('Покормить', 'Feed them')}${save.home.fed !== homeDay() ? ' ✨' : ''}</button>
     <button class="btn ghost" id="fishOk">${L('Закрыть', 'Close')}</button></div>`);

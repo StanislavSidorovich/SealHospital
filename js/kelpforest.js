@@ -187,7 +187,7 @@ function kfBell(remote){
   if(!remote && Q.mode === 'net') netSend({t:'qbell'});
   sfx.ding(); setTimeout(() => sfx.ding(), 260);
   floatText(L('Дзинь-дзинь! 🔔', 'Ding-ding! 🔔'), rsAt(KF.bell.x, KF.bell.y + 1.7), '#D9527E');
-  if(Q.pup) wait(0.8).then(() => { if(Q && !Q.cage) floatText(L('Мама, я тут!', 'Mum, I\'m here!'), rsAt(Q.pup.x, 1.2), '#6B6A7E'); });
+  if(Q.pup) wait(0.8).then(() => { if(Q && !Q.cage) floatText(L('Мама, я тут!', 'Mom, I\'m here!'), rsAt(Q.pup.x, 1.2), '#6B6A7E'); });
   Q.hintT = 0; kfFreeCheck();
 }
 function kfFreeCheck(){ if(KFW.knot >= KF_KNOT && KFW.rung && !Q.cage && !KFW.sw) kfSwirl(); }
@@ -275,7 +275,7 @@ function kfStep(dt, go){
   P.o.position.copy(rsAt(P.x, RS_WS + 0.15 + bob + hop + (P.onMom ? 0.4 : 0), 0.45));
   P.o.rotation.z = Math.sin(now*1.3)*0.1 + (KFW.knot < KF_KNOT ? Math.sin(now*6)*0.08 : 0);
   P.o.rotation.y = KFW.sw === 1 ? Math.max(0, 1 - (KF.swirl.x - P.x)/5)*now*4 : 0;   // у воронки кружится
-  if(!Q.cage && !KFW.sw && now > P.callT && Q.me.x > 44){ P.callT = now + 4 + Math.random()*2; floatText(L('Ма-ма! Я запутался!', 'Mu-um! I\'m tangled!'), rsAt(P.x, 1.1), '#6B6A7E'); sfx.mama(); }
+  if(!Q.cage && !KFW.sw && now > P.callT && Q.me.x > 44){ P.callT = now + 4 + Math.random()*2; floatText(L('Ма-ма! Я запутался!', 'Mo-om! I\'m tangled!'), rsAt(P.x, 1.1), '#6B6A7E'); sfx.mama(); }
   const M = Q.kfMom;
   if(M.tx != null){ M.x += (M.tx - M.x)*Math.min(1, dt*1.2); M.z += (M.tz - M.z)*Math.min(1, dt*1.2); }
   M.o.position.copy(rsAt(M.x, RS_WS + 0.1 + Math.sin(now*2 + 1)*0.05, M.z));
@@ -298,7 +298,7 @@ async function kfFree(remote){
   W.chunks.length = 0;
   tween(1.2, k => W.swirl.scale.setScalar(Math.max(0.01, 1 - k)), ease.io).then(() => { W.swirl.visible = false; });
   for(const s of rsBoth()) s.hold = false;
-  mgHint(L('Спасли! Водоворот стих, и мама услышала! 💗', 'Saved! The whirlpool calmed down, and mum heard! 💗')); sfx.good();
+  mgHint(L('Спасли! Водоворот стих, и мама услышала! 💗', 'Saved! The whirlpool calmed down, and mom heard! 💗')); sfx.good();
   Q.photoX = KF.momTo - 1.8;
   for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone){ p.auto = p.role === 'jump' ? KF.momTo - 3.2 : KF.momTo - 4.4; if(p.bub) rsRevive(p); }
   await wait(0.6); if(!Q) return;
@@ -309,7 +309,7 @@ async function kfFree(remote){
   await wait(0.8); if(!Q) return;
   P.onMom = true; sfx.purr(); sfx.hug();
   burst(TEX.heart, rsAt(KF.momTo, 0.4), 18, 2.4, 0.34);
-  floatText(L('Мама!', 'Mum!'), rsAt(KF.momTo, 1.4), '#D9527E');
+  floatText(L('Мама!', 'Mom!'), rsAt(KF.momTo, 1.4), '#D9527E');
   floatText(L('Держись за мою лапку 💗', 'Hold my paw 💗'), rsAt(KF.momTo, 2.2), '#D9527E');
   for(const p of [Q.me, Q.pal]) if(p && !p.gone){ p.m.flap = 1; setMood(p.m, 'happy'); }
   await wait(2.4); if(!Q) return;
@@ -412,9 +412,9 @@ function kfHint(sec, role){
       : L('Нырни под айсберг и толстую льдину ⬇️ и плыви ➡️', 'Dive under the iceberg and the thick ice ⬇️ and swim ➡️');
     case 5: return J ? L('Сильное течение! Прыгай с льдинки на льдинку ⬆️', 'A strong current! Hop from floe to floe ⬆️')
       : L('Наверху сильное течение! Нырни поглубже ⬇️ — там тихо', 'A strong current up top! Dive deeper ⬇️ — it\'s calm down there');
-    case 6: return J ? L(`Пуговка запутался! Запрыгни на айсберг и позвони в колокольчик 🔔 — мама услышит. А ${nS} распутает водоросли`, `Button is tangled! Jump onto the iceberg and ring the bell 🔔 — mum will hear. ${nS} untangles the kelp`)
-      : L(`Пуговку держат водоросли! Нырни к корешку на дне и распутай 🌿🌿🌿. А ${nJ} позовёт маму колокольчиком`, `Kelp is holding Button! Dive to the root on the seabed and untangle it 🌿🌿🌿. ${nJ} calls mum with the bell`);
-    case 7: return L('Пуговка нашёл маму! 💗', 'Button found his mum! 💗');
+    case 6: return J ? L(`Пуговка запутался! Запрыгни на айсберг и позвони в колокольчик 🔔 — мама услышит. А ${nS} распутает водоросли`, `Button is tangled! Jump onto the iceberg and ring the bell 🔔 — mom will hear. ${nS} untangles the kelp`)
+      : L(`Пуговку держат водоросли! Нырни к корешку на дне и распутай 🌿🌿🌿. А ${nJ} позовёт маму колокольчиком`, `Kelp is holding Button! Dive to the root on the seabed and untangle it 🌿🌿🌿. ${nJ} calls mom with the bell`);
+    case 7: return L('Пуговка нашёл маму! 💗', 'Button found his mom! 💗');
     case 8: return J ? L('Пуговку уносит к водовороту! Встань на айсберг и нажми 🛟 — бросишь ему круг', 'Button is being pulled to the whirlpool! Stand on the iceberg and press 🛟 to throw him the ring')
       : L(`Пуговку уносит к водовороту! Толкай его к айсбергу 💪, а ${nJ} бросит круг. Берегись льдинок!`, `Button is being pulled to the whirlpool! Push him to the iceberg 💪 — ${nJ} throws the ring. Watch out for ice chunks!`);
     case 9: return J ? L(`Нажми 🪢 и стой на айсберге — держишь верёвку. Пока держишь, ${nS} подталкивает Пуговку к тебе 💪`, `Press 🪢 and stay on the iceberg — you hold the rope. While you hold, ${nS} pushes Button to you 💪`)
@@ -451,7 +451,7 @@ function kfWire(){
 }
 
 RS_LVS.kelp = {id:'kelp', ic:'🌿', name:() => L('Подводный лес', 'Kelp forest'),
-  say:() => L('Калан-малыш запутался в водорослях. Силач ныряет, Прыгун выпрыгивает высоко: стена до дна, толстая льдина, течение — и колокольчик для мамы.', 'A baby sea otter is tangled in the kelp. The strong one dives, the jumper leaps high: a wall to the seabed, thick ice, a current — and a bell for mum.'),
+  say:() => L('Калан-малыш запутался в водорослях. Силач ныряет, Прыгун выпрыгивает высоко: стена до дна, толстая льдина, течение — и колокольчик для мамы.', 'A baby sea otter is tangled in the kelp. The strong one dives, the jumper leaps high: a wall to the seabed, thick ice, a current — and a bell for mom.'),
   root:kfRoot, ground:KF.ground, walls:KF.walls, more:[KF.berg, KF.berg2, KF.sheet, ...KF.floes], water:KF.water,
   pearls:KF.pearls, pearlO:null,
   W:() => KFW, build:kfBuild, reset:kfReset, solids:kfSolids, world:kfWorld, pre:kfPre, flow:kfFlow, lever:kfLever,
@@ -460,7 +460,7 @@ RS_LVS.kelp = {id:'kelp', ic:'🌿', name:() => L('Подводный лес', '
   setup:kfSetup,
   clean(){ if(Q.pup) kfRoot.remove(Q.pup.o); if(Q.kfMom) kfRoot.remove(Q.kfMom.o); for(const c of KFW.chunks) kfRoot.remove(c.o); KFW.chunks.length = 0; },
   endX:KF.momTo - 1.8, photoY:-0.2,
-  photo:() => L('Пуговка и мама-калан', 'Button and his sea otter mum'),
-  endTtl:() => L('Пуговка нашёл маму! 💗', 'Button found his mum! 💗'),
-  endSay:() => L('Малыш-калан снова держит маму за лапку — всё благодаря вам 🦦', 'The baby otter is holding mum\'s paw again — all thanks to you 🦦')
+  photo:() => L('Пуговка и мама-калан', 'Button and his sea otter mom'),
+  endTtl:() => L('Пуговка нашёл маму! 💗', 'Button found his mom! 💗'),
+  endSay:() => L('Малыш-калан снова держит маму за лапку — всё благодаря вам 🦦', 'The baby otter is holding mom\'s paw again — all thanks to you 🦦')
 };

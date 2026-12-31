@@ -31,7 +31,7 @@ const PET_COATS = [
   {id:'sky',  c:0xC6DCF4, name:L('Голубой', 'Sky blue')},
   {id:'mint', c:0xC4E6D0, name:L('Мятный', 'Mint')},
   {id:'sand', c:0xE9D3AE, spot:0xC9A479, name:L('Песочный в пятнышках', 'Sandy with spots')},
-  {id:'grey', c:0xB9C2D0, spot:0x8591A8, name:L('Серый в пятнышках', 'Grey with spots')}
+  {id:'grey', c:0xB9C2D0, spot:0x8591A8, name:L('Серый в пятнышках', 'Gray with spots')}
 ];
 const PET_NAMES = {
   m:L(['Пломбир', 'Пончик', 'Кекс', 'Буся', 'Тофу', 'Мармелад', 'Сугроб', 'Орешек', 'Хрустик', 'Пушок'],
@@ -367,7 +367,7 @@ async function adopt(){
   await wait(0.6);
 
   mgOpen(L('Смотри, кто приплыл!', 'Look who swam over!'));
-  const ask = mgNode('div', 'mg-panel adopt', `<p>${L('Малыш видел, как ты лечишь, и очень хочет остаться жить у тебя. Возьмёшь его?', 'The pup saw you healing and really wants to stay and live with you. Will you take him in?')}</p><button class="btn" id="adoptYes">${L('Конечно! ♡', 'Of course! ♡')}</button>`);
+  const ask = mgNode('div', 'mg-panel adopt', `<p>${L('Малыш видел, как ты лечишь, и очень хочет остаться жить у тебя. Возьмёшь его?', 'The pup saw you healing and really wants to stay and live with you. Will you let the pup stay?')}</p><button class="btn" id="adoptYes">${L('Конечно! ♡', 'Of course! ♡')}</button>`);
   await new Promise(r => mgOn(ask.querySelector('#adoptYes'), 'click', r));
   sfx.tap(); ask.classList.add('away'); await wait(0.3); mgClose();
   setMood(petSeal, 'happy'); sfx.hug(); petSeal.flap = 1;

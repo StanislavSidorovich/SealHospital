@@ -229,7 +229,7 @@ async function spawnBear(){
     done(){ save.pt.bear = true; },
     ttl:L('Мишка здоров! 🐻‍❄️✨', 'The bear is well! 🐻‍❄️✨'),
     thanks:L(`Медведь: «Спасибо, доктор ${pname()}! Простите, что утащил торт… Можно я буду жить по соседству? Я умею катать снежки для снеговиков! 💙»`, `Bear: “Thank you, Doctor ${pname()}! Sorry I grabbed the cake… May I live next door? I'm great at rolling snowballs for snowmen! 💙”`),
-    extra:L('🐻‍❄️ новый сосед', '🐻‍❄️ a new neighbour'),
+    extra:L('🐻‍❄️ новый сосед', '🐻‍❄️ a new neighbor'),
     async leave(){ await tween(1.8, k => { o.position.x = BEAR_POS.x + k*6; U.inner.position.y = Math.abs(Math.sin(k*Math.PI*5))*0.12; }, ease.io); }
   });
 }
