@@ -41,7 +41,7 @@ async function route(ctx, opts){
     if(opts.onlyMove && p.startsWith('/js/') && p !== '/js/move.js') return r.fulfill({ contentType:TYPES['.js'], body:'' });
     if(opts.onlyMove && p.startsWith('/vendor/')) return r.fulfill({ contentType:TYPES['.js'], body:'' });
     const f = path.join(ROOT, p);
-    if(!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status:404, body:'' });
+    if(!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status:404, contentType:'text/plain', body:'404' });
     return r.fulfill({ status:200, contentType:TYPES[path.extname(f)] || 'application/octet-stream', body:fs.readFileSync(f) });
   });
 }
@@ -194,7 +194,7 @@ const TESTS = {
       const kept = { 'sausage-profiles-v1':JSON.stringify([{id:'m1', name:'Счёт', state:{solved:5}}]), 'sausage-app-lang':'ru' };
       await seed(t.page, NEW, kept);
       await arrive(t.page, '', { query:'?room=01234' });
-      ok(/Математика[\s\S]*Arctic[\s\S]*Тюлений остров[\s\S]*Seal Island/.test(await card(t.page)), `${w}×${h}: экран выбора, оба языка`);
+      ok(/Математика[\s\S]*Arctic[\s\S]*Тюлений остров[\s\S]*Seal World/.test(await card(t.page)), `${w}×${h}: экран выбора, оба языка`);
       ok(await t.page.evaluate(() => [...document.querySelectorAll('#moveCard button')].every(b => { const r = b.getBoundingClientRect(); return r.height >= 72 && r.bottom <= innerHeight && r.right <= innerWidth; })), `${w}×${h}: кнопки крупные и на экране`);
       fs.mkdirSync(OUT, { recursive:true });
       await t.page.screenshot({ path:path.join(OUT, `choose-${w}x${h}.png`) });

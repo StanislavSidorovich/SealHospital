@@ -44,7 +44,7 @@ const NEEDS = {
   food: {ic:'🐟', act:L('Покормить', 'Feed'), want:L('Хочет кушать', 'Wants to eat'), say:L('Хочу кушать!', 'I want to eat!'), rate:0.12},
   bath: {ic:'🛁', act:L('Искупать', 'Bathe'), want:L('Хочет купаться', 'Wants a bath'), say:L('Хочу купаться!', 'I want a bath!'), rate:0.07},
   sleep:{ic:'🌙', act:L('Уложить', 'Bedtime'), want:L('Хочет спать', 'Wants to sleep'), say:L('Хочу баиньки…', 'I want to sleeeep…'), rate:0.09},
-  fun:  {ic:'⚽', act:L('Поиграть', 'Play'), want:L('Хочет играть', 'Wants to play'), say:L('Давай играть!', 'Let us play!'), rate:0.15}
+  fun:  {ic:'⚽', act:L('Поиграть', 'Play'), want:L('Хочет играть', 'Wants to play'), say:L('Давай играть!', "Let's play!"), rate:0.15}
 };
 const NEED_KEYS = Object.keys(NEEDS);
 const NEED_TEX = {food:bubbleTex('🐟'), bath:bubbleTex('🛁'), sleep:bubbleTex('💤'), fun:bubbleTex('⚽')};
@@ -977,7 +977,7 @@ function petStrokeEnd(e){
   floatText(L(['Ар!', 'Хи-хи', '♡', 'Ар-ар!'], ['Arf!', 'Hehe', '♡', 'Arf arf!'])[Math.floor(Math.random()*4)], headTop(petSeal));
   emit(TEX.heart, headTop(petSeal), {v:new V3(0, 1, 0.3), life:0.9, size:0.3});
   const low = petLow(), wish = petSeal.bubble.visible && petWish;
-  if(homeMode) return toast(L('Погладь пальцем ♡ А ещё нажимай на вещи — поиграем!', 'Pet with your finger ♡ And tap things — let us play!'));
+  if(homeMode) return toast(L('Погладь пальцем ♡ А ещё нажимай на вещи — поиграем!', 'Pet with your finger ♡ And tap things — let’s play!'));
   toast(low ? L(`${save.pet.name}: «${NEEDS[low].say}» Нажми ${NEEDS[low].ic} внизу`, `${save.pet.name}: “${NEEDS[low].say}” Tap ${NEEDS[low].ic} below`)
     : wish && wish !== 'pat' ? L(`${save.pet.name}: «${WISHES[wish].say()}» Нажми на облачко ${WISHES[wish].ic}`, `${save.pet.name}: “${WISHES[wish].say()}” Tap the cloud ${WISHES[wish].ic}`)
     : L('Погладь пальцем — по голове или по пузику ♡', 'Pet with your finger — on the head or the tummy ♡'));

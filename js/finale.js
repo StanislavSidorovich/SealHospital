@@ -312,7 +312,7 @@ async function fnDiploma(photo){
   g.fillStyle = PINK; g.font = disp(124); g.fillText(L('Грамота', 'Certificate'), W/2, 205);
   g.fillStyle = INK; g.font = disp(76); g.fillText(L(`Доктор ${pname()}`, `Doctor ${pname()}`), W/2, 305);
   g.fillStyle = '#6B6A7A'; g.font = txt('bold', 36);
-  g.fillText(L(`${pg('спас', 'спасла')} Тюлений остров от Великого шторма!`, 'saved Seal Island from the Great Storm!'), W/2, 365);
+  g.fillText(L(`${pg('спас', 'спасла')} Тюлений остров от Великого шторма!`, 'saved Seal World from the Great Storm!'), W/2, 365);
   // фото праздника в круге
   if(photo){
     const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = photo; });
@@ -334,7 +334,7 @@ async function fnDiploma(photo){
   g.fillStyle = '#6B6A7A'; g.font = txt('600', 30);
   const d = new Date(), date = `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
   g.fillText(L(`На острове: ${fnTime()} · ${date}`, `On the island: ${fnTime()} · ${date}`), W/2, 1350);
-  g.fillStyle = PINK; g.font = disp(44); g.fillText(L('— Все жители Тюленьего острова ♡', '— Everyone on Seal Island ♡'), W/2, 1405);
+  g.fillStyle = PINK; g.font = disp(44); g.fillText(L('— Все жители Тюленьего острова ♡', '— Everyone in Seal World ♡'), W/2, 1405);
   return cv;
 }
 // отправить (бабушке) или сохранить картинку

@@ -204,7 +204,7 @@ async function petWalkGo(s){
   let tut = !(typeof tipSeen === 'function' && tipSeen('sling'));
   walkLayout();
 
-  mgOpen(L('Идём гулять! 🐾', 'Let us go for a walk! 🐾'));
+  mgOpen(L('Идём гулять! 🐾', "Let's go for a walk! 🐾"));
   const ring = mgNode('div', 'target'); ring.hidden = true;
   let ringAt = null, onTap = null, onMove = null, onUp = null;
   mgOn(mgRoot, 'pointerdown', e => onTap && onTap(e));

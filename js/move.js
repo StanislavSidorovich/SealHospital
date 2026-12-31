@@ -264,7 +264,7 @@
     screen();
     title('Во что играем?\nWhat shall we play?');
     button('🧮 Математика\nArctic Math Rescue', toMath);
-    button('🦭 Тюлений остров\nSeal Island', () => {
+    button('🦭 Тюлений остров\nSeal World', () => {
       try{ localStorage.setItem(CHOICE_KEY, 'island'); }catch(e){}
       if(q.has('math')){ q.delete('math'); location.replace(location.pathname + (String(q) ? '?' + q : '')); }
       else location.reload();
