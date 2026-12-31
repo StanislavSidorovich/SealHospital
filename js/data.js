@@ -328,7 +328,7 @@ function playerSwitch(id){
 playersSync();
 const pname = () => save.who.name;                          // имя игрока (по умолчанию — Сабрина)
 const pg = (m, f) => save.who.g === 'm' ? m : f;             // род игрока: pg('вылечил', 'вылечила')
-const isSabrinaPlayer = () => save.who.name === L('Сабрина', 'Sabrina') && save.who.g === 'f';   // папины письма и записки — только у неё
+const isSabrinaPlayer = () => ['Сабрина', 'Sabrina'].includes(save.who.name) && save.who.g === 'f';   // папины письма и записки — только у неё (имя могли записать на другом языке)
 
 // Просим браузер не стирать сохранение, когда ему не хватает места (Chrome решает сам, Firefox спросит, Safari даёт установленным на экран).
 // Зовём после нажатия, а не при загрузке: так браузеру проще согласиться. Ответ нужен только для подсказки в настройках.
@@ -377,7 +377,7 @@ const PATIENTS = [
   {name:L('Пельмешка', 'Dumpling'), f:true, color:0xE6ECF5, ail:['hungry','cold'], text:L('Пельмешка уплыла далеко от дома, замёрзла и ничего не ела с утра.', 'Dumpling swam far from home, got cold and has not eaten since morning.')},
   {name:L('Снежок', 'Snowball'), f:false, color:0xFFFFFF, spot:0xD6DCE6, ail:['fever','hungry'], text:L('Снежок какой-то вялый: лоб горячий, а в животике урчит.', 'Snowball looks sleepy: his forehead is hot and his tummy is rumbling.')},
   {name:L('Ириска', 'Toffee'), f:true, color:0xE3CBAE, spot:0xC4A27E, ail:['scratch','sneeze','hungry'], text:L('Ириска поцарапала лобик, чихает и мечтает о рыбке.', 'Toffee scratched her forehead, keeps sneezing and dreams of a fish.')},
-  {name:L('Кнопка', 'Button'), f:true, color:0xC4CCDA, spot:0x8E99AD, ail:['fever','cold','scratch','hungry'], text:L('Кнопка — самый трудный пациент: жар, замёрзла, поцарапалась и голодная. Доктор, вся надежда на тебя!', 'Button is the hardest patient: fever, cold, a scratch and hungry. Doctor, all hope is on you!')}
+  {name:L('Кнопка', 'Button'), f:true, color:0xC4CCDA, spot:0x8E99AD, ail:['fever','cold','scratch','hungry'], text:L('Кнопка — самый трудный пациент: жар, замёрзла, поцарапалась и голодная. Доктор, вся надежда на тебя!', 'Button is the hardest patient: fever, cold, a scratch and hungry. Doctor, we’re all counting on you!')}
 ];
 // симптомы, которые доктор находит лупой (Фаза 1)
 const SYMPTOMS = {

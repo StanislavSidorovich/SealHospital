@@ -63,19 +63,19 @@ const STORY = [
       {ic:'🎁', t:L('Найди 3 находки на прогулке', 'Find 3 treasures on walks'), n:() => [save.pet ? save.pet.finds.length : 0, 3], go:'walk'},
       {ic:'🎓', t:L('Выучи трюк на три звезды', 'Learn a trick to three stars'), ok:() => !!save.pet && Object.values(save.pet.tricks).some(v => v >= 3), go:'pet'},
       {ic:'🛷', t:L('Скатись с Ледяной горки Пинга', 'Ride Ping\'s Ice Slide'), n:() => [save.sl.n, 1], go:'slide'},
-      {ic:'🏔️', t:L('Пробеги «Забег по льдинам»', 'Finish the «Ice floe dash»'), n:() => [save.adv.best.bay1 || 0, 1], go:'run'},
+      {ic:'🏔️', t:L('Пробеги «Забег по льдинам»', 'Finish the “Ice floe dash”'), n:() => [save.adv.best.bay1 || 0, 1], go:'run'},
       {ic:'✨', t:L('Малыш засиял', 'Your pup shines'), n:() => [save.pet ? save.pet.stage : 0, typeof SHINY === 'number' ? SHINY : 4], go:'pet'}
     ]},
   {ic:'🔎', name:L('Потеряшки', 'Lost pups'),
-    about:L('Малыши потерялись в бухте, в гроте, в метели, в тёмной пещере и в подводном лесу. Их мамы очень волнуются!', 'Little ones got lost in the bay, the grotto, the blizzard, a dark cave and a kelp forest. Their mums are so worried!'),
-    end:L('Все мамы нашли своих малышей и теперь приходят в гости 💗', 'Every mum found her little one, and now they come to visit 💗'),
+    about:L('Малыши потерялись в бухте, в гроте, в метели, в тёмной пещере и в подводном лесу. Их мамы очень волнуются!', 'Little ones got lost in the bay, the grotto, the blizzard, a dark cave and a kelp forest. Their moms are so worried!'),
+    end:L('Все мамы нашли своих малышей и теперь приходят в гости 💗', 'Every mom found her little one, and now they come to visit 💗'),
     items:[
       {ic:'🌊', t:L('Найди потеряшку в Бухте', 'Find the lost pup in the Bay'), n:() => [stLv('bay'), 1], go:'rescue'},
       {ic:'🕯️', t:L('Найди потеряшку в Гроте', 'Find the lost pup in the Grotto'), n:() => [stLv('grot'), 1], go:'rescue'},
       {ic:'❄️', t:L('Найди потеряшку в Метели', 'Find the lost pup in the Blizzard'), n:() => [stLv('snow'), 1], go:'rescue'},
       {ic:'✨', t:L('Принеси свет Лучику в Пещеру сияния', 'Bring light to Little Ray in the Shining Cave'), n:() => [stLv('glow'), 1], go:'rescue'},
       {ic:'🌿', t:L('Спаси калана Пуговку в подводном лесу', 'Save Button the sea otter in the kelp forest'), n:() => [stLv('kelp'), 1], go:'rescue'},
-      {ic:'🎉', t:L('Праздник мам (и кто-то рычит…)', 'The mums\' party (and someone growls…)'), n:() => [stLv('fest'), 1], go:'rescue'},
+      {ic:'🎉', t:L('Праздник мам (и кто-то рычит…)', 'The moms\' party (and someone growls…)'), n:() => [stLv('fest'), 1], go:'rescue'},
       {ic:'🐻‍❄️', t:L('Вылечи медведю лапу', 'Heal the bear\'s paw'), ok:() => save.pt.bear, go:'hosp'}
     ]},
   {ic:'🦈', name:L('Акула', 'Shark'),
@@ -83,16 +83,16 @@ const STORY = [
     end:L('Акула теперь друг и катает тебя на спине 🦈', 'The shark is your friend now and gives you rides 🦈'),
     items:[
       {ic:'🫣', t:L('Спрячься от акулы в бухте', 'Hide from the shark in the bay'), ok:() => save.dive.shark.hid > 0 || save.dive.shark.friend, go:'dive'},
-      {ic:'🏁', t:L('Доплыви в «Салках» 3 раза', 'Finish «Tag» 3 times'), n:() => [save.dive.chase.n, 3], go:'chase'},
-      {ic:'⭐', t:L('Три звезды в «Салках»', 'Three stars in «Tag»'), n:() => [save.dive.chase.best, 3], go:'chase'},
+      {ic:'🏁', t:L('Доплыви в «Салках» 3 раза', 'Finish “Tag” 3 times'), n:() => [save.dive.chase.n, 3], go:'chase'},
+      {ic:'⭐', t:L('Три звезды в «Салках»', 'Three stars in “Tag”'), n:() => [save.dive.chase.best, 3], go:'chase'},
       {ic:'🦷', t:L('Акула застряла… Что с ней?', 'The shark is stuck… What is wrong?'), ok:() => save.dive.shark.tooth > 0, go:'chase'},
       {ic:'🩺', t:L('Вылечи акуле зуб в больнице', 'Fix the shark\'s tooth in the hospital'), ok:() => save.dive.shark.tooth > 1, go:'hosp'},
       {ic:'🌊', t:L('Покатайся на акуле в бухте', 'Ride the shark in the bay'), ok:() => !!save.dive.shark.ride, go:'dive'},
-      {ic:'🏊', t:L('Доплыви в «Заплыве»', 'Finish a «Swim race»'), n:() => [save.sw.n, 1], go:'swim'}
+      {ic:'🏊', t:L('Доплыви в «Заплыве»', 'Finish a “Swim race”'), n:() => [save.sw.n, 1], go:'swim'}
     ]},
   {ic:'🌑', name:L('Мгла', 'Gloom'),
     about:L('Из грота выползает тёмная Мгла, и все прячутся. Но что там за тихий плач?', 'A dark Gloom creeps out of the grotto and everyone hides. But what is that quiet crying?'),
-    end:L('Клякса светится в гроте — теперь она ваша соседка 🐙', 'Blot glows in the grotto — she is your neighbour now 🐙'),
+    end:L('Клякса светится в гроте — теперь она ваша соседка 🐙', 'Blot glows in the grotto — she is your neighbor now 🐙'),
     items:[
       {ic:'🌑', t:L('Встреть Мглу в бухте', 'Meet the Gloom in the bay'), n:() => [save.dive.gloom.met, 1], go:'dive'},
       {ic:'🛢️', t:L('Найди бочку', 'Find the barrel'), n:() => [save.dive.gloom.st, 1], go:'dive'},
@@ -104,15 +104,15 @@ const STORY = [
     about:L('Большая Туча засыпает льдину снегом и ворчит. Может, ей просто одиноко?', 'The Big Cloud buries the ice in snow and grumbles. Maybe it is just lonely?'),
     end:L('Туча больше не ворчит и поливает сад дождиком 🌧️', 'The Cloud no longer grumbles and waters the garden with rain 🌧️'),
     items:[
-      {ic:'🛣️', t:L('Добеги «Дорогу к Туче»', 'Finish «Road to the Cloud»'), n:() => [save.coop.road, 1], go:'road'},
-      {ic:'🎯', t:L('Выполни задание дороги дня', 'Do the task of the road of the day'), ok:() => !!save.coop.rday, go:'road'},
+      {ic:'🛣️', t:L('Добеги «Дорогу к Туче»', 'Finish “Road to the Cloud”'), n:() => [save.coop.road, 1], go:'road'},
+      {ic:'🎯', t:L('Выполни задание дороги дня', 'Do today’s road task'), ok:() => !!save.coop.rday, go:'road'},
       {ic:'☁️', t:L('Победи Большую Тучу', 'Beat the Big Cloud'), n:() => [save.coop.wins, 1], go:'road'},
       {ic:'🤧', t:L('Три дня дороги: почему Туча ворчит?', 'Three days of the road: why does the Cloud grumble?'), n:() => [save.coop.cs.n, 3], go:'road'},
       {ic:'🩺', t:L('Вылечи Тучу в больнице', 'Make the Cloud better in the hospital'), ok:() => save.coop.cs.cure > 1, go:'hosp'},
       {ic:'🌧️', t:L('Туча поливает подводный сад', 'The Cloud waters the underwater garden'), ok:() => !!save.coop.cs.rain, go:'dive'}
     ]},
   {ic:'🏠', name:L('Дом', 'Home'),
-    about:L('У малыша есть своё иглу. Сделай его самым уютным домом на острове!', 'Your pup has its own igloo. Make it the cosiest home on the island!'),
+    about:L('У малыша есть своё иглу. Сделай его самым уютным домом на острове!', 'Your pup has its own igloo. Make it the coziest home on the island!'),
     end:L('Новоселье! Все друзья пришли в гости 🏠', 'A house-warming party! All your friends came over 🏠'),
     items:[
       {ic:'🚪', t:L('Загляни в иглу', 'Peek into the igloo'), ok:() => save.home.v, go:'home'},
@@ -128,7 +128,7 @@ const STORY = [
     end:L('Шторм ушёл, над островом радуга 🌈', 'The storm is gone, and there is a rainbow over the island 🌈'),
     items:[
       {ic:'🚨', t:L('Тревога: отведи малышей в убежище', 'The alarm: lead the little ones to the shelter'), ok:() => save.storm.st > 0, go:'storm'},
-      {ic:'🛟', t:L('Спасаем всех: соседи на льдинах', 'Save everyone: neighbours on the floes'), ok:() => save.storm.st > 1, go:'storm'},
+      {ic:'🛟', t:L('Спасаем всех: соседи на льдинах', 'Save everyone: neighbors on the floes'), ok:() => save.storm.st > 1, go:'storm'},
       {ic:'🗼', t:L('Держим маяк', 'Hold the lighthouse'), ok:() => save.storm.st > 2, go:'storm'},
       {ic:'🌈', t:L('Глаз бури: зажги маяк', 'The eye of the storm: light the lighthouse'), ok:() => save.storm.st > 3, go:'storm'}
     ]}
@@ -160,7 +160,7 @@ const stTeamIcons = () => ST_TEAM.map(f => `<i class="${stFriend(f) ? 'y' : ''}"
 const ST_OMEN = [
   L('Чайка принесла весть: далеко в море собираются тёмные тучи…', 'The gull brought news: far out at sea, dark clouds are gathering…'),
   L('Пинг чешет затылок: «Моя льдинка с домиком что-то покачивается… Это к непогоде».', 'Ping scratches his head: “My little floe with my house is rocking a bit… Bad weather is coming.”'),
-  L('Мамы шепчутся: «Малыши потерялись, потому что море стало беспокойным…»', 'The mums whisper: “The little ones got lost because the sea got restless…”'),
+  L('Мамы шепчутся: «Малыши потерялись, потому что море стало беспокойным…»', 'The moms whisper: “The little ones got lost because the sea got restless…”'),
   L('Акула: «В глубине неспокойно, идёт что-то большое. Если что — я сильная, потяну плот!»', 'The shark: “It’s restless in the deep, something big is coming. If anything happens — I’m strong, I’ll tow a raft!”'),
   L('Клякса: «Бочку принесло волнами издалека — там уже бушует шторм. Станет темно — я посвечу!»', 'Blot: “The waves brought the barrel from far away — a storm is already raging there. If it gets dark, I’ll shine!”'),
   L('Туча: «Я чувствую погоду… Идёт Великий шторм! Но ветер я удержу».', 'The Cloud: “I can feel the weather… The Great Storm is coming! But I’ll hold back the wind.”'),
@@ -200,7 +200,7 @@ function stGate(k){
   if(i == null || i < 0 || save.story.open > i || save.free) return -1;   // 🔓 «Все игры открыты» в ⚙️
   return typeof TEST !== 'undefined' && TEST && !/lock/.test(location.search) ? -1 : i;
 }
-const stGateSay = i => L(`🔒 Откроется в главе ${i + 1} «${STORY[i].name}» 📖`, `🔒 Opens in chapter ${i + 1} «${STORY[i].name}» 📖`);
+const stGateSay = i => L(`🔒 Откроется в главе ${i + 1} «${STORY[i].name}» 📖`, `🔒 Opens in chapter ${i + 1} “${STORY[i].name}” 📖`);
 // закрытые плитки в «Поиграть»: вместо подписи — глава; касание — подсказка, а не игра (вызывать до mgOn на кнопках)
 function stLockPicks(panel){
   panel.querySelectorAll('.picks [data-k]').forEach(b => {
@@ -356,8 +356,8 @@ function stRender(){
     const i = +b.dataset.ch; sfx.tap();
     if(i >= save.story.open && i === STORY.length - 1)   // шторм: кого ещё не хватает в команде
       return stOmenToast(save.story.open < i ? L('Это последняя глава. ', 'This is the last chapter. ')
-        : stChapter(i - 1).half ? '' : L(`Сначала — половина главы «${STORY[i - 1].name}». `, `First, half of «${STORY[i - 1].name}». `));
-    if(i >= save.story.open) return toast(L(`Эта глава откроется, когда в главе «${STORY[i - 1].name}» будет сделана половина`, `This chapter opens when half of «${STORY[i - 1].name}» is done`), 3200);
+        : stChapter(i - 1).half ? '' : L(`Сначала — половина главы «${STORY[i - 1].name}». `, `First, finish half of “${STORY[i - 1].name}”. `));
+    if(i >= save.story.open) return toast(L(`Эта глава откроется, когда в главе «${STORY[i - 1].name}» будет сделана половина`, `This chapter opens when half of “${STORY[i - 1].name}” is done`), 3200);
     stCh = i; stRender(); $('#story').scrollTop = 0;
   }));
   body.querySelectorAll('[data-daygift]').forEach(b => b.addEventListener('click', () => { sfx.tap(); btDayGift(b); }));
@@ -388,7 +388,7 @@ function stTodayHtml(){
   }).join('');
   const rows = today.map(({it, done, n}) => `<li class="${done ? 'done' : ''}">
     <span class="ic" aria-hidden="true">${it.ic}</span><span class="t">${stEsc(it.t())}${n && !done ? ` <small>${n[0]}/${n[1]}</small>` : ''}</span>
-    ${done ? '<span class="ok" aria-label="Готово">✓</span>' : `<button class="go" data-go="${it.go}">${L('Идём', 'Go')} ▶</button>`}</li>`).join('');
+    ${done ? `<span class="ok" aria-label="${L('Готово', 'Done')}">✓</span>` : `<button class="go" data-go="${it.go}">${L('Идём', 'Go')} ▶</button>`}</li>`).join('');
   // туча над морем растёт, пока собирается команда; шторм идёт — это метка 🌪️; прошёл — радуга
   const s = save.storm.st, k = (1 + stTeamN())/(ST_TEAM.length + 1);
   const cloud = s >= 4 ? `<span class="st-cloud rb" aria-hidden="true">🌈</span>`
@@ -436,7 +436,7 @@ function stChapterHtml(i){
     <ul class="st-todo">${rows}</ul>
     ${fest ? `<button class="btn" id="stFest">🎉 ${i === 7 ? L('Большой праздник!', 'The big party!') : L('Праздник главы!', 'Chapter party!')}</button>`
       : was ? `<p class="st-end display">🎉 ${stEsc(c.end)}</p>${ST_OMEN[i] && save.storm.st < 4 ? `<p class="st-omen">🌩️ ${stEsc(ST_OMEN[i])}</p>` : ''}${i === 7 ? stFinBtns() : ''}`
-      : `<p class="st-note">${next && !s.half ? L(`Сделай ещё ${Math.ceil(s.all/2) - s.done} — и откроется следующая глава`, `Do ${Math.ceil(s.all/2) - s.done} more and the next chapter opens`) + ' · ' : ''}${c.items.some(it => it.soon) ? L('Пункты «скоро» ещё впереди ✨', 'The «soon» steps are still ahead ✨') : L('Сделай всё — и будет праздник 🎉', 'Do everything for a party 🎉')}</p>`}
+      : `<p class="st-note">${next && !s.half ? L(`Сделай ещё ${Math.ceil(s.all/2) - s.done} — и откроется следующая глава`, `Do ${Math.ceil(s.all/2) - s.done} more and the next chapter opens`) + ' · ' : ''}${c.items.some(it => it.soon) ? L('Пункты «скоро» ещё впереди ✨', 'The “soon” steps are still ahead ✨') : L('Сделай всё — и будет праздник 🎉', 'Do everything for a party 🎉')}</p>`}
     ${i === STORY.length - 2 && save.story.open < STORY.length ? `<p class="st-note">🌩️ ${L('Глава 8 ждёт всю команду:', 'Chapter 8 needs the whole team:')} <span class="st-team">${stTeamIcons()}</span></p>` : ''}`;
 }
 
@@ -468,7 +468,7 @@ function stFest(i){
   body.innerHTML = `<div class="st-party">
     <div class="st-conf" aria-hidden="true">${'🎉✨💗⭐🎊'.repeat(3).match(/./gu).map((e, k) => `<i style="left:${(k*37) % 100}%;animation-delay:${(k % 5)*0.18}s">${e}</i>`).join('')}</div>
     <span class="big" aria-hidden="true">${c.ic}</span>
-    <h3 class="display">${L(`Глава «${stEsc(c.name)}» прочитана!`, `Chapter «${stEsc(c.name)}» is finished!`)}</h3>
+    <h3 class="display">${L(`Глава «${stEsc(c.name)}» прочитана!`, `Chapter “${stEsc(c.name)}” is finished!`)}</h3>
     <p>${stEsc(c.end)}</p>
     ${ST_OMEN[i] && save.storm.st < 4 ? `<p class="st-omen">🌩️ ${stEsc(ST_OMEN[i])}</p>` : ''}
     <p class="earned display">+${gift} 🐚</p>

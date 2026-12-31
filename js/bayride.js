@@ -74,7 +74,7 @@ async function brBoard(){
   const q = Q, m = Q.moms.find(o => o.ok);
   if(!m){ Q.end = 'win'; return; }
   floatText(L('Наш дом — на дальней льдине!', 'Our home is on a far-off floe!'), rsAt(m.x, 5.4), '#D9527E');
-  mgHint(L('Мама: «Наш дом — на дальней льдине. Отвезёте нас? 🛶»', 'Mum: “Our home is on a far-off floe. Will you take us? 🛶”'));
+  mgHint(L('Мама: «Наш дом — на дальней льдине. Отвезёте нас? 🛶»', 'Mom: “Our home is on a far-off floe. Will you take us? 🛶”'));
   await wait(2.4); if(Q !== q) return;
   flash(); sfx.splash();
   brStart(m);
@@ -339,5 +339,5 @@ function brWire(){
     if(brOn() && !BR.home && Q.st === 'go'){ if(Q.me.role === 'strong' || Q.mode === 'solo') brRow(Q.me); else brKey(Q.me); return true; }
     return o.tap ? o.tap(near) : false;
   };
-  Lv.say = () => L('Тюленёнок застрял во льду: плиты, качели, ледяная стена, мама по приметам — а в конце отвезти их домой на льдине 🛶!', 'A seal pup is stuck in the ice: plates, a seesaw, an ice wall, mum by the clues — and at the end, take them home on an ice floe 🛶!');
+  Lv.say = () => L('Тюленёнок застрял во льду: плиты, качели, ледяная стена, мама по приметам — а в конце отвезти их домой на льдине 🛶!', 'A seal pup is stuck in the ice: plates, a seesaw, an ice wall, mom by the clues — and at the end, take them home on an ice floe 🛶!');
 }

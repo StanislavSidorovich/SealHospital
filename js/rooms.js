@@ -13,7 +13,7 @@ const RM = {
   trophy:{ic:'🏆', gate:'trophy',   price:70, hallA:-0.98, doorA:1.25,  pos:new V3(380, 0, 0), shell:{}}
 };
 RM.games.name = L('Игровая', 'Game room'); RM.trophy.name = L('Комната трофеев', 'Trophy room');
-RM.games.pitch = () => L('Уютная комната с большим столом: все твои настольные игры в одном месте, пуфики и игрушки.', 'A cosy room with a big table: all your board games in one place, plus poufs and toys.');
+RM.games.pitch = () => L('Уютная комната с большим столом: все твои настольные игры в одном месте, пуфики и игрушки.', 'A cozy room with a big table: all your board games in one place, plus poufs and toys.');
 RM.trophy.pitch = () => L(`Комната-музей: кубки, медали, находки и фото твоих пациентов — всё, чего ты ${pg('добился', 'добилась')}.`, 'A little museum: cups, medals, treasures and photos of your patients — everything you have achieved.');
 const RM_IDS = Object.keys(RM);
 const rmBuilt = id => !!save.home.rooms[id];

@@ -388,7 +388,7 @@ function cvIntro(){
       mgHint(L('Пещера под островом! Тут три двери с замками: 🔴 🔵 🟡', 'A cave under the island! Three doors with locks: 🔴 🔵 🟡'));
       await wait(4.5); if(!ISL || !ISL.cave) return;
       mgHint(n >= 3 ? L('У тебя все ключи — подходи к дверям! 🗝️', 'You have all the keys — walk up to the doors! 🗝️')
-        : L('Ключи спрятаны на острове: на горе, под водой у причала, за маяком. Ищи цветные лучи!', 'The keys are hidden on the island: on the mountain, under the water by the pier, behind the lighthouse. Look for the coloured beams!'));
+        : L('Ключи спрятаны на острове: на горе, под водой у причала, за маяком. Ищи цветные лучи!', 'The keys are hidden on the island: on the mountain, under the water by the pier, behind the lighthouse. Look for the colored beams!'));
       await wait(5); if(ISL && ISL.cave) mgHint(L('И собирай 💎 кристаллики!', 'And collect the 💎 crystals!'));
       await wait(3.5); if(ISL && ISL.cave) mgHint('');
     } else {

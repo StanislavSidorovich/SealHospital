@@ -25,7 +25,7 @@ const FN_GUESTS = [
   {id:'ping', ic:'🐧', name:L('Пинг', 'Ping'), make:() => { const m = makePenguin(PENG); m.root.scale.setScalar(0.26); return {root:m.root, seal:m}; },
     say:() => L(`В шторм ты ${pg('подбодрил', 'подбодрила')} меня — и я стал храбрым! А к столу я принёс рыбку 🐟`, 'In the storm you cheered me up — and I became brave! And I brought a fish for the table 🐟')},
   {id:'pipa', ic:'🐧', name:L('Пипа', 'Pipa'), make:() => { const m = makePenguin({name:'', f:true, color:0x5C6FA6}); m.root.scale.setScalar(0.22); return {root:m.root, seal:m}; },
-    say:() => L(`Спасибо, что ${pg('нашёл', 'нашла')} мою маму! 💗`, 'Thank you for finding my mum! 💗')},
+    say:() => L(`Спасибо, что ${pg('нашёл', 'нашла')} мою маму! 💗`, 'Thank you for finding my mom! 💗')},
   {id:'ray', ic:'✨', name:L('Лучик', 'Little Ray'), make:() => fnSeal(0xFFFFFF, '#FFD66B', 0.24),
     say:() => L('Смотрите, как я свечусь! ✨', 'Look how I glow! ✨')},
   {id:'button', ic:'🦦', name:L('Пуговка', 'Button'), make:() => fnDv('otter', 0.46),
@@ -156,7 +156,7 @@ function fnPlace(id, i){
   const was = FN.seats.findIndex(s => s && s.id === id);
   if(was >= 0) fnStand(was);
   fnSit(i, id); FN.sel = null; fnRefresh();
-  if(fnCount() === FN_SEATS.length) mgHint(L('Все места заняты! Жми «Праздник» 🎉', 'All seats are taken! Tap «Party time» 🎉'));
+  if(fnCount() === FN_SEATS.length) mgHint(L('Все места заняты! Жми «Праздник» 🎉', 'All seats are taken! Tap “Party time” 🎉'));
 }
 function fnSeatTap(i){
   if(FN.sel){ sfx.tap(); return fnPlace(FN.sel, i); }
@@ -284,7 +284,7 @@ function fnStats(){
     {ic:'📅', n:days, t:P(days, 'день на острове', 'дня на острове', 'дней на острове', 'day on the island', 'days on the island')},
     {ic:'🩺', n:save.progress, t:P(save.progress, 'пациент вылечен', 'пациента вылечено', 'пациентов вылечено', 'patient healed', 'patients healed')},
     {ic:'🐟', n:save.sea.n, t:P(save.sea.n, 'рыбка поймана', 'рыбки поймано', 'рыбок поймано', 'fish caught', 'fish caught')},
-    {ic:'🔎', n:pups, t:P(pups, 'мама нашла малыша', 'мамы нашли малышей', 'мам нашли малышей', 'mum found her pup', 'mums found their pups')},
+    {ic:'🔎', n:pups, t:P(pups, 'мама нашла малыша', 'мамы нашли малышей', 'мам нашли малышей', 'mom found her pup', 'moms found their pups')},
     {ic:'🤿', n:save.dive.seen.length, t:P(save.dive.seen.length, 'житель моря', 'жителя моря', 'жителей моря', 'sea creature met', 'sea creatures met')},
     {ic:'⭐', n:stars, t:P(stars, 'звезда собрана', 'звезды собрано', 'звёзд собрано', 'star earned', 'stars earned')},
     {ic:'💗', n:st.tog, t:sab ? P(st.tog, 'игра с папой', 'игры с папой', 'игр с папой', 'game with Dad', 'games with Dad') : P(st.tog, 'игра вместе', 'игры вместе', 'игр вместе', 'game together', 'games together')},

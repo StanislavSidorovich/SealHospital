@@ -44,7 +44,7 @@ const PING_JOKES = [
   () => L('Тюлений костюм я больше не надеваю. Ну… почти.', 'I don\'t wear the seal costume anymore. Well… almost.'),
   () => L('У меня есть рыбка-подушка. Только она уплыла.', 'I have a fish pillow. It swam away, though.'),
   () => L('Как пингвин строит дом? Иглу-по-иглу! Кря-ха-ха!', 'How does a penguin build a house? Igloo by igloo! Quack-ha-ha!'),
-  () => L(`${save.pet.name} — мой самый лучший сосед!`, `${save.pet.name} is my very best neighbour!`),
+  () => L(`${save.pet.name} — мой самый лучший сосед!`, `${save.pet.name} is my very best neighbor!`),
   () => L('Хочешь, станцую? Смотри!', 'Want to see me dance? Watch!')
 ];
 let lastJoke = -1;
@@ -206,11 +206,11 @@ async function nbMoveIn(){
   sfx.pop(); burst(TEX.puff, NB_POS.clone().add(new V3(NB_HOUSE[0], 0.5, NB_HOUSE[1])), 14, 1.8, 0.5);
   await tween(0.7, k => h.scale.setScalar(NB_HOUSE[2]*Math.max(0.001, k)), ease.back);
   s.flap = 0.4; sfx.thud();
-  floatText(L('Привет, соседи!', 'Hi, neighbours!'), headTop(s), '#D9527E');
+  floatText(L('Привет, соседи!', 'Hi, neighbors!'), headTop(s), '#D9527E');
   await hop(s, 0.4, 0.45);
   if(petSeal && !petSeal.sleeping){ petSeal.happyUntil = now + 4; setMood(petSeal, 'happy'); sfx.arf(); hop(petSeal, 0.35, 0.45); floatText(L('Ар-ар!', 'Arf arf!'), headTop(petSeal)); }
   await wait(1.0);
-  toast(L(`Пинг: «Можно я буду жить рядом? Мне так понравилось у вас!» Теперь ${save.pet.name} и Пинг — соседи 🐧`, `Ping: “Can I live next door? I love it here!” Now ${save.pet.name} and Ping are neighbours 🐧`), 4200);
+  toast(L(`Пинг: «Можно я буду жить рядом? Мне так понравилось у вас!» Теперь ${save.pet.name} и Пинг — соседи 🐧`, `Ping: “Can I live next door? I love it here!” Now ${save.pet.name} and Ping are neighbors 🐧`), 4200);
   await wait(4.2);
   p.in = true; persist();
   nbQuest(); s.flap = 0;

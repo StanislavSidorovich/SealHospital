@@ -348,7 +348,7 @@ codeBox.addEventListener('input', () => { $('#codeAsk').hidden = true; codeNew =
 const STAT_IDLE = 60;
 const STAT_NAMES = {hosp:['🏥 Больница', '🏥 Hospital'], pet:['🦭 Малыш', '🦭 Pup'], home:['🏠 Иглу', '🏠 Igloo'], ocean:['🐠 Океанариум', '🐠 Oceanarium'], map:['🗺️ Карта забегов', '🗺️ Run map'],
   run:['🏃 Забег', '🏃 Run'], road:['☁️ Дорога к Туче', '☁️ Road to the Cloud'], cloud:['⛈️ Бой с Тучей', '⛈️ Cloud battle'], gull:['🕊️ Чайка', '🕊️ Gull'],
-  bay:['🌊 Потеряшка: Бухта', '🌊 Lost pup: Bay'], grot:['🕯️ Потеряшка: Грот', '🕯️ Lost pup: Grotto'], snow:['❄️ Потеряшка: Метель', '❄️ Lost pup: Blizzard'],
+  bay:['🌊 Потеряшка: Бухта', '🌊 Lost pup: Bay'], grot:['🕯️ Потеряшка: Грот', '🕯️ Lost pup: Grotto'], snow:['❄️ Потеряшка: Метель', '❄️ Lost pup: Blizzard'], glow:['✨ Потеряшка: Пещера сияния', '✨ Lost pup: Shining cave'], kelp:['🌿 Потеряшка: Подводный лес', '🌿 Lost pup: Kelp forest'], fest:['🎉 Мамин праздник', '🎉 The moms\' party'],
   dive:['🤿 Бухта под водой', '🤿 Underwater bay'], chase:['🦈 Салки с акулой', '🦈 Shark tag'], slide:['🛷 Ледяная горка', '🛷 Ice slide'], swim:['🏊 Заплыв', '🏊 Swim race'], gloom:['🌑 Мгла', '🌑 Gloom'],
   ice:['🧊 Ледяной код', '🧊 Ice code'], visit:['🏝️ Остров в гостях', '🏝️ Island visit'], shop:['🛍️ Лавка', '🛍️ Shop'], mail:['✉️ Почта', '✉️ Mail'], book:['📖 Книга острова', '📖 Island book'], storm:['🌪️ Великий шторм', '🌪️ The Great Storm'], party:['🎉 Праздник острова', '🎉 Island party'], games:['🎲 Игротека', '🎲 Game shelf'], isle:['🗺️ Остров пешком', '🗺️ Island walk'], build:['🧱 Стройка', '🧱 Builder']};
 let statLastIn = -1e9, statAcc = 0, statWas = null;

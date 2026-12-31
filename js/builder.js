@@ -466,7 +466,7 @@ function bdBar(){
   const lv = bdLv(), hasG = BD.p.some(q => q[0] === 'g');
   el.innerHTML = `<div class="ed-strip">${BD_ORDER.map(t => `<button class="ed-card${t === 'g' && !hasG ? ' want' : ''}" data-t="${t}"><b aria-hidden="true">${BD_KIT[t].ic}</b><span>${BD_KIT[t].name}</span><small>${BD_SAY[t]}</small></button>`).join('')}</div>
     <div class="ed-row"><button class="btn ghost" data-a="undo" aria-label="${L('Отменить', 'Undo')}">↩️</button>${BD.guest ? '' : `<button class="btn ghost" data-a="shelf">📚 ${L('Уровни', 'Levels')}</button>`}<button class="btn" data-a="play">▶ ${BD.guest ? L('Побежали?', 'Run?') : L('Пройти', 'Play')}</button></div>
-    <p class="bd-name">${lv.ic} ${stEsc(lv.name)}${BD.guest ? ` · ${stEsc(BD.who || '')}` : ''} · ${lv.ok ? L('✅ проверен', '✅ beaten') : BD.guest ? L('✏️ ещё не пройден', '✏️ not beaten yet') : L('✏️ пройди сам' + pg('', 'а') + ' до 🏁', '✏️ beat it yourself to 🏁')} · ${BD.p.length}/${BD_MAX}</p>`;
+    <p class="bd-name">${lv.ic} ${stEsc(lv.name)}${BD.guest ? ` · ${stEsc(BD.who || '')}` : ''} · ${lv.ok ? L('✅ проверен', '✅ beaten') : BD.guest ? L('✏️ ещё не пройден', '✏️ not beaten yet') : L('✏️ пройди сам' + pg('', 'а') + ' до 🏁', '✏️ reach 🏁 yourself first')} · ${BD.p.length}/${BD_MAX}</p>`;
   el.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => bdAdd(b.dataset.t)));
   el.querySelector('[data-a="undo"]').addEventListener('click', () => { if(edUndo()) bdHint(); });
   if(!BD.guest) el.querySelector('[data-a="shelf"]').addEventListener('click', () => { sfx.tap(); bdShelf(); });

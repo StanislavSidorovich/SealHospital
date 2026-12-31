@@ -292,7 +292,7 @@ function gcWalker(o, dt, y){
 }
 function gcStep(dt, go){
   const P = Q.pup; if(!P) return;
-  if(!GCW.esc && now > P.callT && Q.me.x > 42){ P.callT = now + 4 + Math.random()*2; floatText(L('Темно… Ма-ма!', 'It\'s dark… Mu-um!'), rsAt(P.x, 1.6), '#6B6A7E'); sfx.mama(); }
+  if(!GCW.esc && now > P.callT && Q.me.x > 42){ P.callT = now + 4 + Math.random()*2; floatText(L('Темно… Ма-ма!', 'It\'s dark… Mo-om!'), rsAt(P.x, 1.6), '#6B6A7E'); sfx.mama(); }
   P.s.flap = P.happy > now || Q.won || P.on ? 1 : 0;
   const S = P.on && rsBoth().find(o => o.role === 'strong');   // Лучик едет у Силача на спине
   if(S){ P.x = S.x - 0.1*S.face; P.face = S.face; P.s.root.position.copy(rsAt(P.x, S.y + 0.55, 0.05)); P.s.root.rotation.y = S.face*1.1; updateSeal(P.s, now, dt); }
@@ -332,7 +332,7 @@ async function gcFree(remote){
   floatText(L('Ой! Пещера дрожит!', 'Oh! The cave is shaking!'), rsAt(58, 3), '#3B3A4A');
   for(let i = 0; i < 8; i++) emit(TEX.puff, rsAt(52 + i*1.5, GC.top - 0.3, 0), {v:new V3(0, -1.5, 0), life:0.8, size:0.35});
   P.on = true; P.run = false; P.tx = null;
-  floatText(L('Я с тобой! Бежим к маме!', 'I\'m with you! Let\'s run to mum!'), rsAt(P.x, 1.7), '#D9527E');
+  floatText(L('Я с тобой! Бежим к маме!', 'I\'m with you! Let\'s run to mom!'), rsAt(P.x, 1.7), '#D9527E');
   W.slab.visible = true; W.esc = 2; W.iceT = 1.2;
   Q.hintT = 0;
 }
@@ -394,7 +394,7 @@ async function gcHome(remote){
   await wait(1.2); if(!Q) return;
   setMood(P.s, 'happy'); setMood(M.s, 'happy');
   burst(TEX.heart, rsAt(GC.momTo - 0.5, 1.2), 18, 2.4, 0.34); sfx.purr(); sfx.hug();
-  floatText(L('Мама!', 'Mum!'), rsAt(P.x, 1.7), '#D9527E');
+  floatText(L('Мама!', 'Mom!'), rsAt(P.x, 1.7), '#D9527E');
   floatText(L('Спасибо, что принесли свет! 💗', 'Thank you for bringing the light! 💗'), rsAt(GC.momTo, 2.6), '#D9527E');
   for(const p of [Q.me, Q.pal]) if(p && !p.gone){ p.m.flap = 1; setMood(p.m, 'happy'); }
   await wait(2.4); if(!Q) return;
@@ -496,7 +496,7 @@ function gcHint(sec, role){
       : L(`Нужны два луча сразу! Держи зеркало внизу 🪞, а ${nJ} — наверху на уступе`, `Two beams at once! Hold the mirror below 🪞 — ${nJ} holds the one up on the ledge`);
     case 7: return L('Лучик дома! 💗', 'Little Ray is home! 💗');
     case 8: return J ? L(`Сыплются сосульки! Держись поближе к ${solo ? 'Силачу' : 'напарнику'} 💪 — они разбиваются о его льдину 🧊. От тени — отходи`, `Icicles are falling! Stay close to ${nS} — they smash on the ice slab 🧊. Step away from shadows`)
-      : L(`Сыплются сосульки! Они разбиваются о твою льдину 🧊 — веди ${ruOf(nJ)} за собой к маме ➡️`, `Icicles are falling! They smash on your ice slab 🧊 — lead ${nJ} to mum ➡️`);
+      : L(`Сыплются сосульки! Они разбиваются о твою льдину 🧊 — веди ${ruOf(nJ)} за собой к маме ➡️`, `Icicles are falling! They smash on your ice slab 🧊 — lead ${nJ} to mom ➡️`);
     case 9: return J ? L(`Завал! ${nS} раскопает его ⛏️ — стой рядом, под льдиной`, `A rockfall! ${nS} digs through ⛏️ — stay close, under the slab`)
       : L('Завал! Копай ⛏️⛏️⛏️', 'A rockfall! Dig ⛏️⛏️⛏️');
   }
@@ -542,7 +542,7 @@ RS_LVS.glow = {id:'glow', ic:'✨', name:() => L('Пещера сияния', 'S
     if(Q.gcL){ HEMI.intensity = Q.gcL.hemi; sun.intensity = Q.gcL.sun; }
   },
   endX:GC.momTo - 1.6, photoY:1.1,
-  photo:() => L('Лучик и мама в Пещере сияния', 'Little Ray and mum in the Shining Cave'),
+  photo:() => L('Лучик и мама в Пещере сияния', 'Little Ray and mom in the Shining Cave'),
   endTtl:() => L('Пещера засияла! ✨', 'The cave is shining! ✨'),
-  endSay:() => L('Лучик больше не боится темноты — он снова с мамой, и всё благодаря вам 🦭', 'Little Ray isn\'t scared of the dark anymore — he\'s back with mum, all thanks to you 🦭')
+  endSay:() => L('Лучик больше не боится темноты — он снова с мамой, и всё благодаря вам 🦭', 'Little Ray isn\'t scared of the dark anymore — he\'s back with mom, all thanks to you 🦭')
 };

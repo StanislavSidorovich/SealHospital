@@ -122,7 +122,7 @@ const BT_OPEN = [
   {go:'home', lines:() => [
     btT('pup', `У нас столько друзей! А позвать их некуда…`, `We have so many friends! But nowhere to invite them…`),
     save.pt.bear ? btT('bear', `Я сильный. Построю в иглу новую комнату — только скажи!`, `I'm strong. I'll build a new room in the igloo — just say the word!`)
-      : btT('gull', `Обставь иглу — и будет самый уютный дом на острове!`, `Furnish the igloo and it'll be the cosiest home on the island!`),
+      : btT('gull', `Обставь иглу — и будет самый уютный дом на острове!`, `Furnish the igloo and it'll be the coziest home on the island!`),
     save.dive.gloom.st >= 3 && btT('blot', `А за стеклом буду светиться я. Ночью — красивее всего!`, `And I'll glow behind the glass. It's prettiest at night!`),
     btT('gull', `Все твои рыбки и друзья из бухты поселятся рядом.`, `All your fish and friends from the bay will live next door.`)
   ]},
@@ -222,7 +222,7 @@ function btDayShow(o){
   const d = btDay(); if(d.gift) return;
   const it = TODAY.find(x => x.id === o.id), ready = d.n >= d.need;
   ready ? sfx.star() : sfx.good();
-  btShow({...o, gift:ready, cls:'day'}, `<small>☀️ ${L('Дело дня сделано!', 'A thing of the day is done!')}</small>
+  btShow({...o, gift:ready, cls:'day'}, `<small>☀️ ${L('Дело дня сделано!', 'A daily task is done!')}</small>
     <b><span class="ok" aria-hidden="true">✓</span>${it ? it.ic + ' ' + stEsc(it.t()) : ''}</b>
     <span class="ln"><em>⭐ ${L('Звезда дня', 'Star of the day')}</em>${btSlots(d)}</span>
     ${ready ? `<span class="cta display">🎁 ${L('Открыть сундучок!', 'Open the chest!')} ▶</span>` : ''}`, ready ? 12000 : 3800);

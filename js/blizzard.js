@@ -292,7 +292,7 @@ function bzPipaRide(){   // Пипа сидит на спине у Силача 
 }
 function bzClue(){
   const f = Q.bzFam;
-  return L(`«У моей мамы ${f.c.w()} шарфик ${f.p.w()}!»`, `“My mum has a ${f.c.w()} ${f.p.w()} scarf!”`);
+  return L(`«У моей мамы ${f.c.w()} шарфик ${f.p.w()}!»`, `“My mom has a ${f.c.w()} ${f.p.w()} scarf!”`);
 }
 function bzStep(dt, go){
   const P = Q.pipa;
@@ -300,7 +300,7 @@ function bzStep(dt, go){
   // Пипа: зовёт маму и болтает ногами
   if(P && P.on && P.on.m){
     P.s.flap = Q.won ? 1 : 0.2 + Math.sin(now*3)*0.1;
-    if(!Q.won && now > P.callT){ P.callT = now + 6 + Math.random()*3; const st = P.on; floatText(Q.asked ? '💭' : L('Ма-ма!', 'Mu-um!'), rsAt(st.x, st.y + 1.6), '#6B6A7E'); if(!Q.asked && Q.me.x > 8) sfx.mama(); }
+    if(!Q.won && now > P.callT){ P.callT = now + 6 + Math.random()*3; const st = P.on; floatText(Q.asked ? '💭' : L('Ма-ма!', 'Mo-om!'), rsAt(st.x, st.y + 1.6), '#6B6A7E'); if(!Q.asked && Q.me.x > 8) sfx.mama(); }
   }
   if(P) updateSeal(P.s, now, dt);
   // на вышке с трубой: выйти, если пошёл или прыгнул
@@ -320,19 +320,19 @@ async function bzMom(i, remote){
   const st = Q.pipa.on || Q.me;
   if(!m.ok){
     sfx.bad(); m.shakeT = now + 0.8;
-    floatText(L('Это не моя мама…', 'That\'s not my mum…'), rsAt(st.x, st.y + 1.7), '#6B6A7E');
+    floatText(L('Это не моя мама…', 'That\'s not my mom…'), rsAt(st.x, st.y + 1.7), '#6B6A7E');
     wait(0.7).then(() => { if(Q && !Q.won) floatText(L('Но я тоже добрая 🙂', 'But I\'m kind too 🙂'), rsAt(m.x, 2), '#3E8DB8'); });
     return;
   }
   Q.won = true; Q.st = 'end';
-  mgHint(L('Мама нашлась! 💗', 'Mum is found! 💗')); sfx.good(); sfx.hug();
+  mgHint(L('Мама нашлась! 💗', 'Mom is found! 💗')); sfx.good(); sfx.hug();
   // Пипа спрыгивает со спины и бежит к маме, мама — навстречу
   const P = Q.pipa, from = P.s.root.getWorldPosition(new V3());
   if(P.s.root.parent) P.s.root.parent.remove(P.s.root);
   bzRoot.add(P.s.root); P.s.root.scale.setScalar(RS_SC*0.62); P.on = null;
   const mx = BZ.moms[0] - 0.2;
   Q.moms.forEach(o => { if(o === m) o.tx = mx + 0.5; else { o.z = -1.6; setMood(o.s, 'happy'); } });
-  floatText(L('Мама!', 'Mum!'), from.clone().add(new V3(0, 0.9, 0)), '#D9527E');
+  floatText(L('Мама!', 'Mom!'), from.clone().add(new V3(0, 0.9, 0)), '#D9527E');
   const x0 = from.x - RS_POS.x, y0 = from.y - RS_POS.y;
   await tween(1.1, k => { P.s.root.position.copy(rsAt(x0 + (mx - 0.5 - x0)*k, y0*(1 - k) + Math.sin(k*Math.PI)*1.3, 0.2)); P.s.root.rotation.y = 1.1; }, ease.lin);
   if(!Q) return;
@@ -341,7 +341,7 @@ async function bzMom(i, remote){
   setMood(m.s, 'happy'); setMood(P.s, 'happy'); m.hug = true;
   burst(TEX.heart, rsAt(mx, 1.4), 18, 2.4, 0.34); sfx.purr();
   floatText(L('Пипочка моя!', 'My little Pipa!'), rsAt(mx + 0.5, 2.4), '#D9527E');
-  if(Q.mode === 'ping' && Q.pal) floatText(L('Мама! Кря!', 'Mum! Quack!'), rsAt(Q.pal.x, Q.pal.y + 1.7), '#3E8DB8');
+  if(Q.mode === 'ping' && Q.pal) floatText(L('Мама! Кря!', 'Mom! Quack!'), rsAt(Q.pal.x, Q.pal.y + 1.7), '#3E8DB8');
   Q.photoX = mx - 1.4;
   for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone){ p.auto = mx - (p.role === 'jump' ? 1.9 : 2.9); if(p.bub) rsRevive(p); }
   await wait(2.6); if(!Q) return;
@@ -530,7 +530,7 @@ function bzHint(sec, role){
   const n = Q.pal && !Q.pal.gone ? Q.pal.name : '', J = role === 'jump', solo = Q.mode === 'solo';
   const nJ = solo ? L('Прыгун', 'the jumper') : n, nS = solo ? L('Силач', 'the strong one') : n;
   switch(sec){
-    case 0: return L('Пипа: «Мама ушла искать меня в метель! Найдите её — я поеду у Силача на спине» 🐧', 'Pipa: “Mum went looking for me in the blizzard! Find her — I\'ll ride on the strong one\'s back” 🐧');
+    case 0: return L('Пипа: «Мама ушла искать меня в метель! Найдите её — я поеду у Силача на спине» 🐧', 'Pipa: “Mom went looking for me in the blizzard! Find her — I\'ll ride on the strong one\'s back” 🐧');
     case 1: return L('Метель! Видно только рядом. Коснись фонарика 🏮 — станет светлее', 'A blizzard! You can only see nearby. Touch a lantern 🏮 to make it brighter');
     case 2: return J ? L(`Ветер! Иди прямо за ${solo ? 'Силачом' : n} — он закрывает от ветра 💨`, `Wind! Walk right behind ${nS} — they block the wind 💨`)
       : L(`Ветер! Иди первым — ${nJ} спрячется за тобой 💨`, `Wind! Go first — ${nJ} can hide behind you 💨`);
@@ -544,7 +544,7 @@ function bzHint(sec, role){
     case 7: return J ? L(`Завал! Его раскопает ${solo ? 'Силач' : n} ⛏️. А наверху жемчужинка — встань ему на голову ⬆️⬆️`, `A snow pile! ${nS} will dig through ⛏️. And there's a pearl up top — stand on their head ⬆️⬆️`)
       : L('Завал! Подойди и копай ⛏️ — жми несколько раз', 'A snow pile! Walk up and dig ⛏️ — press a few times');
     case 8: return L('Маяк! Встаньте на обе плиты сразу — он загорится и прогонит метель 🔥', 'A beacon! Stand on both plates at once — it lights up and chases the blizzard away 🔥');
-    case 9: return bzClue() + ' ' + L('Нажми на маму Пипы 👆', 'Tap Pipa\'s mum 👆');
+    case 9: return bzClue() + ' ' + L('Нажми на маму Пипы 👆', 'Tap Pipa\'s mom 👆');
   }
   return '';
 }
@@ -557,7 +557,7 @@ function bzWire(){
 }
 
 RS_LVS.snow = {id:'snow', ic:'❄️', name:() => L('Метель', 'Blizzard'),
-  say:() => L('Мама Пипы ушла искать её в метель. Видно только рядом: фонарики, ветер, вышка-навигатор и маяк.', 'Pipa\'s mum went looking for her in the blizzard. You only see nearby: lanterns, wind, a lookout tower and a beacon.'),
+  say:() => L('Мама Пипы ушла искать её в метель. Видно только рядом: фонарики, ветер, вышка-навигатор и маяк.', 'Pipa\'s mom went looking for her in the blizzard. You only see nearby: lanterns, wind, a lookout tower and a beacon.'),
   root:bzRoot, ground:BZ.ground, walls:BZ.walls, water:BZ.water, stack:true,
   pearls:BZ.pearls, pearlO:null,
   W:() => BZW, build:bzBuild, reset:bzReset, solids:bzSolids, world:bzWorld, pre:bzPre, flow:bzFlow,
@@ -571,7 +571,7 @@ RS_LVS.snow = {id:'snow', ic:'❄️', name:() => L('Метель', 'Blizzard'),
     if(Q.bzVeil) Q.bzVeil.remove();
   },
   endX:BZ.moms[0] - 1.6, photoY:1.1,
-  photo:() => L('Пипа и мама после метели', 'Pipa and mum after the blizzard'),
-  endTtl:() => L('Мама Пипы нашлась! 💗', 'Pipa\'s mum is found! 💗'),
-  endSay:() => Q && Q.mode === 'ping' ? L('Пинг, Пипа и мама снова вместе — спасибо вам! 🐧', 'Ping, Pipa and mum are together again — thank you! 🐧') : L('Метель стихла, и Пипа снова с мамой — всё благодаря вам 🐧', 'The blizzard is over, and Pipa is back with mum — all thanks to you 🐧')
+  photo:() => L('Пипа и мама после метели', 'Pipa and mom after the blizzard'),
+  endTtl:() => L('Мама Пипы нашлась! 💗', 'Pipa\'s mom is found! 💗'),
+  endSay:() => Q && Q.mode === 'ping' ? L('Пинг, Пипа и мама снова вместе — спасибо вам! 🐧', 'Ping, Pipa and mom are together again — thank you! 🐧') : L('Метель стихла, и Пипа снова с мамой — всё благодаря вам 🐧', 'The blizzard is over, and Pipa is back with mom — all thanks to you 🐧')
 };

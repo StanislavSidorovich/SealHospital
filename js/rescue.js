@@ -458,7 +458,7 @@ function rsCage(remote){
 }
 function rsClue(){
   const f = Q.fam;
-  return L(`«У моей мамы шубка ${f.coat.w()} и ${f.sc.w()} шарфик!»`, `“My mum has a ${f.coat.w()} coat and a ${f.sc.w()} scarf!”`);
+  return L(`«У моей мамы шубка ${f.coat.w()} и ${f.sc.w()} шарфик!»`, `“My mom has a ${f.coat.w()} coat and a ${f.sc.w()} scarf!”`);
 }
 function rsBayTap(near){
   if(Q.asked && !Q.won) for(let i = 0; i < Q.moms.length; i++) if(near(rsAt(Q.moms[i].x, 3.7), 85)){ sfx.tap(); rsMom(i); return true; }
@@ -469,7 +469,7 @@ function rsMom(i, remote){
   if(!remote && Q.mode === 'net') netSend({t:'qmom', i});
   if(!m.ok){
     sfx.bad(); m.shakeT = now + 0.8;
-    floatText(L('Это не моя мама…', 'That\'s not my mum…'), rsAt(Q.pup.x, 4.5), '#6B6A7E');
+    floatText(L('Это не моя мама…', 'That\'s not my mom…'), rsAt(Q.pup.x, 4.5), '#6B6A7E');
     wait(0.7).then(() => { if(Q && !Q.won) floatText(L('Но я тоже добрая 🙂', 'But I\'m kind too 🙂'), rsAt(m.x, 5), '#3E8DB8'); });
     return;
   }
@@ -479,8 +479,8 @@ async function rsWin(i){
   if(Q.won) return;
   Q.won = true; Q.st = 'end';
   const m = Q.moms[i], pp = Q.pup, mx = RS_LV.moms[0] + 0.5;
-  mgHint(L('Мама нашлась! 💗', 'Mum is found! 💗')); sfx.good(); sfx.hug();
-  floatText(L('Мама!', 'Mum!'), rsAt(pp.x, 4.6), '#D9527E');
+  mgHint(L('Мама нашлась! 💗', 'Mom is found! 💗')); sfx.good(); sfx.hug();
+  floatText(L('Мама!', 'Mom!'), rsAt(pp.x, 4.6), '#D9527E');
   // мама спешит к малышу, другие мамы отходят назад и радуются издалека
   Q.moms.forEach(o => { if(o === m) o.tx = mx; else { o.z = -1.6; setMood(o.s, 'happy'); } });
   pp.tx = mx - 0.9; pp.run = true;
@@ -611,7 +611,7 @@ function rsSecHint(sec, role){
   const n = Q.pal && !Q.pal.gone ? Q.pal.name : '', J = role === 'jump', solo = Q.mode === 'solo';
   const who = r => solo ? RS_ROLE[r].name() : r === role ? L('ты', 'you') : n;
   switch(sec){
-    case 0: return L('Малыш-потеряшка отстал от мамы и застрял во льду! Идите к нему вместе ➡️', 'A lost pup got separated from its mum and is stuck in the ice! Go to it together ➡️');
+    case 0: return L('Малыш-потеряшка отстал от мамы и застрял во льду! Идите к нему вместе ➡️', 'A lost pup got separated from its mom and is stuck in the ice! Go to it together ➡️');
     case 1: return L('Встань на жёлтую плиту — ворота откроются для напарника. А с той стороны он откроет тебе!', 'Stand on the yellow plate — the gate opens for your partner. Then they open it for you from the other side!');
     case 2: return J ? L(`Встань на низкий край качелей — ${solo ? 'Силач' : n} прыгнет на высокий, и ты взлетишь на полку! 🦘`, `Stand on the low end of the seesaw — ${solo ? 'the strong one' : n} jumps on the high end, and you fly up to the ledge! 🦘`)
       : L(`Когда ${solo ? 'Прыгун' : n} встанет на низкий край качелей — прыгни на высокий край ⬆️`, `When ${solo ? 'the jumper' : n} stands on the low end of the seesaw — jump onto the high end ⬆️`);
@@ -623,7 +623,7 @@ function rsSecHint(sec, role){
       : J ? L(`${solo ? 'Силач' : n} подвинет глыбу к скале. Запрыгни на неё — и ещё раз в воздухе наверх! Там рычаг`, `${solo ? 'The strong one' : n} pushes the block to the cliff. Jump on it — and once more in the air to get up! There's a lever`)
       : L('Толкни глыбу к скале ➡️ — с неё Прыгун запрыгнет наверх', 'Push the block to the cliff ➡️ — the jumper can get up from it');
     case 7: return L('Встаньте на обе плиты вместе — решётка растает!', 'Stand on both plates together — the bars will melt!');
-    case 8: return Q.asked ? rsClue() + ' ' + L('Нажми на его маму 👆', 'Tap his mum 👆') : L('Малыш свободен! 💗', 'The pup is free! 💗');
+    case 8: return Q.asked ? rsClue() + ' ' + L('Нажми на его маму 👆', 'Tap his mom 👆') : L('Малыш свободен! 💗', 'The pup is free! 💗');
   }
   return '';
 }
@@ -813,7 +813,7 @@ function rsPupStep(dt){
   s.root.rotation.y += (pp.face*1.1*(Q.cage ? 1 : 0.4) - s.root.rotation.y)*Math.min(1, dt*6);
   s.flap = pp.happy > now || Q.won ? 1 : 0;
   // зовёт маму, пока сидит в клетке
-  if(!Q.cage && now > pp.callT && Math.abs(Q.me.x - pp.x) < 12){ pp.callT = now + 4 + Math.random()*2; floatText(L('Ма-ма!', 'Mu-um!'), rsAt(pp.x, 4.3), '#6B6A7E'); sfx.mama(); }
+  if(!Q.cage && now > pp.callT && Math.abs(Q.me.x - pp.x) < 12){ pp.callT = now + 4 + Math.random()*2; floatText(L('Ма-ма!', 'Mo-om!'), rsAt(pp.x, 4.3), '#6B6A7E'); sfx.mama(); }
   if(Q.asked && !Q.won && now > pp.callT){ pp.callT = now + 5; floatText('💭', rsAt(pp.x, 4.3)); }
   updateSeal(s, now, dt);
 }
@@ -832,7 +832,7 @@ function rsPalArrow(){
 
 /* ---------- «Бухта потеряшки» как уровень ---------- */
 RS_LVS.bay = {id:'bay', ic:'🌊', name:() => L('Бухта', 'Bay'),
-  say:() => L('Тюленёнок застрял во льду: плиты, качели, ледяная стена — и мама по приметам.', 'A seal pup is stuck in the ice: plates, a seesaw, an ice wall — and mum by the clues.'),
+  say:() => L('Тюленёнок застрял во льду: плиты, качели, ледяная стена — и мама по приметам.', 'A seal pup is stuck in the ice: plates, a seesaw, an ice wall — and mom by the clues.'),
   root:rsRoot, ground:RS_LV.ground, walls:RS_LV.walls, more:[RS_LV.shelf], water:RS_LV.water,
   // жемчужинки: на дне у ледяной стены (Силач ныряет), высоко над полкой (Прыгун, двойной прыжок), между сосульками
   pearls:[{x:30.4, y:-2.75}, {x:22.2, y:6.3}, {x:40.7, y:2.9}], pearlO:null,
@@ -849,9 +849,9 @@ RS_LVS.bay = {id:'bay', ic:'🌊', name:() => L('Бухта', 'Bay'),
   },
   clean(){ if(Q.pup) rsRoot.remove(Q.pup.s.root); for(const m of Q.moms) rsRoot.remove(m.s.root); },
   endX:RS_END, photoY:3.55,
-  photo:() => L('Потеряшка нашла маму', 'The lost pup found mum'),
+  photo:() => L('Потеряшка нашла маму', 'The lost pup found mom'),
   endTtl:() => L('Потеряшка дома! 💗', 'The lost pup is home! 💗'),
-  endSay:() => L('Малыш нашёл маму — и всё благодаря вам 🦭', 'The pup found mum — all thanks to you 🦭')
+  endSay:() => L('Малыш нашёл маму — и всё благодаря вам 🦭', 'The pup found mom — all thanks to you 🦭')
 };
 
 /* ---------- экран: кнопки ---------- */
@@ -968,7 +968,7 @@ async function rsRolePick(mode, palName){
   };
   panel.querySelectorAll('[data-lv]').forEach(b => mgOn(b, 'click', () => {
     const id = b.dataset.lv;
-    if(!rsLvOpen(id)){ sfx.bad(); wiggle(b); const pv = RS_LVS[rsLvPrev(id)]; toast(L(`Сначала пройдите «${pv.name()}» ${pv.ic}`, `First finish «${pv.name()}» ${pv.ic}`)); return; }
+    if(!rsLvOpen(id)){ sfx.bad(); wiggle(b); const pv = RS_LVS[rsLvPrev(id)]; toast(L(`Сначала пройдите «${pv.name()}» ${pv.ic}`, `First finish “${pv.name()}” ${pv.ic}`)); return; }
     if(id !== rsLvPick){ sfx.tap(); rsLvPick = id; show(); }
   }));
   show();

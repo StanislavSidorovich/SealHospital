@@ -284,7 +284,7 @@ function hdRoomTap(cx, cy){
     if(rmArchHit(GM.door, cx, cy)){ hdLead(); return true; }
     ocRay(cx, cy);
     if(ray.intersectObjects(GM.boxes, true).length || ray.intersectObject(GM.table, true).length){ hdAsk('bg'); return true; }
-    if(ray.intersectObject(GM.boardG, true).length){ sfx.pop(); toast(L(`🎲 У ${V.name}: коробок ${H.got.length}, партий ${H.bn}, побед ${H.bw}`, `🎲 ${V.name} has ${H.got.length} boxes, ${H.bn} games, ${H.bw} wins`), 3200); return true; }
+    if(ray.intersectObject(GM.boardG, true).length){ sfx.pop(); toast(L(`🎲 У ${V.name}: коробок ${H.got.length}, партий ${H.bn}, побед ${H.bw}`, `🎲 ${V.name} has ${H.got.length} ${H.got.length === 1 ? 'box' : 'boxes'}, ${H.bn} ${H.bn === 1 ? 'game' : 'games'}, ${H.bw} ${H.bw === 1 ? 'win' : 'wins'}`), 3200); return true; }
     return false;
   }
   if(rm === 'trophy'){
