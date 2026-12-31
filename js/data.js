@@ -306,9 +306,11 @@ function loadSave(){
   return d;
 }
 const save = loadSave();
-const persist = () => store.set(SAVE_KEY, save);
+// js/move.js: пока вкладка была открыта, приехали игроки со старого адреса — не пишем поверх, а перезагружаемся
+const movedHere = () => typeof movedSinceLoad === 'function' && movedSinceLoad();
+const persist = () => { if(!movedHere()) store.set(SAVE_KEY, save); };
 // имя активного игрока — в списке (показывается в ⚙️ «Игроки»); список запоминаем при любом изменении
-function playersSave(){ store.set(PLAYERS_KEY, PLAYERS.list); store.set(PLAYER_KEY, PLAYERS.cur); }
+function playersSave(){ if(movedHere()) return; store.set(PLAYERS_KEY, PLAYERS.list); store.set(PLAYER_KEY, PLAYERS.cur); }
 function playersSync(){
   const me = PLAYERS.list.find(p => p.id === PLAYERS.cur);
   if(save.who.asked && me.name !== save.who.name){ me.name = save.who.name; }

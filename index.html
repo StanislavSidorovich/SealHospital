@@ -11,14 +11,14 @@
 <meta property="og:site_name" content="Тюлений остров">
 <meta property="og:title" content="Тюлений остров 🦭">
 <meta property="og:description" content="Лечи тюленят, расти своего малыша и спасай остров вместе с друзьями. Seal Island: a cozy little 3D game.">
-<meta property="og:url" content="https://stanislavsidorovich.github.io/SealHospital/">
-<meta property="og:image" content="https://stanislavsidorovich.github.io/SealHospital/icons/og-image.png">
+<meta property="og:url" content="https://seal.simexio.com/">
+<meta property="og:image" content="https://seal.simexio.com/icons/og-image.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Довольный тюлень на льдине и надпись «Тюлений остров»">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://stanislavsidorovich.github.io/SealHospital/icons/og-image.png">
+<meta name="twitter:image" content="https://seal.simexio.com/icons/og-image.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -30,6 +30,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pangolin&family=Nunito:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<!-- Переезд на seal.simexio.com: раньше всего, что читает сохранения -->
+<script src="js/move.js"></script>
 </head>
 <body>
 <div id="app">
@@ -194,6 +196,10 @@
         <p class="set-lbl display" data-en="Install">Установка</p>
         <button class="btn" id="btnInstall" hidden data-en="📲 Add to home screen">📲 Поставить на экран</button>
         <p id="iosHint" hidden data-en="On iPhone/iPad: tap “Share”, then “Add to Home Screen”.">На iPhone/iPad: нажми «Поделиться», потом «На экран Домой».</p>
+      </div>
+      <!-- Показывается js/move.js, только если на этом адресе остались сохранения математики -->
+      <div id="mathBlock" hidden>
+        <button class="btn ghost small" id="btnMath" data-en="🧮 Math: move it to math.simexio.com">🧮 Математика: перенести на math.simexio.com</button>
       </div>
       <p class="set-lbl display" data-en="Save code">Код сохранения</p>
       <p data-en="Use it to move your pup, shells and purchases to another phone or tablet. It is also a backup. Album photos are not included in the code.">Так можно перенести малыша, ракушки и покупки на другой телефон или планшет, а ещё это запасная копия. Фото из альбома в код не входят.</p>

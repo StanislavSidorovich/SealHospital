@@ -3,7 +3,7 @@
 Браузерная 3D-мини-игра, которую папа (Dad) делает для дочки Сабрины (9 лет). Она играет на телефоне или планшете. Весь интерфейс на русском, к игроку обращаемся на «ты» («Доктор Сабрина»).
 
 - Репозиторий: https://github.com/StanislavSidorovich/SealHospital (публичный)
-- Игра: https://stanislavsidorovich.github.io/SealHospital/ (GitHub Pages из `main`, корень). Название сменили 27.09.2026 (заголовок, `manifest.json`, `og:*`, `icons/og-image.png`), **адрес репозитория и Pages не менять** — сломаются ярлыки и ссылки у бабушки
+- Игра: https://seal.simexio.com/ (Cloudflare Worker `seal-island`, `wrangler.jsonc` + `.assetsignore`; выкладка `wrangler deploy`, одного пуша мало). Старый адрес https://stanislavsidorovich.github.io/SealHospital/ (GitHub Pages из `main`) переносит прогресс на новый (`js/move.js`) — **имя репозитория и Pages не менять**, иначе сломаются ярлыки и ссылки у бабушки
 - Та же игра как Claude Artifact (закрытая ссылка): https://claude.ai/artifact/AJnS2tyrX2A1QSZPkddMTA
 - **Геймдизайн: [DESIGN.md](DESIGN.md)** — перед любой игровой задачей (новая игра, уровень, финал, механика, сюжетный момент, «вместе») пройди его чек-лист и банки идей; новые ловушки и приёмы дописывай туда.
 - План работ: [ROADMAP.md](ROADMAP.md) (сверху блок «Сейчас»; готовое — в [ROADMAP-archive.md](ROADMAP-archive.md), читать только при нужде). Прежде чем начинать задачу, посмотри его и отмечай сделанные пункты `[x]`.
@@ -81,7 +81,7 @@
 
 ## Публикация
 
-- GitHub Pages: достаточно пуша в `main`.
+- https://seal.simexio.com: `wrangler deploy` из корня репо. GitHub Pages (старый адрес): пуш в `main`.
 - Обновление Artifact: Artifact publish с `url` из списка выше, `file_path` = `index.html`, и `files` со всеми остальными файлами: `vendor/three.min.js`, `vendor/peerjs.min.js`, `css/style.css`, все `js/*.js`, `manifest.json`, `icons/*.png` (путь публикации = путь файла). Сначала сделай artifact read, потом republish.
 - Git: коммиты от `StanislavSidorovich` с noreply-адресом (он уже в локальном git config). Личный email в коммиты не ставить.
 

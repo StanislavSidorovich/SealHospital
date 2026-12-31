@@ -12,7 +12,7 @@ const ICE_ITEMS = [
   {e:'⭐', n:() => L('звёздочка', 'star')}, {e:'🦀', n:() => L('крабик', 'crab')}, {e:'🍓', n:() => L('клубничка', 'strawberry')}
 ];
 const ICE_N = 4, ICE_RAND_DAILY = 3, ICE_GIFT = 5, ICE_CODE_GIFT = 10, ICE_TIP_AFTER = 3;
-const ICE_URL = 'https://stanislavsidorovich.github.io/SealHospital/';
+const ICE_URL = 'https://seal.simexio.com/';
 const ICE_M = 46656, ICE_INV7 = (() => { for(let x = 1; x < ICE_M; x++) if(x*7 % ICE_M === 1) return x; return 1; })();
 const iceSave = () => { const c = save.coop; if(!c.ice) c.ice = {wins:0, day:{d:'', n:0}, got:[]}; return c.ice; };
 
