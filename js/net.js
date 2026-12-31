@@ -344,7 +344,7 @@ async function netLobby(only){
         const ask = panel.querySelector('.net-ask'), say = panel.querySelector('.net-say');
         netHost((st, v) => {
           ask.style.display = st === 'ask' ? '' : 'none';
-          if(st === 'ask'){ sfx.good(); say.textContent = L(`Стучится ${v.name || 'гость'}. Пустить?`, `${v.name || 'Someone'} is knocking. Let them in?`);
+          if(st === 'ask'){ sfx.good(); say.textContent = L(`Стучится ${v.name || 'Доктор'}. Пустить?`, `${v.name || 'Doctor'} is knocking. Let them in?`);
             panel.querySelector('[data-k="yes"]').onclick = () => { sfx.tap(); v.yes(); };
             panel.querySelector('[data-k="nope"]').onclick = () => { sfx.tap(); v.no(); };
           }

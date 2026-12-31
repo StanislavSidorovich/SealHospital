@@ -88,17 +88,17 @@ const btT = (who, ru, en) => ({who, t:L(ru, en)});
 const BT_OPEN = [
   null,
   {go:'pet', lines:() => save.pet ? [
-    btT('gull', `Доктор ${pname()}! На берегу острова теперь живёт малыш. Я видела — ${gg('он', 'она')} уже машет ластой!`, `Doctor ${pname()}! A pup lives on the island shore now. I saw ${gg('him', 'her')} waving a flipper!`),
+    btT('gull', `${drName()}! На берегу острова теперь живёт малыш. Я видела — ${gg('он', 'она')} уже машет ластой!`, `${drName()}! A pup lives on the island shore now. I saw ${gg('him', 'her')} waving a flipper!`),
     btT('pup', `Ар! Хочу гулять, учить трюки и кататься с горки!`, `Arf! I want walks, tricks and a ride down the slide!`),
     btT('gull', `Заботься о ${gg('нём', 'ней')} каждый день — и однажды ${gg('он засияет', 'она засияет')} ✨`, `Look after ${gg('him', 'her')} every day — and one day ${gg('he', 'she')} will shine ✨`)
   ] : [
-    btT('gull', `Доктор ${pname()}! У льдины кто-то маленький. Кажется, ждёт тебя…`, `Doctor ${pname()}! Someone small is by the ice floe. Waiting for you, I think…`),
+    btT('gull', `${drName()}! У льдины кто-то маленький. Кажется, ждёт тебя…`, `${drName()}! Someone small is by the ice floe. Waiting for you, I think…`),
     btT('gull', `Вылечи пациента — и познакомитесь!`, `Heal a patient and you two will meet!`)
   ]},
   {go:'rescue', lines:() => [
     btT('gull', `Беда! Море волнуется, и малыши потерялись кто где!`, `Trouble! The sea is restless, and the little ones got lost all over!`),
     btT('mum', `Мой Кроха уплыл в бухту и не вернулся… Помогите!`, `My Tiny swam off to the bay and never came back… Please help!`),
-    btT('pup', `Не плачь! Доктор ${pname()} и я — мы всех найдём!`, `Don't cry! Doctor ${pname()} and I will find them all!`),
+    btT('pup', `Не плачь! ${drName()} и я — мы всех найдём!`, `Don't cry! ${drName()} and I will find them all!`),
     typeof nbIn === 'function' && nbIn() && btT('ping', `Кря! Я с вами. Я прыгаю выше всех!`, `Quack! I'm coming too. I jump higher than anyone!`)
   ]},
   {go:'dive', lines:() => [
@@ -148,7 +148,7 @@ async function btPrologue(i){
 // 👋 Пролог главы 1 (Спринт 8): совсем новый игрок нажал «Открыть больницу» — чайка-вестница знакомится и объясняет,
 // зачем он здесь, до первого пациента. Раз на игрока (adv.tips 'ch1'); зовёт кнопка #btnStart в game.js.
 const BT_CH1 = () => [
-  btT('gull', `Доктор ${pname()}! Ура, ты ${pg('приехал', 'приехала')}! Я чайка-вестница — все новости острова приношу я.`, `Doctor ${pname()}! Hooray, you're here! I'm the herald gull — I bring all the island news.`),
+  btT('gull', `${drName()}! Ура, ты ${pg('приехал', 'приехала')}! Я чайка-вестница — все новости острова приношу я.`, `${drName()}! Hooray, you're here! I'm the herald gull — I bring all the island news.`),
   btT('gull', `У нас тут беда: тюлени то простынут, то поцарапаются, то проглотят что-нибудь не то. А врача нет…`, `We have a problem: seals catch colds, get scratches, swallow silly things. And there's no doctor…`),
   btT('gull', `Теперь есть ты! Первый пациент уже плывёт. Осмотри его лупой, вылечи и обними — так тут принято 💗`, `Now there's you! Your first patient is already swimming over. Check them with the magnifier, heal them and give a hug — that's how we do it here 💗`),
   btT('gull', `А я буду рядом и подскажу, куда дальше. Удачи, доктор!`, `I'll be around to tell you where to go next. Good luck, doctor!`)

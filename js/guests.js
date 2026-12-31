@@ -175,7 +175,7 @@ async function spawnBlot(){
     photoAt:() => BLOT_POS.clone().add(new V3(0, -0.4, 0)), photoPad:1.6, photoName:L('Клякса', 'Blot'),
     done(){ save.pt.blot = true; },
     ttl:L('Клякса здорова! 🐙✨', 'Blot is well! 🐙✨'),
-    thanks:L(`Клякса: «Спасибо, доктор ${pname()}! Теперь у меня пластырь-звёздочка — я самая красивая в бухте! Приплывай в гости к бочке 💜»`, `Blot: “Thank you, Doctor ${pname()}! Now I have a star plaster — I'm the prettiest in the bay! Come visit me by the barrel 💜”`),
+    get thanks(){ return L(`Клякса: «Спасибо, ${drName(true)}! Теперь у меня пластырь-звёздочка — я самая красивая в бухте! Приплывай в гости к бочке 💜»`, `Blot: “Thank you, ${drName()}! Now I have a star plaster — I'm the prettiest in the bay! Come visit me by the barrel 💜”`); },
     extra:L('⭐ пластырь у Кляксы', '⭐ Blot\'s plaster'),
     async leave(){ await tween(1.4, k => { o.position.x = BLOT_POS.x + k*5; o.position.y = BLOT_POS.y + Math.abs(Math.sin(k*Math.PI*4))*0.3; }, ease.io); }
   });
@@ -228,7 +228,7 @@ async function spawnBear(){
     photoAt:() => BEAR_POS.clone().add(new V3(0, 0.6, 0)), photoPad:2.2, photoName:L('Белый медведь', 'Polar bear'),
     done(){ save.pt.bear = true; },
     ttl:L('Мишка здоров! 🐻‍❄️✨', 'The bear is well! 🐻‍❄️✨'),
-    thanks:L(`Медведь: «Спасибо, доктор ${pname()}! Простите, что утащил торт… Можно я буду жить по соседству? Я умею катать снежки для снеговиков! 💙»`, `Bear: “Thank you, Doctor ${pname()}! Sorry I grabbed the cake… May I live next door? I'm great at rolling snowballs for snowmen! 💙”`),
+    get thanks(){ return L(`Медведь: «Спасибо, ${drName(true)}! Простите, что утащил торт… Можно я буду жить по соседству? Я умею катать снежки для снеговиков! 💙»`, `Bear: “Thank you, ${drName()}! Sorry I grabbed the cake… May I live next door? I'm great at rolling snowballs for snowmen! 💙”`); },
     extra:L('🐻‍❄️ новый сосед', '🐻‍❄️ a new neighbor'),
     async leave(){ await tween(1.8, k => { o.position.x = BEAR_POS.x + k*6; U.inner.position.y = Math.abs(Math.sin(k*Math.PI*5))*0.12; }, ease.io); }
   });

@@ -543,42 +543,35 @@ function frame(ts){
 /* ---------------- «Кто играет?» (Фаза 11, часть 1): имя игрока на первом экране (save.who, pname/pg/isSabrinaPlayer — js/data.js) ---------------- */
 let whoDraftG = 'f', whoFromSettings = false;
 function whoRenderGender(){ for(const b of document.querySelectorAll('#whoGenderRow button')) b.classList.toggle('on', b.dataset.g === whoDraftG); }
-function whoReset(){
-  $('#whoPickRow').hidden = false; $('#whoNameRow').hidden = true; $('#whoGenderRow').hidden = true; $('#whoGoRow').hidden = true;
-  $('#whoName').value = ''; whoDraftG = 'f'; whoRenderGender();
-}
+function whoReset(){ $('#whoName').value = pname(); whoDraftG = save.who.g; whoRenderGender(); }
 function whoFinish(name, g){
   save.who = {name, g, asked:true}; persist(); playersSync(); renderPlayers();
-  applyPname(); renderWhoRow(); if(typeof mailApplyWho === 'function') mailApplyWho();
+  applyPname(); renderWhoRow(); renderIntroStat(); if(typeof mailApplyWho === 'function') mailApplyWho();
   $('#who').hidden = true;
   if(!whoFromSettings) $('#intro').hidden = false;
 }
 function applyPname(){
-  $('#introText').textContent = save.pet ? L(`Доктор ${pname()}, куда сегодня?`, `Doctor ${pname()}, where to today?`) : L(`Доктор ${pname()}, к тебе приплывают пациенты! За смену — три тюленя: осмотри, вылечи, обними и уложи спать. За каждого — ракушки 🐚 для лавки.`,
-    `Doctor ${pname()}, patients are swimming in! Three seals per shift: check them, heal them, hug them and tuck them in. Every patient earns you shells 🐚 for the shop.`);
+  $('#introText').textContent = save.pet ? L(`${drName()}, куда сегодня?`, `${drName()}, where to today?`) : L(`${drName()}, к тебе приплывают пациенты! За смену — три тюленя: осмотри, вылечи, обними и уложи спать. За каждого — ракушки 🐚 для лавки.`,
+    `${drName()}, patients are swimming in! Three seals per shift: check them, heal them, hug them and tuck them in. Every patient earns you shells 🐚 for the shop.`);
 }
 function renderPlayers(){
   const box = $('#playersList'); box.textContent = '';
-  for(const p of PLAYERS.list){
+  for(const [i, p] of PLAYERS.list.entries()){
+    // ответил на «Кто играет?», но имени не назвал — «Доктор» (с номером, если игроков несколько)
+    const asked = p.id === PLAYERS.cur ? save.who.asked : !!((store.get(saveKeyOf(p.id), null) || {}).who || {}).asked;
+    const anon = asked ? L('Доктор', 'Doctor') + (PLAYERS.list.length > 1 ? ' ' + (i + 1) : '') : L('Новый игрок', 'New player');
     const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id;
-    b.textContent = (p.id === PLAYERS.cur ? '🦭 ' : '') + (whoNameL(p.name) || L('Новый игрок', 'New player'));
+    b.textContent = (p.id === PLAYERS.cur ? '🦭 ' : '') + (whoNameL(p.name) || anon);
     b.classList.toggle('on', p.id === PLAYERS.cur);
     b.addEventListener('click', () => { if(p.id === PLAYERS.cur) return; sfx.tap(); playerSwitch(p.id); });
     box.appendChild(b);
   }
 }
 $('#btnPlayerAdd').addEventListener('click', () => { sfx.tap(); playerSwitch(null); });
-function renderWhoRow(){ $('#whoRow').hidden = isSabrinaPlayer(); $('#whoRowName').textContent = pname(); }
-$('#btnWhoMe').addEventListener('click', () => { sfx.tap(); whoFinish(L('Сабрина', 'Sabrina'), 'f'); });
-$('#btnWhoOther').addEventListener('click', () => {
-  sfx.tap(); $('#whoPickRow').hidden = true; $('#whoNameRow').hidden = false; $('#whoGenderRow').hidden = false; $('#whoGoRow').hidden = false; $('#whoName').focus();
-});
+function renderWhoRow(){ $('#whoRow').hidden = isSabrinaPlayer(); $('#whoRowName').textContent = plName(); }
 for(const b of document.querySelectorAll('#whoGenderRow button')) b.addEventListener('click', () => { sfx.tap(); whoDraftG = b.dataset.g; whoRenderGender(); });
-$('#btnWhoGo').addEventListener('click', () => {
-  const name = $('#whoName').value.trim().slice(0, 12);
-  if(!name) return $('#whoName').focus();
-  sfx.tap(); whoFinish(name, whoDraftG);
-});
+$('#btnWhoGo').addEventListener('click', () => { sfx.tap(); whoFinish($('#whoName').value.trim().slice(0, 12), whoDraftG); });
+$('#whoName').addEventListener('keydown', e => { if(e.key === 'Enter') $('#btnWhoGo').click(); });
 $('#btnWhoChange').addEventListener('click', () => { sfx.tap(); $('#settings').hidden = true; whoFromSettings = true; whoReset(); $('#who').hidden = false; });
 applyPname(); renderWhoRow();
 if(!save.who.asked){ $('#intro').hidden = true; $('#who').hidden = false; }
@@ -601,9 +594,13 @@ $('#btnInstall').addEventListener('click', async () => {
 }
 
 buildTools(); renderMute(); renderMusic(); renderAlbumCount(); renderBucket();
-if(save.progress){ const st = $('#introStat'); st.textContent = L(`Ты уже ${pg('вылечил', 'вылечила')} пациентов: ${save.progress} · ракушек: ${save.shells} 🐚`, `Patients healed: ${save.progress} · shells: ${save.shells} 🐚`); st.hidden = false; $('#btnStart').textContent = L('Начать смену', 'Start a shift'); }
-if(save.pet){ $('#introStat').textContent += ` · ${save.pet.name} ${petMissed() ? L(gg('соскучился', 'соскучилась'), 'misses you') : L('ждёт тебя', 'is waiting for you')} 🦭`; $('#btnIntroPet').hidden = $('#btnIntroIsle').hidden = false; $('#btnStart').classList.add('ghost'); $('#intro').classList.add('has-pet'); }   // малыш есть — главная кнопка «На остров»
-else if(adoptPending()){ $('#introStat').textContent += L(' · Кто-то ждёт тебя у льдины…', ' · Someone is waiting for you by the ice…'); $('#btnStart').textContent = L('Открыть больницу', 'Open the hospital'); }
+function renderIntroStat(){
+  $('#introStat').textContent = '';
+  if(save.progress){ const st = $('#introStat'); st.textContent = L(`Ты уже ${pg('вылечил', 'вылечила')} пациентов: ${save.progress} · ракушек: ${save.shells} 🐚`, `Patients healed: ${save.progress} · shells: ${save.shells} 🐚`); st.hidden = false; $('#btnStart').textContent = L('Начать смену', 'Start a shift'); }
+  if(save.pet){ $('#introStat').textContent += ` · ${save.pet.name} ${petMissed() ? L(gg('соскучился', 'соскучилась'), 'misses you') : L('ждёт тебя', 'is waiting for you')} 🦭`; $('#btnIntroPet').hidden = $('#btnIntroIsle').hidden = false; $('#btnStart').classList.add('ghost'); $('#intro').classList.add('has-pet'); }   // малыш есть — главная кнопка «На остров»
+  else if(adoptPending()){ $('#introStat').textContent += L(' · Кто-то ждёт тебя у льдины…', ' · Someone is waiting for you by the ice…'); $('#btnStart').textContent = L('Открыть больницу', 'Open the hospital'); }
+}
+renderIntroStat();
 renderPetBtn();
 
 /* ---------------- кнопка «Назад» (телефон): первый раз — спросить, второй — выйти ----------------

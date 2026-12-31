@@ -12,6 +12,8 @@ const seed = kv => { try{ if(sessionStorage.getItem('__seeded')) return; session
 const SABRINA = { version: 1, progress: 12, shells: 40, shifts: 3, who: { name: 'Сабрина', g: 'f', asked: true }, album: [] };
 
 const ready = page => page.waitForFunction(() => typeof $ === 'function' && typeof save !== 'undefined' && document.getElementById('intro'), null, { timeout: 30000 });
+// весь текст, который сейчас видно (вместе с подсказками в полях)
+const seen = page => page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('input')].map(i => i.value + ' ' + i.placeholder).join(' '));
 const visible = (page, sel) => page.evaluate(s => !document.querySelector(s).hidden, sel);
 
 const FLOWS = {
@@ -24,7 +26,6 @@ const FLOWS = {
     ok(await page.evaluate(() => PLAYERS.cur) === 'p2', 'новый игрок — p2');
     ok(await visible(page, '#who') && !(await visible(page, '#intro')), 'новый игрок: спрашивает «Кто играет?», первый экран ждёт');
     ok(await page.evaluate(() => save.progress) === 0, 'у нового игрока пустое сохранение');
-    await page.evaluate(() => { document.getElementById('btnWhoOther').click(); });
     await page.fill('#whoName', 'Аня');
     await page.evaluate(() => { document.getElementById('btnWhoGo').click(); });
     ok(await page.evaluate(() => pname() + ':' + save.who.g) === 'Аня:f', 'имя и род сохранились');
@@ -49,20 +50,55 @@ const FLOWS = {
   async legacy(page, ok){
     await ready(page);
     ok(await page.evaluate(() => save.progress === 7 && save.album[0] === 'x' && save.muted === true), 'старые ключи sh.album / sh.progress / sh.muted подхвачены');
-    ok(await page.evaluate(() => save.who.asked === true && pname() === 'Сабрина'), 'с историей — это Сабрина, переспрашивать не надо');
-    ok(!(await visible(page, '#who')), 'экран «Кто играет?» не показан');
+    ok(await page.evaluate(() => save.who.asked === false && pname() === ''), 'имя никто не вводил — пустое, не угадываем');
+    ok(await visible(page, '#who'), 'с историей без имени — спрашиваем');
+    await page.evaluate(() => { document.getElementById('btnWhoGo').click(); });
+    ok(await page.evaluate(() => save.progress === 7 && save.album[0] === 'x' && save.who.asked), 'прогресс на месте');
+    await Promise.all([page.waitForNavigation(), page.reload()]);
+    await ready(page);
+    ok(!(await visible(page, '#who')), 'второй раз не спрашиваем');
   },
   async broken(page, ok){
     await ready(page);
     ok(await page.evaluate(() => save.progress === 0 && save.version === SAVE_VERSION && !!save.pet === false), 'битое сохранение превратилось в чистое');
     ok(await visible(page, '#who'), 'чистое сохранение спрашивает имя');
   },
+  // новый игрок: имя Сабрины не видно нигде, пока его не ввели; пустое имя — «Доктор»
   async fresh(page, ok){
     await ready(page);
     ok(await visible(page, '#who') && !(await visible(page, '#intro')), 'новое устройство: сначала «Кто играет?»');
-    await page.evaluate(() => { document.getElementById('btnWhoMe').click(); });
-    ok(await page.evaluate(() => isSabrinaPlayer() && pg('он', 'она') === 'она'), '«Я Сабрина» — девочка');
-    ok(await visible(page, '#intro'), 'после выбора открылся первый экран');
+    ok(!/сабрин|sabrina/i.test(await seen(page)), 'на экране имени нет чужого имени');
+    await page.evaluate(() => { document.getElementById('btnWhoGo').click(); });
+    ok(await visible(page, '#intro'), 'без имени тоже можно играть');
+    ok(await page.evaluate(() => /^Доктор, к тебе/.test(document.getElementById('introText').textContent)), 'обращение «Доктор, …»');
+    ok(await page.evaluate(() => !isSabrinaPlayer() && document.getElementById('btnMail').hidden && drName() === 'Доктор' && plName() === 'Доктор'), 'почты нет');
+    await page.evaluate(() => { openSettings(); });
+    ok(!/сабрин|sabrina/i.test(await seen(page)), 'и в настройках нет');
+    ok(await page.evaluate(() => document.querySelector('#playersList button').textContent) === '🦭 Доктор', 'в списке игроков «Доктор»');
+    ok(await page.evaluate(() => { return THANKS.any[0](false) === 'Спасибо, доктор!'; }), 'спасибо без лишних запятых');
+  },
+  // имя строчными с пробелами — личное открывается; мальчику — нет
+  async hers(page, ok){
+    await ready(page);
+    await page.fill('#whoName', ' сабрина ');
+    await page.evaluate(() => { document.getElementById('btnWhoGo').click(); });
+    ok(await page.evaluate(() => isSabrinaPlayer() && !document.getElementById('btnMail').hidden && !!mailNext()), '«сабрина» + девочка — почта есть');
+    ok(await page.evaluate(() => { save.who.g = 'm'; const r = isSabrinaPlayer(); save.who.g = 'f'; return !r; }), 'мальчику с этим именем — нет');
+    ok(await page.evaluate(() => { mailEnvelope(mailNext()); return document.querySelector('.env-to').textContent; }) === 'Доктору сабрина', 'адресат на конверте');
+  },
+  // сохранение, где имя подставила игра и не спросила
+  async unasked(page, ok){
+    await ready(page);
+    ok(await visible(page, '#who'), 'спрашиваем один раз');
+    ok(await page.evaluate(() => $('#whoName').value === '' && save.progress === 12 && save.shells === 40), 'поле пустое, прогресс цел');
+    ok(!/сабрин|sabrina/i.test(await seen(page)), 'имя не показано');
+  },
+  async english(page, ok){
+    await ready(page);
+    ok(!/сабрин|sabrina/i.test(await seen(page)), 'EN: имени нет на первом экране');
+    await page.evaluate(() => { document.getElementById('btnWhoGo').click(); });
+    ok(await page.evaluate(() => /^Doctor, patients/.test(document.getElementById('introText').textContent) && THANKS.any[0](false) === 'Thank you, Doctor!'), 'EN: Doctor без имени');
+    ok(!/сабрин|sabrina/i.test(await seen(page)), 'EN: имени нет');
   },
   async gender(page, ok){
     await ready(page);
@@ -76,6 +112,9 @@ const SETUP = {
   legacy: { LS: { 'sh.album': ['x'], 'sh.progress': 7, 'sh.muted': true } },
   broken: { LS: { 'sh.save': 'это не json{{' } },
   fresh: { LS: {} },
+  hers: { LS: {} },
+  unasked: { LS: { 'sh.save': { ...SABRINA, version: 2, who: { name: 'Сабрина', g: 'f', asked: false } } } },
+  english: { LS: { 'sh.lang': 'en' } },
   gender: { LS: { 'sh.save': { ...SABRINA, who: { name: 'Тимур', g: 'm', asked: true } } } }
 };
 

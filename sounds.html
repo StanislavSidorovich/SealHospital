@@ -178,7 +178,7 @@ const keep = () => { try{ localStorage.setItem(KEY, JSON.stringify(votes)); }cat
 const play = (set, k) => { if(set === OLD) OLD[k](); else sfx[k](k === 'beep'); };
 
 $('#t1').textContent = L('Пульт звуков', 'Sound desk');
-$('#t2').textContent = L('Сабрина — звукорежиссёр! Сначала выбери любимую мелодию в дуэли, потом послушай звуки и поставь 👍 или 👎.', 'Sabrina is the sound director! First pick your favourite tune in the duel, then listen to the sounds and give them 👍 or 👎.');
+$('#t2').textContent = L('Ты — звукорежиссёр! Сначала выбери любимую мелодию в дуэли, потом послушай звуки и поставь 👍 или 👎.', 'You are the sound director! First pick your favourite tune in the duel, then listen to the sounds and give them 👍 or 👎.');
 $('#btnAll').textContent = L('▶ Все новые подряд', '▶ All new in a row');
 $('#btnCopy').textContent = L('📋 Итоги для папы', '📋 Results for Dad');
 $('#btnClear').textContent = L('↺ Заново', '↺ Reset');

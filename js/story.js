@@ -46,7 +46,7 @@ function stBought(id){
 }
 const STORY = [
   {ic:'🩺', name:L('Доктор', 'Doctor'),
-    about:L(`К льдине приплывают больные тюлени. Кто им поможет? Конечно, доктор ${pname()}!`, `Sick seals are swimming to the ice floe. Who will help them? Doctor ${pname()}, of course!`),
+    get about(){ return L(`К льдине приплывают больные тюлени. Кто им поможет? Конечно, ${drName(true)}!`, `Sick seals are swimming to the ice floe. Who will help them? ${drName()}, of course!`); },
     end:L('Больнице дают флажок! Теперь он развевается над крышей 🚩', 'The hospital gets a flag! Now it waves over the roof 🚩'),
     items:[
       {ic:'🩺', t:L('Вылечи первого пациента', 'Heal your first patient'), n:() => [save.progress, 1], go:'hosp'},

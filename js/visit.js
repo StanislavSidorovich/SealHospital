@@ -364,7 +364,7 @@ function doorNope(busy){
 }
 async function doorAsk(){
   const P = DR.pend; P.asked = true;
-  const who = P.name || L('Кто-то', 'Someone');
+  const who = P.name || L('Доктор', 'Doctor');
   const k = await talk([{who:'gull', t:L(`Тук-тук! 🚪 К тебе в гости стучится ${who}. Пустить?`, `Knock knock! 🚪 ${who} is at your door. Let them in?`)}],
     {btns:[{k:'yes', t:`🚪 ${L('Пустить!', 'Let them in!')}`}, {k:'no', t:L('Не сейчас', 'Not now'), ghost:true}]});
   if(DR.pend !== P) return toast(L('Гость ушёл — можно позвать ещё раз 🌊', 'The guest left — you can invite again 🌊'));
@@ -412,11 +412,11 @@ function doorBadge(){
     el.addEventListener('click', () => {
       sfx.tap(); const Q = DR.pend; if(!Q || Q.asked || V) return;
       if(typeof btCalm === 'function' && btCalm()) return Q.back ? doorLetIn(Q, true) : doorAsk();
-      toast(L(`${Q.name || 'Гость'} подождёт у двери — закончи, и сразу откроем 🚪`, `${Q.name || 'Your guest'} will wait at the door — finish up and we will open right away 🚪`), 3200);
+      toast(L(`${Q.name || 'Доктор'} подождёт у двери — закончи, и сразу откроем 🚪`, `${Q.name || 'Doctor'} will wait at the door — finish up and we will open right away 🚪`), 3200);
     });
     document.body.appendChild(el);
   }
-  const t = `🚪 ${P.name || L('Гость', 'Guest')} ${P.back ? L('возвращается', 'is coming back') : L('у двери', 'at the door')}`;
+  const t = `🚪 ${P.name || L('Доктор', 'Doctor')} ${P.back ? L('возвращается', 'is coming back') : L('у двери', 'at the door')}`;
   if(el.textContent !== t) el.textContent = t;
 }
 // ⚙️: дверь вкл/выкл, код и «📤 Отправить папе ссылку»
