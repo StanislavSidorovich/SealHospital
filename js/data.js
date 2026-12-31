@@ -26,25 +26,26 @@ function loadPlayers(){
   return {list, cur};
 }
 const PLAYERS = loadPlayers();
-const SAVE_KEY = saveKeyOf(PLAYERS.cur), SAVE_VERSION = 2;
+const SAVE_KEY = saveKeyOf(PLAYERS.cur), SAVE_VERSION = 3;
 const MIGRATIONS = [
   // 0 → 1: раньше было три отдельных ключа sh.album, sh.progress, sh.muted
   () => ({album:store.get('sh.album', []), progress:store.get('sh.progress', 0), muted:store.get('sh.muted', false)}),
   // 1 → 2 (Спринт 8, редактор иглу): мебель больше не привязана к местам — home.s {место: вещь} → home.f {вещь: [комната]}, встанет туда же, где стояла
-  d => d.home && typeof d.home === 'object' && d.home.s && !d.home.f ? {...d, home:{...d.home, f:homeFromSlots(d.home.s), s:undefined}} : d
+  d => d.home && typeof d.home === 'object' && d.home.s && !d.home.f ? {...d, home:{...d.home, f:homeFromSlots(d.home.s), s:undefined}} : d,
+  // 2 → 3: имя, которое никто не вводил и не подтверждал (asked), подставляла сама игра — убираем его и спросим один раз
+  d => d.who && typeof d.who === 'object' && !d.who.asked ? {...d, who:{...d.who, name:''}} : d
 ];
 // who = {name, g:'f'|'m', asked} — кто играет («Кто играет?», Фаза 11 часть 1). Имя ограничено 12 буквами.
-// asked=false только у совсем нового сохранения — тогда игра сама спросит имя перед первым экраном;
-// у сохранений, где уже что-то есть (лечила, гуляла, письма), считаем, что это Сабрина, и не переспрашиваем.
-function sanitizeWho(w, hasHistory){
+// asked=true — игрок сам ответил на «Кто играет?». Пока false, имя пустое и игра спросит перед первым экраном (прогресс не трогаем).
+// Пустое имя допустимо и после ответа: тогда обращаемся просто «Доктор» (drName).
+function sanitizeWho(w){
   w = w && typeof w === 'object' ? w : {};
-  const name = typeof w.name === 'string' && w.name.trim() ? w.name.trim().slice(0, 12) : L('Сабрина', 'Sabrina');
-  return {name, g:w.g === 'm' ? 'm' : 'f', asked:!!(w.asked || hasHistory)};
+  const name = w.asked && typeof w.name === 'string' ? w.name.trim().slice(0, 12) : '';
+  return {name, g:w.g === 'm' ? 'm' : 'f', asked:!!w.asked};
 }
 function sanitize(d){
-  const hasHistory = !!(d.progress || d.shifts || d.pet || d.album && d.album.length || d.mail && d.mail.got && d.mail.got.length);
   return {...d, version:SAVE_VERSION,
-    who:sanitizeWho(d.who, hasHistory),
+    who:sanitizeWho(d.who),
     album:Array.isArray(d.album) ? d.album : [],
     progress:Number.isFinite(d.progress) ? d.progress : 0,
     muted:!!d.muted,
@@ -326,11 +327,14 @@ function playerSwitch(id){
   PLAYERS.cur = id; playersSave(); location.reload();
 }
 playersSync();
-// «Сабрина» — запасное имя самой игры, в сохранении оно лежит на языке, на котором записано: показываем на языке интерфейса. Другие имена не трогаем.
+// «Сабрина»/«Sabrina», записанное на другом языке, показываем на языке интерфейса. Другие имена не трогаем.
 const whoNameL = n => n === 'Сабрина' || n === 'Sabrina' ? L('Сабрина', 'Sabrina') : n;
-const pname = () => whoNameL(save.who.name);                // имя игрока (по умолчанию — Сабрина)
+const pname = () => whoNameL(save.who.name);                // имя игрока; пустая строка — имя не называли
+const plName = () => pname() || L('Доктор', 'Doctor');       // подпись игрока там, где нужно непустое имя
+// обращение «Доктор Имя» или просто «Доктор»; low — «доктор» в середине русской фразы
+const drName = low => (low ? L('доктор', 'Doctor') : L('Доктор', 'Doctor')) + (pname() ? ' ' + pname() : '');
 const pg = (m, f) => save.who.g === 'm' ? m : f;             // род игрока: pg('вылечил', 'вылечила')
-const isSabrinaPlayer = () => ['Сабрина', 'Sabrina'].includes(save.who.name) && save.who.g === 'f';   // папины письма и записки — только у неё (имя могли записать на другом языке)
+const isSabrinaPlayer = () => ['сабрина', 'sabrina'].includes(save.who.name.trim().toLowerCase()) && save.who.g === 'f';   // папины письма и записки — только у неё (имя могли записать на другом языке)
 
 // Просим браузер не стирать сохранение, когда ему не хватает места (Chrome решает сам, Firefox спросит, Safari даёт установленным на экран).
 // Зовём после нажатия, а не при загрузке: так браузеру проще согласиться. Ответ нужен только для подсказки в настройках.
@@ -392,12 +396,12 @@ const SYMPTOMS = {
 const PHRASE = {fever:L('горячий лоб', 'hot forehead'), sneeze:L('чихает', 'sneezing'), scratch:L('ранка на лобике', 'a scratch on the forehead'), hungry:L('урчит животик', 'a rumbling tummy'), cold:f => L(f ? 'замёрзла' : 'замёрз', 'feeling cold')};
 // «Спасибо» вылеченного пациента: про то, что лечили, плюс общие; одна и та же фраза два раза подряд не выпадает
 const THANKS = {
-  fever:  [f => L(`Лобик больше не горячий! Спасибо, доктор ${pname()}!`, `My forehead isn't hot anymore! Thank you, Doctor ${pname()}!`)],
+  fever:  [f => L(`Лобик больше не горячий! Спасибо, ${drName(true)}!`, `My forehead isn't hot anymore! Thank you, ${drName()}!`)],
   sneeze: [f => L('Апчхи… ой, а я больше не чихаю! Спасибо!', 'Achoo… oh, I\'m not sneezing anymore! Thank you!')],
   scratch:[f => L(`С пластырем я ${f ? 'как настоящая героиня' : 'как настоящий герой'}!`, 'With this bandage I look like a real hero!')],
   hungry: [f => L('Рыбка была такая вкусная! Ням-ням, спасибо!', 'That fish was so yummy! Nom-nom, thank you!')],
   cold:   [f => L(`Шарфик такой тёплый! Я ${f ? 'согрелась' : 'согрелся'}, спасибо!`, 'The scarf is so warm! I\'m all cozy now, thank you!')],
-  any:    [f => L(`Спасибо, доктор ${pname()}!`, `Thank you, Doctor ${pname()}!`),
+  any:    [f => L(`Спасибо, ${drName(true)}!`, `Thank you, ${drName()}!`),
            f => L('Ты самый лучший доктор на всём льду!', 'You\'re the best doctor on the whole ice!'),
            f => L('Я расскажу всем друзьям про твою больницу!', 'I\'ll tell all my friends about your hospital!'),
            f => L(`Я снова ${f ? 'здорова' : 'здоров'} и могу нырять! Спасибо!`, 'I\'m well again and can dive! Thank you!'),

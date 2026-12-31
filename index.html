@@ -123,20 +123,16 @@
       <div class="lang" role="group" aria-label="Language / Язык"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
       <div class="sign"><span class="cross"></span></div>
       <h1 class="display" data-en="Who's playing?">Кто играет?</h1>
-      <p data-en="Pick a name — the game will call you by it.">Выбери имя — так игра будет к тебе обращаться.</p>
-      <div class="row" id="whoPickRow">
-        <button class="btn" id="btnWhoMe" data-en="I'm Sabrina ♡">Я Сабрина ♡</button>
-        <button class="btn ghost" id="btnWhoOther" data-en="Another name">Другое имя</button>
+      <p data-en="Type your name and the game will call you by it. Or leave it empty — you'll be “Doctor”.">Напиши имя — так игра будет к тебе обращаться. Можно не писать: будешь «Доктор».</p>
+      <div class="row">
+        <input type="text" id="whoName" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Твоё имя" data-en-ph="Your name" aria-label="Твоё имя" data-en-aria="Your name">
       </div>
-      <div class="row" id="whoNameRow" hidden>
-        <input type="text" id="whoName" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Имя" data-en-ph="Name" aria-label="Имя" data-en-aria="Name">
-      </div>
-      <div class="seg" id="whoGenderRow" hidden role="group" aria-label="Кто ты" data-en-aria="Who are you">
+      <div class="seg" id="whoGenderRow" role="group" aria-label="Кто ты" data-en-aria="Who are you">
         <button data-g="f" class="on" data-en="Girl">Девочка</button>
         <button data-g="m" data-en="Boy">Мальчик</button>
       </div>
-      <div class="row" id="whoGoRow" hidden>
-        <button class="btn" id="btnWhoGo" data-en="Start playing">Играть</button>
+      <div class="row">
+        <button class="btn" id="btnWhoGo" data-en="Start playing ▶">Играть ▶</button>
       </div>
     </div>
   </div>
@@ -146,7 +142,7 @@
       <div class="lang" role="group" aria-label="Language / Язык"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
       <div class="sign"><span class="cross"></span></div>
       <h1 class="display" data-en="Seal World">Тюлений остров</h1>
-      <p id="introText" data-en="Doctor Sabrina, patients are swimming in! Three seals per shift: check them, heal them, hug them and tuck them in. Every patient earns you shells 🐚 for the shop.">Доктор Сабрина, к тебе приплывают пациенты! За смену — три тюленя: осмотри, вылечи, обними и уложи спать. За каждого — ракушки 🐚 для лавки.</p>
+      <p id="introText" data-en="Doctor, patients are swimming in! Three seals per shift: check them, heal them, hug them and tuck them in. Every patient earns you shells 🐚 for the shop.">Доктор, к тебе приплывают пациенты! За смену — три тюленя: осмотри, вылечи, обними и уложи спать. За каждого — ракушки 🐚 для лавки.</p>
       <p id="introStat" class="thanks" hidden></p>
       <p id="introMail" class="intro-mail display" data-en="💌 You have a letter from Dad!" hidden>💌 Тебе письмо от папы!</p>
       <div class="row">
@@ -294,7 +290,7 @@
           <circle cx="140" cy="120" r="21" fill="#D9527E" stroke="#3B3A4A" stroke-width="3"/>
           <path d="M140 131s-10-6-10-12.5a5.3 5.3 0 0 1 10-2.5 5.3 5.3 0 0 1 10 2.5c0 6.5-10 12.5-10 12.5z" fill="#FFFDF8"/>
         </g>
-        <text x="24" y="170" class="env-to" data-en="To Doctor Sabrina">Доктору Сабрине</text>
+        <text x="24" y="170" class="env-to" data-en="To the Doctor">Доктору</text>
       </svg>
     </button>
     <p class="env-hint display" id="envHint" data-en="Tap the envelope ♡">Нажми на конверт ♡</p>

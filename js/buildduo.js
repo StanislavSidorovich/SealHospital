@@ -19,7 +19,7 @@
 const BDU_SEND = 0.1, BDU_BEAT = 2, BDU_PEND = 3;   // как часто шлём, где мы; раз во сколько секунд хозяйка повторяет состояние; сколько ждём ответа на правку
 const bduOn = () => typeof V !== 'undefined' && !!V && !!BD && !V.game;
 const bduPal = () => V.role === 'host' ? V.s : V.pup;   // тюлень второго
-const bduMine = () => save.pet ? save.pet.name : pname();
+const bduMine = () => save.pet ? save.pet.name : plName();
 
 /* ---------- сеть ---------- */
 function bduWire(){

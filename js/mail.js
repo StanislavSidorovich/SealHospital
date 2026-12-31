@@ -86,6 +86,7 @@ function openMail(){
 function mailEnvelope(l){
   sfx.letter();
   mailCur = {l, gift:l.gift || null, got:false, fromBox:false};
+  $('.env-to').textContent = L(`Доктору ${pname()}`, `To Doctor ${pname()}`);   // письма видит только она
   envEl.classList.remove('open'); mailShow('env');
 }
 function mailTear(){

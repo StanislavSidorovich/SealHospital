@@ -310,7 +310,7 @@ async function fnDiploma(photo){
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.font = '64px serif'; ['🌈', '✨', '🐚', '💗'].forEach((e, i) => g.fillText(e, i % 2 ? W - 130 : 130, i < 2 ? 170 : H - 130));
   g.fillStyle = PINK; g.font = disp(124); g.fillText(L('Грамота', 'Certificate'), W/2, 205);
-  g.fillStyle = INK; g.font = disp(76); g.fillText(L(`Доктор ${pname()}`, `Doctor ${pname()}`), W/2, 305);
+  g.fillStyle = INK; g.font = disp(76); g.fillText(drName(), W/2, 305);
   g.fillStyle = '#6B6A7A'; g.font = txt('bold', 36);
   g.fillText(L(`${pg('спас', 'спасла')} Тюлений остров от Великого шторма!`, 'saved Seal World from the Great Storm!'), W/2, 365);
   // фото праздника в круге

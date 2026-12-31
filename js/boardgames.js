@@ -182,7 +182,7 @@ async function bgLoop(id, mode, o, pal){
     } else {
       st = g.setup({...o, mode, seed:Math.floor(Math.random()*1e9)});
       const bot = bgBot();
-      names = mode === 'ping' ? [{name:pname(), ic:'🦭'}, bot] : mode === 'duo' ? [{name:pname(), ic:'🩷'}, {name:L('Друг', 'Friend'), ic:'💙'}] : [{name:pname(), ic:'🦭'}];
+      names = mode === 'ping' ? [{name:plName(), ic:'🦭'}, bot] : mode === 'duo' ? [{name:plName(), ic:'🩷'}, {name:L('Друг', 'Friend'), ic:'💙'}] : [{name:plName(), ic:'🦭'}];
     }
     const r = await bgPlay(g, st, mode, names);
     if(r === 'quit' || r === 'bye') return res;
@@ -309,7 +309,7 @@ function bgNetStart(id, o){
       const g = BG[id];
       const go = name => {
         const st = g.setup({...o, mode:'net', seed:Math.floor(Math.random()*1e9)});
-        const names = [{name:pname(), ic:'🦭'}, {name:name || L('Друг', 'Friend'), ic:'💙'}];
+        const names = [{name:plName(), ic:'🦭'}, {name:name || L('Друг', 'Friend'), ic:'💙'}];
         const send = () => netSend({t:'bg', k:'start', id, st, names});
         send(); iv = setInterval(send, 700);   // повторяем, пока гость не скажет «ок»
         netOn('bg', m => { if(m.k === 'ok'){ mgClose(); fin({id, st, names}); } if(m.k === 'bye') onBye(); });

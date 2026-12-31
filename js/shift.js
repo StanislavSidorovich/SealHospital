@@ -332,7 +332,7 @@ Object.assign(HOTSPOT, {
 Object.assign(THANKS, {
   beak: [f => L('Можно я ещё приду? Только уже без костюма!', 'Can I come again? Without the costume this time!')],
   paws: [f => L('Теперь я самый тёплый пингвин на льдине!', 'Now I am the warmest penguin on the ice!')],
-  quack:[f => L(`Кря! То есть… спасибо, доктор ${pname()}!`, `Quack! I mean… thank you, Doctor ${pname()}!`)]
+  quack:[f => L(`Кря! То есть… спасибо, ${drName(true)}!`, `Quack! I mean… thank you, ${drName()}!`)]
 });
 const DISGUISE = {name:L('Тюлень Тюленевич', 'Sealy McSeal'), f:false, color:0xDCE3EC, spot:0xB9C4D3, ail:['beak', 'paws', 'quack'],
   text:L('Здравствуйте, доктор! Я самый обыкновенный тюлень. Честно-честно! Просто что-то нездоровится…', 'Hello, doctor! I am a totally ordinary seal. Honest! I just feel a bit funny…')};
@@ -417,7 +417,7 @@ async function pengThanks(){
   pengNew = false;
   const can = !!save.pet && typeof coopFromPet === 'function';
   const k = await talk([
-    {who:'ping', t:L(`Кря! Спасибо, доктор ${pname()}! Я Пинг, живу тут по соседству.`, `Quack! Thank you, Doctor ${pname()}! I'm Ping, I live next door.`)},
+    {who:'ping', t:L(`Кря! Спасибо, ${drName(true)}! Я Пинг, живу тут по соседству.`, `Quack! Thank you, ${drName()}! I'm Ping, I live next door.`)},
     {who:'ping', t:can ? L('Теперь я могу играть с тобой вместе! Бежим?', 'Now I can play with you! Shall we go?')
       : L('Когда у тебя появится свой малыш — зови меня играть вместе!', 'When you have a pup of your own — call me to play together!')}
   ], {btns:can ? [{k:'go', t:L('🐧 Играем вместе ▶', '🐧 Let\'s play ▶')}, {k:'no', t:L('Потом', 'Later'), ghost:true}] : null});
