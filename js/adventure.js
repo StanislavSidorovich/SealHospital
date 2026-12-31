@@ -17,7 +17,11 @@
    Дорожка стоит далеко в стороне (RUN_POS), камера летит за малышом (runCam, её подхватывает frame() в game.js).
    Подключается после home.js и до mail.js/game.js. */
 const RUN_POS = new V3(-200, 0, 0);          // старт дорожки; бежим в сторону −z
-const RUN_SPEED = 5.2, RUN_G = 22, RUN_VY = 8.4;   // прыжок: высота ≈1,6, в воздухе ≈0,76 с — пролетаем ≈4 м
+const RUN_SPEED = 6.9, RUN_G = 22, RUN_VY = 8.4;   // прыжок: высота ≈1,6, в воздухе ≈0,76 с — пролетаем ≈5 м
+// 31.12, просьба папы «прямая дорожка медленная»: скорости выше на ≈30 % (было 5,2…8,2 м/с). Чтобы успевала рука, вместе со скоростью растянуто остальное:
+// RUN_STR — расстояния между кусками дорожки, RUN_K — всё, что «за сколько метров»: подсказки, тень снежка, ход пингвинов;
+// RUN_GAP — между двумя препятствиями не меньше стольких секунд, даже на ускорителе и после трамплина (runSpread)
+const RUN_STR = 1.2, RUN_K = 1.32, RUN_GAP = 1;
 const RUN_W = 3.6, LANE = 1.1;               // ширина дорожки и шаг между тремя полосами (−1 левая, 0, 1 правая)
 const BOOST_T = 1.5, BOOST_K = 1.6;          // ускоритель: сколько секунд и во сколько раз быстрее
 const RAMP_L = 2.4, RAMP_H = 0.75, RAMP_VY = 11;   // трамплин: длина, высота, толчок вверх (≈1 с в воздухе)
@@ -42,7 +46,8 @@ const tipDone = k => { if(!tipSeen(k)){ save.adv.tips.push(k); persist(); } };
 // chase — Ворчливая Тучка летит впереди и кидает снежки раз в every[0]…every[1] секунд.
 // arch [z] — ледяная арка во всю ширину, с неё свисают сосульки: только «ползком» (свайп вниз);
 // peng [z, ph] — пингвин катается поперёк дорожки; ph — где он окажется, когда малыш подъедет (sin(ph): −1 левая … 1 правая).
-// sp [старт, финиш] — скорость малыша растёт по дорожке.
+// sp [старт, финиш] — скорость малыша растёт по дорожке; soft — первые столько метров разгоняется мягко.
+// Метры в кусках — «до растяжки»: dayLayout умножает их на RUN_STR.
 const ISLES = [
   {id:'bay', ic:'🏝️', name:L('Снежная бухта', 'Snowy Bay'), levels:['bay1', 'bay2', 'bay3']},
   {id:'cave', ic:'🌌', name:L('Пещера северного сияния', 'Northern Lights Cave'), soon:true},
@@ -54,7 +59,7 @@ const ISLES = [
 // len — где он кончается (с приземлением после трамплина). Остальные куски иногда зеркалятся (полосы меняются местами).
 // Рыбки в пузырях висят над водой и с дорожкой не спорят: их FISH_N штук на равных расстояниях.
 const LEVELS = {
-  bay1: {name:L('Забег по льдинам', 'Ice floe dash'), pick:9, sp:[5.2, 6.8],
+  bay1: {name:L('Забег по льдинам', 'Ice floe dash'), pick:9, sp:[6.9, 8.8], soft:26,
     intro:{len:44, it:[['line', 12, 3], ['drift', 30, 1], ['line', 40, 3, -1]]},
     pool:[
       {len:22, it:[['crack', 2, 1.6, 1], ['boost', 12, 0], ['drift', 20]]},
@@ -70,7 +75,7 @@ const LEVELS = {
       {len:18, it:[['arch', 0], ['line', 6, 3, -1], ['drift', 13], ['peng', 18, 0]]},
       {keep:true, len:30, it:[['drift', 0], ['boost', 8, 0], ['ramp', 16], ['secret', 19.2, -1, 3.4], ['crack', 18.8, 1.4]]}],
     finale:{len:14, it:[['drift', 0, 1], ['line', 8, 4]]}},
-  bay2: {name:L('Догони Тучку', 'Catch the Cloud'), chase:{every:[3.0, 4.6]}, after:'bay1', pick:9, sp:[5.4, 7.3],
+  bay2: {name:L('Догони Тучку', 'Catch the Cloud'), chase:{every:[3.0, 4.6]}, after:'bay1', pick:9, sp:[7.2, 9.5],
     intro:{len:34, it:[['line', 14, 2], ['line', 25, 3, -1], ['drift', 28, 0, 0]]},
     pool:[
       {len:16, it:[['boost', 0, 1], ['line', 4, 2, 1], ['drift', 16]]},
@@ -86,7 +91,7 @@ const LEVELS = {
       {keep:true, len:18, it:[['line', 0, 2, -1], ['drift', 4, 0, 1], ['secret', 4, 1, 1.2], ['line', 13, 2, 1], ['drift', 16, 0, 0]]}],
     finale:{len:26, it:[['line', 0, 2, 0], ['crack', 14, 2.2, 1], ['line', 22, 3]]}},
   // уровень 3: пингвины и сосульки, быстрее всех. Пингвин и арка есть в каждой дорожке дня (intro, finale, keep)
-  bay3: {name:L('Пингвинья переправа', 'Penguin Crossing'), after:'bay2', pick:9, sp:[5.8, 8.2],
+  bay3: {name:L('Пингвинья переправа', 'Penguin Crossing'), after:'bay2', pick:9, sp:[7.6, 10.6],
     intro:{len:40, it:[['line', 10, 3], ['peng', 22, 0], ['line', 28, 3, 1], ['arch', 37]]},
     pool:[
       {len:18, it:[['peng', 2, 1.3], ['peng', 10, -1.3], ['line', 14, 3, 0]]},
@@ -150,10 +155,29 @@ function dayLayout(id){
     }
     z += c.len + CHUNK_GAP;
   }
-  const len = z - CHUNK_GAP + 4, side = rnd() < 0.5 ? -1 : 1;
-  for(let i = 0; i < FISH_N; i++) items.push(['fish', 50 + i*(len - 84)/(FISH_N - 1), i % 2 ? side : -side]);
+  const side = rnd() < 0.5 ? -1 : 1;
+  items.sort((a, b) => a[1] - b[1]);
+  for(const o of items) o[1] *= RUN_STR;
+  const len = (z - CHUNK_GAP + 4)*RUN_STR + runSpread(lv, items, z*RUN_STR);
+  for(let i = 0; i < FISH_N; i++) items.push(['fish', 50*RUN_STR + i*(len - 84*RUN_STR)/(FISH_N - 1), i % 2 ? side : -side]);
   items.sort((a, b) => a[1] - b[1]);   // по порядку: первый сугроб, первый пузырь — для подсказок
   return {items, len};
+}
+// раздвинуть препятствия, которые шли бы чаще, чем раз в RUN_GAP секунд; всё, что дальше, сдвигается следом. Возвращает, на сколько выросла дорожка
+function runSpread(lv, items, len){
+  let add = 0, last = -99, boost = -99, land = -99;   // где прошлое препятствие, ускоритель, приземление после трамплина
+  for(const o of items){
+    o[1] += add; const k = o[0], z = o[1], v0 = lvSpAt({...lv, len}, z), v = v0*(1 + (BOOST_K - 1)*Math.min(1, Math.exp(BOOST_T*BOOST_K - (z - boost)/v0)));   // после ускорителя скорость спадает не сразу
+    if(k === 'boost') boost = z;
+    else if(k === 'ramp') land = z + v*1.07;   // столько летит с трамплина
+    else if(['drift', 'crack', 'peng', 'arch'].includes(k)){
+      if(z < land - 3 && z - last > 0.3 && land - z > v*0.4) continue;   // трещина под полётом
+      const from = Math.max(last, land), need = z - last < 0.3 ? 0 : v*RUN_GAP - (z - from);   // на той же линии — одно препятствие
+      if(need > 0){ add += need; o[1] += need; }
+      last = o[1];
+    }
+  }
+  return add;
 }
 const levelName = id => LEVELS[id].name;
 // где искать секрет — подсказка в итогах, пока не нашли
@@ -335,7 +359,7 @@ const runAt = (z, x = 0, y = 0) => new V3(RUN_POS.x + x, 0.25 + y, RUN_POS.z - z
 function runBuild(id, opt = {}){
   if(R && R.grp) runRoot.remove(R.grp);
   const lv = {...LEVELS[id], ...dayLayout(id)}, grp = new THREE.Group(); runRoot.add(grp);
-  const r = {id, lv, grp, z:-4, y:0, vy:0, air:false, sp:RUN_SPEED, splash:0, tumble:0, shells:0, fish:0, total:0, fishTotal:0,
+  const r = {id, lv, grp, z:-4, y:0, vy:0, air:false, sp:lvSpAt(lv, 0), splash:0, tumble:0, shells:0, fish:0, total:0, fishTotal:0,
     lane:0, x:0, boost:0, ramp:null, bumpT:0,
     pick:[], drifts:[], cracks:[], bubbles:[], boosts:[], ramps:[], snowballs:[], arches:[], pengs:[], puffT:0, slow:null, newFish:[], secret:false, jumps:0, lanes:0, bonks:0,
     duck:0, duckQ:false, ducks:0, pengJ:0,
@@ -356,13 +380,13 @@ function runBuild(id, opt = {}){
   grp.add(iceSlab(z0, lv.len + 14));
   for(const it of lv.items){
     const [k, z] = it;
-    if(k === 'line'){ const x = (it[3] || 0)*LANE; for(let i = 0; i < it[2]; i++) shell(z + i*1.5, x, 0); r.lines = r.lines || []; r.lines.push({z, ln:it[3] || 0}); }
+    if(k === 'line'){ const x = (it[3] || 0)*LANE; for(let i = 0; i < it[2]; i++) shell(z + i*1.5*RUN_STR, x, 0); r.lines = r.lines || []; r.lines.push({z, ln:it[3] || 0}); }
     if(k === 'drift'){
       const ln = it[3], d = makeDrift(); d.position.copy(runAt(z, ln === undefined ? 0 : ln*LANE));
       if(ln === undefined) d.scale.set(1.42, 1, 1); else d.scale.set(0.52, 0.8, 0.8);
       grp.add(d); r.drifts.push({o:d, z, hit:false, ln});
     }
-    if((k === 'drift' && it[2]) || (k === 'crack' && it[3])){ const x = k === 'drift' && it[3] !== undefined ? it[3]*LANE : 0; for(const dz of [-1.3, 0, 1.3]) shell(z + dz, x, 1.45*(1 - (dz/2.1)**2)); }   // дуга по прыжку
+    if((k === 'drift' && it[2]) || (k === 'crack' && it[3])){ const x = k === 'drift' && it[3] !== undefined ? it[3]*LANE : 0; const kv = lvSpAt(lv, z)/5.4; for(const dz of [-1.3, 0, 1.3]) shell(z + dz*kv, x, 1.45*(1 - (dz/2.1)**2)); }   // дуга по прыжку
     if(k === 'fish'){ const fd = (RUN_FISH[id] || [])[r.fishTotal], b = makeBubble(fd), x = Math.sign(it[2])*(RUN_W/2 + 0.75); b.position.copy(runAt(z, x, BUB_Y)); grp.add(b); r.bubbles.push({o:b, z, x, ph:Math.random()*6, free:false, fd}); r.fishTotal++; }
     if(k === 'secret'){ const o = makeSecret(), y = it[3] || 0; o.position.copy(runAt(z, it[2]*LANE, 0.35 + y)); grp.add(o); r.pick.push({o, z, x:it[2]*LANE, y:0.35 + y, extra:true, secret:true}); }
     if(k === 'boost'){ const b = makeBoost(); b.position.copy(runAt(z, it[2]*LANE, 0.02)); grp.add(b); r.boosts.push({o:b, z, ln:it[2]}); }
@@ -383,7 +407,8 @@ function runBuild(id, opt = {}){
   R = r;
 }
 // скорость растёт от старта к финишу (lv.sp); без sp — как раньше, ровно RUN_SPEED
-const lvSpAt = (lv, z) => { const [a, b] = lv.sp || [RUN_SPEED, RUN_SPEED]; return a + (b - a)*Math.max(0, Math.min(1, z/lv.len)); };
+// lv.soft — мягкий разгон на первых метрах (уровень 1)
+const lvSpAt = (lv, z) => { const [a, b] = lv.sp || [RUN_SPEED, RUN_SPEED], k = x => Math.max(0, Math.min(1, x)); return (a + (b - a)*k(z/lv.len))*(lv.soft ? 0.74 + 0.26*k(z/lv.soft) : 1); };
 const runBase = () => lvSpAt(R.lv, R.z);
 const runPupAt = () => new V3(RUN_POS.x + R.x, 0.25 + R.y, RUN_POS.z - R.z);
 const inCrack = z => R.cracks.some(c => z > c.z0 + 0.15 && z < c.z1 - 0.15);
@@ -413,7 +438,7 @@ function runLane(dir){   // на соседнюю полосу; у края — 
 function runBubbleAt(e){
   let best = null, bd = 80;
   for(const b of R.bubbles){
-    if(b.free || b.z < R.z - 1 || b.z > R.z + 24) continue;
+    if(b.free || b.z < R.z - 1 || b.z > R.z + 24*RUN_K) continue;
     const q = toScreen(b.o.position), d = Math.hypot(q.x - e.clientX, q.y - e.clientY);
     if(d < bd){ bd = d; best = b; }
   }
@@ -453,7 +478,7 @@ function runDropAt(from, ps){
 // врезался или упал: пара ракушек рассыпается вперёд по дорожке — их можно подобрать снова
 function runScatter(){
   const n = Math.min(R.shells, 2 + (Math.random() < 0.5 ? 1 : 0)); if(!n) return;
-  R.shells -= n; runDrop(n, runPupAt().add(new V3(0, 0.6, 0)), 4.5);
+  R.shells -= n; runDrop(n, runPupAt().add(new V3(0, 0.6, 0)), 4.5*RUN_K);
   runHud();
 }
 function runBonk(){   // врезался (сугроб, сосульки, пингвин): кувырок, скорость падает, пара ракушек вперёд
@@ -491,7 +516,7 @@ function runPengTick(r){
     const d = p.z - r.z, o = p.m.root;
     if(d > 34 || d < -8) continue;
     if(!p.hit){
-      const x = Math.max(-LANE*1.15, Math.min(LANE*1.15, Math.sin(d*0.45 + p.ph)*LANE*1.3));
+      const x = Math.max(-LANE*1.15, Math.min(LANE*1.15, Math.sin(d*0.45/RUN_K + p.ph)*LANE*1.3));
       const vx = x - p.x; p.x = x;
       o.rotation.y = Math.abs(vx) > 1e-4 ? (vx > 0 ? 1 : -1)*Math.PI/2*0.8 : o.rotation.y;
       o.rotation.z = Math.sin(now*9 + p.ph)*0.12;
@@ -540,11 +565,12 @@ const SHADOW_GEO = new THREE.CircleGeometry(0.55, 24);
 const TICKLE_GIFTS = 3;
 function cloudThrow(){
   const r = R, ln = Math.random() < 0.72 ? r.lane : [-1, 0, 1][Math.floor(Math.random()*3)];
-  let tz = r.z + 11;
-  const busy = z => r.cracks.some(c => z > c.z0 - 2.5 && z < c.z1 + 2.5) || r.ramps.some(m => z > m.z - RAMP_L - 2 && z < m.z + 9)
-    || r.drifts.some(d => Math.abs(d.z - z) < 3 && (d.ln === undefined || d.ln === ln)) || r.boosts.some(b => Math.abs(b.z - z) < 2.5 && b.ln === ln);
-  for(let i = 0; i < 4 && busy(tz); i++) tz += 2.5;
-  if(busy(tz) || tz > r.lv.len - 10) return;
+  let tz = r.z + Math.max(11*RUN_K, r.sp*2);   // от тени до сугроба — не меньше 2 с
+  const busy = z => r.cracks.some(c => z > c.z0 - r.sp*0.9 && z < c.z1 + r.sp*0.9) || r.ramps.some(m => z > m.z - RAMP_L - 2*RUN_K && z < m.z + r.sp*2)
+    || [...r.arches, ...r.pengs].some(o => Math.abs(o.z - z) < r.sp*0.9)
+    || r.drifts.some(d => Math.abs(d.z - z) < r.sp*0.9 && (d.ln === undefined || d.ln === ln)) || r.boosts.some(b => Math.abs(b.z - z) < 2.5 && b.ln === ln);
+  for(let i = 0; i < 5 && busy(tz); i++) tz += 2.5*RUN_K;
+  if(busy(tz) || tz > r.lv.len - 10*RUN_K) return;
   snowSpawn(tz, ln); gEv('rsb', {tz, ln});
   if(!tipSeen('snow') && !r.slow){ r.slow = 'snow'; r.slowLn = ln; }
 }
@@ -577,7 +603,7 @@ function cloudTickle(){   // щекотка — пальцем или клюво
   r.tickleT = 2.2; r.tickles++; r.gap += 5;   // ракушки роняет только первые TICKLE_GIFTS раз: забег не должен быть выгоднее смены
   sfx.giggle(); floatText(L('Хи-хи-хи!', 'Hee-hee!'), r.cloud.position.clone().add(new V3(0, 1.1, 0)), '#D9527E');
   tween(0.6, k => r.cloud.rotation.z = Math.sin(k*Math.PI*6)*0.18*(1 - k), ease.lin);
-  if(r.tickles <= TICKLE_GIFTS) runDrop(2, r.cloud.position.clone().add(new V3(0, -0.8, 0)), 7);
+  if(r.tickles <= TICKLE_GIFTS) runDrop(2, r.cloud.position.clone().add(new V3(0, -0.8, 0)), 7*RUN_K);
   tipDone('tickle'); mgHint(''); gEv('rtk');
 }
 function cloudStep(d, dt){
@@ -592,7 +618,7 @@ function cloudStep(d, dt){
     if(near && !r.tickleHinted && !tipSeen('tickle') && !r.slow){ r.tickleHinted = true; runSayHint(L('Догнали Тучку! Нажми на неё — пощекочи 👆', 'You caught up! Tap the Cloud to tickle it 👆'), 3000); }
     if(r.gap > 12) r.tickleHinted = false;
     // снежки
-    if(r.z > 10 && r.z < r.lv.len - 22 && !r.slow){
+    if(r.z > 10 && r.z < r.lv.len - 22*RUN_K && !r.slow){
       r.throwT -= d;
       if(r.throwT < 0.6 && !r.windup){ r.windup = true; sfx.grr(); floatText(L('Ррр!', 'Grrr!'), c.position.clone().add(new V3(0, 1.1, 0)), '#6B6A7E'); }
       if(r.throwT <= 0){ r.windup = false; const [a, b] = r.lv.chase.every; r.throwT = a + Math.random()*(b - a); cloudThrow(); }
@@ -653,21 +679,21 @@ function runStep(dt){
   // обучение: перед первым сугробом, пузырём, ракушками на другой полосе и снежком время почти замирает, пока не сделаешь
   if(r.state === 'go' && !r.slow){
     const d0 = r.drifts[0], b0 = r.bubbles[0], l0 = (r.lines || []).find(l => l.ln !== 0 && l.z > r.z);
-    if(!r.taught.jump && d0 && d0.z - r.z < 2.9 && d0.z > r.z && !r.air) r.slow = 'jump';   // прыжок перелетает сугроб, если до него 0,9…3 м
-    else if(!r.taught.fish && b0 && !b0.free && b0.z - r.z < 8 && b0.z > r.z) r.slow = 'fish';
-    else if(!tipSeen('lane') && l0 && l0.z - r.z < 6.5 && r.lane !== l0.ln && !r.air){ r.slow = 'lane'; r.slowLn = l0.ln; }
-    else { const a0 = r.arches.find(a => !a.hit && a.z > r.z); if(!tipSeen('duck') && a0 && a0.z - r.z < 3.6 && !r.air && r.duck <= 0) r.slow = 'duck'; }
+    if(!r.taught.jump && d0 && d0.z - r.z < r.sp*0.55 && d0.z > r.z && !r.air) r.slow = 'jump';   // прыжок перелетает сугроб, если до него ехать 0,2…0,58 с
+    else if(!r.taught.fish && b0 && !b0.free && b0.z - r.z < 8*RUN_K && b0.z > r.z) r.slow = 'fish';
+    else if(!tipSeen('lane') && l0 && l0.z - r.z < 6.5*RUN_K && r.lane !== l0.ln && !r.air){ r.slow = 'lane'; r.slowLn = l0.ln; }
+    else { const a0 = r.arches.find(a => !a.hit && a.z > r.z); if(!tipSeen('duck') && a0 && a0.z - r.z < 3.6*RUN_K && !r.air && r.duck <= 0) r.slow = 'duck'; }
   }
   if(r.slow === 'duck' && !r.arches.some(a => !a.hit && a.z > r.z)){ r.slow = null; mgHint(''); }
   const p0 = r.pengs.find(p => p.z > r.z);
-  if(r.state === 'go' && p0 && !p0.told && p0.z - r.z < 14){ p0.told = true; if(!tipSeen('peng')){ tipDone('peng'); runSayHint(L('Пингвин катается! Перепрыгни или объедь 🐧', 'A penguin is sliding! Jump over or go around 🐧'), 2400); } }
+  if(r.state === 'go' && p0 && !p0.told && p0.z - r.z < 14*RUN_K){ p0.told = true; if(!tipSeen('peng')){ tipDone('peng'); runSayHint(L('Пингвин катается! Перепрыгни или объедь 🐧', 'A penguin is sliding! Jump over or go around 🐧'), 2400); } }
   if(r.slow === 'fish' && (r.bubbles[0].free || r.bubbles[0].z < r.z - 0.5)){ r.slow = null; r.taught.fish = true; mgHint(''); }
   if(r.slow === 'lane' && !(r.lines || []).some(l => l.ln === r.slowLn && l.z > r.z - 1)){ r.slow = null; mgHint(''); }
   if(r.slow === 'snow' && !r.snowballs.some(sb => !sb.done)){   // снежок упал: дальше без замедления
     r.slow = null; tipDone('snow');
     runSayHint(r.lane !== r.slowLn ? L('Увернулись! 👍', 'Dodged it! 👍') : L('Прыгай или уезжай в сторону ⬅️ ➡️', 'Jump or swipe aside ⬅️ ➡️'), 1800);
   }
-  const ts = r.slow ? (r.slow === 'jump' && r.drifts[0].z - r.z < 1.6 ? 0.04 : r.slow === 'duck' ? 0.06 : r.slow === 'lane' ? 0.1 : 0.12) : 1, d = dt*ts;
+  const ts = r.slow ? (r.slow === 'jump' && r.drifts[0].z - r.z < r.sp*0.3 ? 0.04 : r.slow === 'duck' ? 0.06 : r.slow === 'lane' ? 0.1 : 0.12) : 1, d = dt*ts;
   const z0 = r.z;   // где был малыш кадр назад: ракушки и сугробы проверяем на всём пройденном отрезке
   if(r.state === 'go' || r.state === 'end'){
     if(r.boost > 0) r.boost -= d;
@@ -712,7 +738,7 @@ function runStep(dt){
     }
     for(const b of r.boosts) if(!b.used && b.z > z0 - 1.1 && b.z < r.z + 1.1 && r.y < 0.4 && Math.abs(r.x - b.ln*LANE) < 0.65) runBoost(b);
     const b0 = r.boosts.find(b => !b.used && b.z > r.z);
-    if(b0 && !b0.hinted && !tipSeen('boost') && b0.z - r.z < 9 && !r.slow){ b0.hinted = true; runSayHint(L('Впереди стрелки — заезжай на них 🚀', 'Arrows ahead — ride over them 🚀'), 2400); }
+    if(b0 && !b0.hinted && !tipSeen('boost') && b0.z - r.z < 9*RUN_K && !r.slow){ b0.hinted = true; runSayHint(L('Впереди стрелки — заезжай на них 🚀', 'Arrows ahead — ride over them 🚀'), 2400); }
   }
   BOOST_TEX.offset.y = (BOOST_TEX.offset.y - dt*1.6) % 1;
   // ракушки
@@ -746,9 +772,10 @@ function runStep(dt){
   // вода и камера едут следом. На узком экране (телефон стоя) камера отъезжает дальше, чтобы видеть все три полосы
   runWater.position.set(RUN_POS.x, -0.05, pos.z - 30);
   const ck = petK() - 1;   // подрос — камера выше и дальше, чтобы малыш не закрывал дорожку
-  const far = Math.max(1, Math.min(1.4, 0.6/camera.aspect)), zoom = Math.max(0, r.sp/(r.lv.sp ? r.lv.sp[0] : RUN_SPEED) - 1)*1.2;
+  const far = Math.max(1, Math.min(1.4, 0.6/camera.aspect)), fast = Math.max(0, r.sp/(r.lv.sp ? r.lv.sp[0] : RUN_SPEED) - 1), zoom = fast*1.2;
+  r.dip = (r.dip || 0) + ((reduced ? 0 : Math.min(0.75, fast*0.9)) - (r.dip || 0))*Math.min(1, dt*2.5);   // чем быстрее, тем ниже камера: лёд ближе — кажется быстрее
   const cx = RUN_POS.x + r.x*0.55;
-  runCam.pos.set(cx + 0.3, (4.6 + ck*4.5)*far**1.8 + Math.max(0, r.y)*0.35, pos.z + (10.5 + ck*6)*far + zoom);
+  runCam.pos.set(cx + 0.3, (4.6 + ck*4.5)*far**1.8 - r.dip*far + Math.max(0, r.y)*0.35, pos.z + (10.5 + ck*6)*far + zoom);
   runCam.look.set(RUN_POS.x + r.x*0.75, 0.9 + ck*0.6 + Math.max(0, r.y)*0.3, pos.z - 7 - ck*2 - (far - 1)*6);
   if(r.state === 'end'){   // на финише камера облетает малыша спереди — видно, как он радуется
     r.endK = Math.min(1, (r.endK || 0) + dt*0.8); const k = ease.io(r.endK), sc = petScale();
@@ -760,9 +787,28 @@ function runStep(dt){
       runCam.look.lerp(pos.clone().add(new V3(0, -0.9 + 0.5*sc, 0)), k);   // малыш повыше: внизу окошко с итогами
     }
   }
+  runLinesStep(r, d);
   runHud();
   // финиш
   if(r.state === 'go' && r.z >= r.lv.len){ r.state = 'end'; r.boost = 0; r.slow = null; mgHint(''); runFinishFx(); }
+}
+// ощущение скорости: снежные штрихи по бокам дорожки (один объект, без новых частиц), на ускорителе длиннее и ярче. «Меньше движения» — без них
+const RUN_LN = 34; let runLines = null;
+function runLinesStep(r, dt){
+  if(reduced || r.state === 'ready'){ if(runLines) runLines.visible = false; return; }
+  if(!runLines){
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RUN_LN*18), 3));
+    runLines = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:0xFFFFFF, transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide, fog:false}));
+    runLines.frustumCulled = false; runLines.userData.p = [...Array(RUN_LN)].map((_, i) => ({sd:i % 2 ? 1 : -1, x:2.3 + Math.random()*3.4, y:0.3 + Math.random()*2.6, z:Math.random()*30})); runRoot.add(runLines);
+  }
+  const k = Math.max(0, Math.min(1, (r.sp - 5.5)/9)), L0 = 0.5 + k*2.4, a = runLines.geometry.attributes.position, w = 0.035;
+  runLines.visible = k > 0; runLines.material.opacity += ((k ? 0.35 + k*0.55 : 0) - runLines.material.opacity)*Math.min(1, dt*5);
+  runLines.userData.p.forEach((p, i) => {
+    p.z -= r.sp*1.25*dt; if(p.z < -4){ p.z += 30; p.x = 2.3 + Math.random()*3.4; p.y = 0.3 + Math.random()*2.6; }   // мир и так едет навстречу — штрихи ещё чуть быстрее
+    const x = RUN_POS.x + p.sd*p.x, z = RUN_POS.z - r.z - p.z, y = p.y;
+    a.array.set([x - w, y, z, x + w, y, z, x + w, y, z - L0, x - w, y, z, x + w, y, z - L0, x - w, y, z - L0], i*18);
+  });
+  a.needsUpdate = true;
 }
 function runFinishFx(){
   const s = petSeal, p = R.finish.position.clone().add(new V3(0, 2.6, 0));
@@ -886,7 +932,7 @@ async function petRun(s, id){
   if(GL) gullRunEnd();
   runQuit = null; runBtn(false);
   flash();
-  runRoot.visible = false; runCam.on = false; homeLights(false);
+  runRoot.visible = false; runCam.on = false; homeLights(false); if(runLines) runLines.visible = false;
   if(R){ runRoot.remove(R.grp); R = null; } runHudEl = null;
   s.root.position.copy(PET_SPOT); s.root.rotation.set(0, 0, 0); s.inner.rotation.set(0, 0, 0); s.inner.position.set(0, 0, 0); s.inner.scale.set(1, 1, 1); s.wobble = 0; s.flap = 0;
   camOff.copy(cam0); camOffWant.copy(cam0);

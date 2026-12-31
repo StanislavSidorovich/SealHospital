@@ -528,7 +528,7 @@ function frame(ts){
   }
   shiftTick(t, dt);
   const at0 = twPlace; if(at0 === 'hosp') twPlace = 'free';   // малыш, почта, Пинг живут сами: пауза больницы (mgPark) их не касается
-  petTick(t, dt); walkTick(t); homeTick(t, dt); mailTick(t, dt); advTick(t, dt); if(typeof gsTick === 'function') gsTick(t, dt);
+  petTick(t, dt); walkTick(t); homeTick(t, dt); joyTick(); mailTick(t, dt); advTick(t, dt); if(typeof gsTick === 'function') gsTick(t, dt);
   if(typeof holTick === 'function') holTick(t, dt);
   if(typeof nbTick === 'function') nbTick(t, dt);   // сосед Пинг (js/neighbors.js)   // старый index.html из кеша может ещё не знать про holidays.js
   if(typeof gullIsleTick === 'function') gullIsleTick(t, dt);   // чайка напарника порхает над уголком (js/gull.js)

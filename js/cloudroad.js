@@ -10,7 +10,8 @@
    Напарник: папа по сети, Пинг (сам уворачивается и идёт в ворота рядом с тобой) или без напарника.
    Подключается после coop.js. */
 const CR_POS = new V3(-800, 0, 0);
-const CR_LEN = 170, CR_SPEED = 6, CR_BOOST = 1.45, CR_BT = 2.2;
+const CR_K = 1.2;   // 31.12: быстрее на 20 % (было 6 м/с, 170 м); дорога во столько же раз длиннее — время на реакцию прежнее
+const CR_LEN = 170*CR_K, CR_SPEED = 6*CR_K, CR_BOOST = 1.45, CR_BT = 2.2;
 const CR_LN = 1.05, CR_W = 4.9, CR_SC = 0.42;
 const CR_G = 22, CR_VY = 8.2;
 const CR_SNOW_T = 2.3;                  // как часто Туча кидает снежок
@@ -128,7 +129,7 @@ function crLayout(seed, T = CR_DAYS[0]){
   L0.gates.push({z:34, a:1});
   L0.ridges.push({z:44});
   let z = 54, last = '';
-  while(z < CR_LEN - 16){
+  while(z < CR_LEN/CR_K - 16){
     const k = r();
     if(k < c1 && last !== 'drift'){
       const a = ln(), b = !T.pair && r() < 0.5 ? null : (a + 1 + Math.floor(r()*3)) % 4;
@@ -138,8 +139,9 @@ function crLayout(seed, T = CR_DAYS[0]){
     else if(k < c3 && (last !== 'gate' || T.rep === 'gate')){ L0.gates.push({z, a:Math.floor(r()*3)}); last = 'gate'; }
     else { line(z - 2, ln()); last = 'shells'; }
     if(last !== 'shells' && r() < more) line(z + 2.5, ln(), 3);
-    z += 7 + r()*3;
+    z += 8 + r()*2;   // на ускорении между рядами не меньше 0,9 с
   }
+  for(const k in L0) for(const o of L0[k]) o.z *= CR_K;
   return L0;
 }
 
@@ -191,9 +193,9 @@ function crSnow(tz, ln){
 }
 function crThrow(){
   const tgt = crPals()[Math.floor(Math.random()*crPals().length)], ln = Math.random() < 0.75 ? tgt.ln : Math.floor(Math.random()*4);
-  let tz = CR.z + 10;
-  const busy = z => CR.L.ridges.some(d => Math.abs(d.z - z) < 3) || CR.L.gates.some(g => Math.abs(g.z - z) < 3) || CR.L.drifts.some(d => Math.abs(d.z - z) < 2.5 && d.ln === ln);
-  for(let i = 0; i < 4 && busy(tz); i++) tz += 2;
+  let tz = CR.z + Math.max(10*CR_K, CR.sp*1.7);
+  const busy = z => CR.L.ridges.some(d => Math.abs(d.z - z) < 3*CR_K) || CR.L.gates.some(g => Math.abs(g.z - z) < 3*CR_K) || CR.L.drifts.some(d => Math.abs(d.z - z) < 2.5*CR_K && d.ln === ln);
+  for(let i = 0; i < 4 && busy(tz); i++) tz += 2*CR_K;
   if(busy(tz) || tz > CR_LEN - 8) return;
   crSnow(tz, ln);
   if(CR.mode === 'net') netSend({t:'crs', tz:+tz.toFixed(2), ln});
@@ -217,15 +219,15 @@ function crAI(p, dt){
   if(p.tumble > 0) return;
   const z = CR.z, me = CR.me;
   // прыжок: валик или сугроб на своей полосе совсем рядом
-  const need = CR.L.ridges.some(r => r.z - z > 1.1 && r.z - z < 2.1) || CR.L.drifts.some(d => d.ln === p.ln && d.z - z > 1.1 && d.z - z < 2.0 && !d.hit.has('pal'));
+  const need = CR.L.ridges.some(r => r.z - z > 1.1 && r.z - z < 2.4) || CR.L.drifts.some(d => d.ln === p.ln && d.z - z > 1.1 && d.z - z < 2.3 && !d.hit.has('pal'));
   if(need && !p.air && Math.random() < 0.93) crJump(p);
   if((p.aiT -= dt) > 0) return;
   p.aiT = 0.28 + Math.random()*0.12;
   const score = l => {
     let s = 0;
-    for(const d of CR.L.drifts) if(d.ln === l && d.z - z > 0.5 && d.z - z < 7) s -= 10;
-    for(const sb of CR.snow) if(sb.ln === l && sb.tz - z < 8) s -= 8;
-    const g = CR.L.gates.find(g => !g.used && g.z - z > 1 && g.z - z < 14);
+    for(const d of CR.L.drifts) if(d.ln === l && d.z - z > 0.5 && d.z - z < 7*CR_K) s -= 10;
+    for(const sb of CR.snow) if(sb.ln === l && sb.tz - z < 8*CR_K) s -= 8;
+    const g = CR.L.gates.find(g => !g.used && g.z - z > 1 && g.z - z < 14*CR_K);
     if(g && (l === g.a || l === g.a + 1)){ s += 4; if(me.ln === g.a || me.ln === g.a + 1) s += me.ln === l ? -6 : 5; }
     if(Math.abs(l - me.ln) === 1) s += 2; if(l === me.ln) s -= 3;
     for(const sh of CR.L.shells) if(!sh.got && sh.ln === l && sh.z - z > 0 && sh.z - z < 6) s += 0.6;
