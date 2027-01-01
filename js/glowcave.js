@@ -6,11 +6,16 @@
         по лучу; на том берегу — второе зеркало, теперь держит тот, кто перешёл. Упал — светлячки вернут на берег;
      🧗 высокий уступ с зеркалом: Прыгун — только с головы Силача; луч растопит стену;
      💎 последняя дверь: два луча сразу — Силач держит зеркало внизу, Прыгун — на уступе. Вся пещера засияет,
-        и мама Лучика придёт по светлому ходу.
+        и откроется ход к маме — но в нём темно.
+   Финал «Солнечный зайчик» 🐰: 💪 Силач носит ледяное зеркало и ходит под солнечным лучом, 🦘 Прыгун на уступе ловит
+   от него свет и водит зайчика по полу, а Лучик бежит за зайчиком, как котёнок. Нет луча или зайчик далеко — ждёт.
+   Между участками Силач раскапывает завал, Прыгун скачет поверху на второй уступ; там луч ползёт быстрее.
+   Потом солнышко садится… и Лучик светится сам: теперь он ведёт вас к маме.
    3 жемчужинки 🦪: высоко над световым мостом (Прыгун, двойной прыжок), на дне лужи (Силач ныряет),
    над уступом с зеркалом (Прыгун с уступа).
    Физика, пузыри, кнопки, сеть и итоги — общие, в rescue.js; тут только сам уровень (RS_LVS.glow).
-   Сеть: кто держит зеркало — видно по тюленю (qp.h); повернули зеркало — qmir; Лучик свободен — qglfree.
+   Сеть: кто держит зеркало — видно по тюленю (qp.h); повернули зеркало — qmir; Лучик свободен — qglfree;
+   финал — qgcs (хозяин), qgcz (зайчик), qgcdig (завал), qglhome.
    Подключается после blizzard.js. */
 const GC = {
   ground:[[-3, 18, -3.2, 0], [28, 36.5, -3.2, 0], [39.5, 84, -3.2, 0]],
@@ -31,9 +36,10 @@ const GC = {
   pearls:[{x:23, y:3.3}, {x:38, y:-2.75}, {x:34.2, y:5.9}],
   spot:32.6,                                                // где встать Силачу под уступом
   pup:57.8, mom:81.6, momTo:80.3,
-  esc:{x0:62.5, end:78, pile:[70, 71.2, 0, 2.7]}              // финал: ход к маме, сыплются сосульки, завал
+  // финал, два участка: x0–x1 — путь Лучика, lens — уступ Прыгуна (top — верх), sun — между чем ползёт луч; dark — отсюда темно
+  esc:{dark:58, end:78, pile:[67, 68.2, 0, 2.7], seg:[{x0:57.5, x1:66, lens:65, top:2, sun:[58.4, 62.9]}, {x0:66, x1:74.6, lens:74.3, top:2, sun:[69.4, 72.6]}]}
 };
-const GC_ICE = {every:0.95, warn:0.75, dig:3};                 // сосульки: как часто, сколько видна тень; сколько копать завал
+const GC_ICE = {dig:3};                                       // сколько копать завал
 const GC_DARK = {hemi:0.3, sun:0.26};
 
 /* ---------- постройка ---------- */
@@ -73,7 +79,7 @@ function gcBuild(){
   }
   GCW.deco = [];
   for(let x = 0; x < 82; x += 3.6 + R()*3){
-    const cl = gcCluster(3, 0.9 + R()*0.7, GC_MAT.dim); cl.g.position.copy(rsAt(x, 0.6 + R()*5.5, -6.3)); gcRoot.add(cl.g); GCW.deco.push(cl);
+    const cl = gcCluster(3, 0.9 + R()*0.7, GC_MAT.dim); cl.g.position.copy(rsAt(x, 0.6 + R()*5.5, -6.3)); gcRoot.add(cl.g); cl.x = x; GCW.deco.push(cl);
   }
   // пол, берега, уступы, снежно-лиловые шапки
   for(const g of G.ground){ gcBox(g[0], g[1], g[2], g[3], GC_MAT.ice); gcBox(g[0] + 0.02, g[1] - 0.02, g[3] - 0.02, g[3] + 0.1, GC_MAT.cap, 1.14); }
@@ -112,12 +118,29 @@ function gcBuild(){
     const cl = gcCluster(3, c.door == null ? 0.55 : 0.75, GC_MAT.dim); cl.g.position.copy(rsAt(c.x, c.y - 0.3, GC_Z)); gcRoot.add(cl.g);
     return {...c, cl, lit:false, was:false};
   });
-  // финал: завал в ходе и ледяная плита над Силачом (сосульки о неё разбиваются)
+  // финал: завал в ходе, ледяное зеркало над Силачом, луч, зеркальца на уступах, зайчик
   const pl = G.esc.pile; GCW.pile = {o:new THREE.Group(), n:0, s:{x0:pl[0], x1:pl[1], y0:pl[2], y1:pl[3], k:'pile'}};
   for(let i = 0; i < 7; i++){ const r = addOutline(new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + R()*0.25), GC_MAT.rock), 1.05); r.position.set((R() - 0.5)*0.8, 0.4 + (i % 3)*0.75, (R() - 0.5)*1.2); GCW.pile.o.add(r); }
   GCW.pile.o.position.copy(rsAt((pl[0] + pl[1])/2, 0)); gcRoot.add(GCW.pile.o);
   GCW.slab = gcBox(-0.8, 0.8, 0, 0.16, GC_MAT.door, 0.7); GCW.slab.visible = false;
-  GCW.ices = []; GCW.iceId = 0;
+  for(const s of G.esc.seg){ gcBox(s.lens - 0.8, s.lens + 0.8, s.top - 0.3, s.top, GC_MAT.ice); gcBox(s.lens - 0.78, s.lens + 0.78, s.top - 0.02, s.top + 0.1, GC_MAT.cap, 1.14); }
+  GCW.shaft = new THREE.Mesh(GC_BOX, GC_SUN.clone()); GCW.shaft.material.color.set(0xFFE6A0); GCW.shaft.renderOrder = 3; gcRoot.add(GCW.shaft);
+  GCW.spot = glow(0xFFF0B0, 2.4); gcRoot.add(GCW.spot);
+  const lens = () => { const g = new THREE.Group(), d = addOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 20), GC_MAT.mirror), 1.1); d.rotation.x = Math.PI/2; g.add(d);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 6, 20), GC_MAT.rim); g.add(r); const gl = glow(0xFFF6C8, 1); gl.position.z = -0.1; g.add(gl); gcRoot.add(g); return g; };
+  GCW.lens = G.esc.seg.map(s => { const g = lens(); g.position.copy(rsAt(s.lens, s.top + 0.45, 0.2)); return g; });
+  GCW.hand = lens();
+  const ray = r => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6), GC_CORE); o.renderOrder = 3; gcRoot.add(o); return o; };
+  GCW.ray1 = ray(0.05); GCW.ray2 = ray(0.04);
+  GCW.bun = new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(128, g => {   // солнечный зайчик: ушки, мордочка, хвостик
+    g.fillStyle = '#FFE27A'; g.strokeStyle = '#3B3A4A'; g.lineWidth = 7; g.lineJoin = 'round';
+    const el = (x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.stroke(); g.fill(); };
+    el(24, 88, 12, 12); el(56, 88, 34, 26); el(78, 34, 9, 24, -0.2); el(98, 36, 9, 24, 0.25); el(88, 68, 25, 22);
+    g.beginPath(); g.ellipse(58, 90, 28, 20, 0, 0, 7); g.fill();
+    g.fillStyle = '#3B3A4A'; g.beginPath(); g.arc(94, 66, 4.5, 0, 7); g.fill(); g.fillStyle = '#FF9BB8'; g.beginPath(); g.arc(102, 76, 5, 0, 7); g.fill();
+  }), transparent:true, depthWrite:false})); GCW.bun.renderOrder = 5; gcRoot.add(GCW.bun);
+  GCW.bunG = glow(0xFFE27A, 2.2); GCW.bunG.renderOrder = 4; gcRoot.add(GCW.bunG);
+  GCW.pupG = glow(0xFFF3A8, 3.4); gcRoot.add(GCW.pupG);
   // мост из света и пул лучей
   GCW.bridge = {on:false, grace:0, s:{...G.bridge, k:'bridge'}};
   GCW.beams = [];
@@ -128,12 +151,13 @@ function gcReset(){
   for(const d of GCW.doors){ d.k = 0; d.open = false; d.o.scale.y = 1; d.o.visible = true; }
   for(const m of GCW.mirrors){ m.on = false; m.act = false; m.a = 0; }
   for(const c of GCW.crystals){ c.lit = c.was = false; gcLight(c.cl, false); }
-  for(const c of GCW.deco) gcLight(c, false);
+  for(const c of GCW.deco){ gcLight(c, false); c.on = false; }
   Object.assign(GCW.bridge, {on:false, grace:0});
-  GCW.pairT = 0; GCW.shine = 0; GCW.esc = 0; GCW.iceT = 1;
+  GCW.pairT = 0; GCW.shine = 0; GCW.esc = 0;
+  Object.assign(GCW, {escT:0, sun:GC.esc.seg[0].sun[0], sunK:0, sunT:0, bx:0, bxS:null, lit:false, pg:0, sendT:0, zT:0});
+  for(const k of ['shaft', 'spot', 'hand', 'ray1', 'ray2', 'bun', 'bunG', 'pupG']) GCW[k].visible = false;
+  for(const g of GCW.lens) g.visible = false;
   GCW.pile.n = 0; GCW.pile.o.visible = true; GCW.pile.o.scale.setScalar(1); GCW.slab.visible = false;
-  for(const c of GCW.ices){ gcRoot.remove(c.o); gcRoot.remove(c.sh); }
-  GCW.ices.length = 0;
   gcSync();
 }
 function gcLight(cl, on){
@@ -203,7 +227,6 @@ function gcWorld(dt){
   const lit = i => W.crystals.filter(c => c.door === i).every(c => c.lit);
   for(let i = 0; i < 2; i++) if(!W.doors[i].open && lit(i)) gcMelt(i);
   if(!W.esc && Q.st === 'go'){ W.pairT = lit(2) ? W.pairT + dt : 0; if(W.pairT > 0.35) gcFree(); }
-  if(W.esc === 2) gcIces(dt);
   for(const d of W.doors) if(d.open && d.k < 1){ d.k = Math.min(1, d.k + dt*0.9); if(Math.random() < dt*14) emit(TEX.puff, rsAt(d.x0 + Math.random()*(d.x1 - d.x0), 0.2 + Math.random()*2, 0.8), {v:new V3(0, 0.6, 0), life:0.6, size:0.35}); }
   // мост из света: горит, пока светит луч над пропастью; погас — ещё миг мигает
   const B = W.bridge, on = W.mirrors[1].act || W.mirrors[2].act;
@@ -252,7 +275,8 @@ function gcAct(me){
   if(me.bub || me.air) return null;
   if(GCW.esc){
     const pl = GC.esc.pile;
-    return me.role === 'strong' && GCW.pile.n < GC_ICE.dig && me.x > pl[0] - 1.1 && me.x < pl[0] ? {k:'dig', ic:'⛏️', aria:L('Копать', 'Dig')} : null;
+    if(me.role === 'jump') return !me.climb && GCW.esc > 1 && GCW.esc < 4 && gcNearLens(me) ? {k:'lens', ic:'🪞', aria:L('Взять зеркальце', 'Take the mirror')} : null;
+    return me.role === 'strong' && GCW.pile.n < GC_ICE.dig && GCW.esc > 2 && me.x > pl[0] - 1.1 && me.x < pl[0] ? {k:'dig', ic:'⛏️', aria:L('Копать', 'Dig')} : null;
   }
   const i = GCW.mirrors.findIndex(m => gcNear(me, m));
   if(i < 0) return null;
@@ -260,6 +284,7 @@ function gcAct(me){
 }
 function gcDoAct(p, k){
   if(k === 'dig'){ if(p.role === 'strong' && now - (p.digT || 0) > 0.25){ p.digT = now; p.face = 1; gcDig(); } return; }
+  if(k === 'lens'){ gcTake(p); return; }
   const i = GCW.mirrors.findIndex(m => gcNear(p, m)); if(i < 0) return;
   const m = GCW.mirrors[i];
   if(k === 'turn') gcTurn(i);
@@ -293,15 +318,11 @@ function gcWalker(o, dt, y){
 function gcStep(dt, go){
   const P = Q.pup; if(!P) return;
   if(!GCW.esc && now > P.callT && Q.me.x > 42){ P.callT = now + 4 + Math.random()*2; floatText(L('Темно… Ма-ма!', 'It\'s dark… Mo-om!'), rsAt(P.x, 1.6), '#6B6A7E'); sfx.mama(); }
-  P.s.flap = P.happy > now || Q.won || P.on ? 1 : 0;
-  const S = P.on && rsBoth().find(o => o.role === 'strong');   // Лучик едет у Силача на спине
-  if(S){ P.x = S.x - 0.1*S.face; P.face = S.face; P.s.root.position.copy(rsAt(P.x, S.y + 0.55, 0.05)); P.s.root.rotation.y = S.face*1.1; updateSeal(P.s, now, dt); }
-  else gcWalker(P, dt, 0);
-  const E = GC.esc;
-  if(GCW.esc === 2 && !Q.cage){
-    if(now > (Q.gcCallT || 0)){ Q.gcCallT = now + 5; floatText(L('Лучик! Сюда!', 'Little Ray! Over here!'), rsAt(GC.mom, 2.2), '#D9527E'); }
-    if(go && rsBoth().every(s => s.x > E.end && !s.bub)) gcHome();
-  }
+  P.s.flap = P.happy > now || Q.won ? 1 : 0;
+  if(GCW.esc >= 2 && !Q.cage) gcEscStep(dt, go);
+  else if(Q.cage){ GCW.pupG.position.copy(P.s.root.position).add(new V3(0, 0.45, -0.3)); for(const c of GCW.deco) if(!c.on){ c.on = true; gcLight(c, true); } }
+  gcWalker(P, dt, 0);
+  if(GCW.esc >= 2 && !Q.cage && now > (Q.gcCallT || 0)){ Q.gcCallT = now + 9; floatText(L('Лучик! Сюда!', 'Little Ray! Over here!'), rsAt(GC.mom, 2.2), '#D9527E'); }
   gcWalker(Q.gcMom, dt, 0);
   // жемчужинка над уступом: подскажем (один раз)
   const me = Q.me;
@@ -319,57 +340,142 @@ async function gcFree(remote){
   mgHint(L('Пещера засияла! ✨', 'The cave is shining! ✨')); Q.hintT = now + 3;
   // вся пещера сияет: кристаллы на стенах загораются волной, становится светло
   W.shine = 1;
-  W.deco.forEach((c, i) => wait(0.05*i).then(() => { if(Q){ gcLight(c, true); if(i % 3 === 0) sfx.tick(); } }));
-  tween(1.6, k => { HEMI.intensity = GC_DARK.hemi + (0.62 - GC_DARK.hemi)*k; sun.intensity = GC_DARK.sun + (0.58 - GC_DARK.sun)*k; }, ease.io);
+  W.deco.forEach((c, i) => wait(0.05*i).then(() => { if(Q && c.x < GC.esc.dark){ c.on = true; gcLight(c, true); if(i % 3 === 0) sfx.tick(); } }));
+  tween(1.6, k => { if(W.esc === 1) HEMI.intensity = GC_DARK.hemi + (0.62 - GC_DARK.hemi)*k, sun.intensity = GC_DARK.sun + (0.58 - GC_DARK.sun)*k; }, ease.io);
   for(const p of rsBoth()) p.hold = false;
   await wait(1.1); if(!Q) return;
-  P.happy = now + 3; P.tx = 56.8; P.run = true;
+  if(W.esc === 1){ P.happy = now + 3; P.tx = 56.8; P.run = true; }
   floatText(L('Светло! Как красиво!', 'It\'s bright! So pretty!'), rsAt(P.x, 1.7), '#D9527E');
   burst(TEX.heart, rsAt(P.x, 0.9), 12, 2, 0.3);
   await wait(1.4); if(!Q) return;
-  // пещера дрожит: открывается ход к маме, Лучик забирается Силачу на спину
+  // пещера дрожит: открывается ход к маме, а там темно — Лучику страшно
+  if(W.esc !== 1) return;
   sfx.thud(); sfx.gloom(); gcMelt(3);
-  floatText(L('Ой! Пещера дрожит!', 'Oh! The cave is shaking!'), rsAt(58, 3), '#3B3A4A');
-  for(let i = 0; i < 8; i++) emit(TEX.puff, rsAt(52 + i*1.5, GC.top - 0.3, 0), {v:new V3(0, -1.5, 0), life:0.8, size:0.35});
-  P.on = true; P.run = false; P.tx = null;
-  floatText(L('Я с тобой! Бежим к маме!', 'I\'m with you! Let\'s run to mom!'), rsAt(P.x, 1.7), '#D9527E');
-  W.slab.visible = true; W.esc = 2; W.iceT = 1.2;
-  Q.hintT = 0;
+  for(let i = 0; i < 8; i++) emit(TEX.puff, rsAt(55 + i*1.5, GC.top - 0.3, 0), {v:new V3(0, -1.5, 0), life:0.8, size:0.35});
+  floatText(L('Там мама! Но там темно…', 'Mom is there! But it\'s dark…'), rsAt(P.x, 1.7), '#D9527E');
+  P.run = false; P.tx = null;
+  if(gcHost()) gcEscGo(2);
 }
-// сосульки: сначала тень и дрожь под потолком, потом падает; о плиту Силача — разбивается
-function gcIces(dt){
-  const W = GCW, E = GC.esc, host = Q.mode !== 'net' || net.host;
-  if(host && !Q.cage && Q.st === 'go' && (W.iceT -= dt) <= 0){
-    W.iceT = GC_ICE.every*(0.8 + Math.random()*0.4);
-    const t = rsBoth().filter(s => s.x > E.x0 - 1 && !s.bub), s = t[Math.floor(Math.random()*t.length)];
-    if(s){ const x = Math.max(E.x0, Math.min(E.end + 1, s.x + (Math.random() - 0.3)*3)); gcIce(++W.iceId, x); }
+/* ---------- финал: солнечный зайчик ----------
+   В ходе к маме темно, Лучик идёт только по свету. W.esc: 2 — первый участок, 3 — второй, 4 — солнышко село, 5 — Лучик светится и ведёт сам.
+   💪 Силач носит ледяное зеркало над головой и ходит за солнечным лучом W.sun: встал под него — свет летит к Прыгуну.
+   🦘 Прыгун на уступе берёт зеркальце 🪞 и ◀ ▶ водит зайчика W.bx по полу; Лучик бежит за ним, но далеко убежал зайчик — теряет.
+   Кто решает: этап, луч и где Лучик — хозяин (qgcs 10 раз в секунду, этап только вперёд); зайчик — Прыгун (qgcz); завал — Силач (qgcdig). */
+const gcSeal = r => rsBoth().find(p => p.role === r);
+const gcSeg = () => GC.esc.seg[Math.min(1, Math.max(0, GCW.esc - 2))];
+const gcHost = () => Q.mode !== 'net' || net.host;
+// свет есть: Силач под лучом, Прыгун с зеркальцем
+const gcSunOn = S => !!S && !S.bub && !S.gone && GCW.sunK > 0.5 && Math.abs(S.x - GCW.sun) < 0.85;
+const gcAim = J => !!J && !J.bub && J.climb;
+function gcNearLens(p){ const s = gcSeg(); return !p.air && Math.abs(p.x - s.lens) < 1 && Math.abs(p.y - s.top) < 0.3; }
+function gcTake(p){
+  const s = gcSeg(); if(p.climb || p.role !== 'jump' || GCW.esc > 3 || GCW.esc < 2 || !gcNearLens(p)) return;
+  p.climb = true; p.hold = false; p.vx = p.vy = 0; p.jq = 0; p.x = s.lens; p.y = s.top; p.face = -1;
+  GCW.bx = Math.max(s.x0, Math.min(s.x1, Q.pup.x + 0.9)); GCW.zT = 0;
+  sfx.sparkle(); floatText(L('Зайчик! 🐰', 'A sun bunny! 🐰'), rsAt(p.x, p.y + 1.5), '#C9A12E'); if(p === Q.me) Q.hintT = now + 0.2;
+}
+function gcAimMove(p, dt){   // Прыгун с зеркальцем стоит, ◀ ▶ водят зайчика; ⬆️ — отложить зеркальце
+  if(GCW.esc < 2 || GCW.esc > 3 || Math.abs(p.x - gcSeg().lens) > 0.6) return false;
+  if(p.jq > 0){ p.jq = 0; p.climb = false; sfx.tick(); return true; }
+  const s = gcSeg(), dir = p === Q.me ? Q.in.dir : p.kind === 'ai' ? p.gcDir || 0 : 0;
+  if(gcSunOn(gcSeal('strong'))) GCW.bx = Math.max(s.x0 - 0.5, Math.min(s.x1 + 0.6, GCW.bx + dir*3*dt));
+  p.vx = p.vy = 0; p.air = false; p.inW = false; if(dir) p.face = Math.sign(GCW.bx - p.x) || 1;
+  return true;
+}
+function gcEscGo(n, remote){   // новый этап (только вперёд)
+  const W = GCW; if(n <= W.esc) return;
+  W.esc = n; W.escT = 0; W.sunT = 0;
+  for(const p of rsBoth()) if(rsLocal(p) && p.climb){ p.climb = false; p.air = true; }
+  Q.hintT = now + 0.2; gcMelt(2); gcMelt(3); Q.pup.tx = null; Q.pup.run = false;   // гость мог ещё досматривать сцену
+  if(n === 2){
+    W.slab.visible = true; W.sun = GC.esc.seg[0].sun[0]; W.sunK = 0;
+  } else if(n === 3){
+    W.sun = GC.esc.seg[1].sun[0]; W.sunK = 0; sfx.ding();
+    floatText(L('Здорово! А теперь дальше!', 'Great! Now onward!'), rsAt(Q.pup.x, 1.7), '#D9527E');
+  } else if(n === 4){
+    sfx.gloom(); floatText(L('Ой… солнышко село', 'Oh… the sun has set'), rsAt(Q.pup.x, 1.8), '#6B6A7E');
+  } else if(n === 5){
+    W.slab.visible = false; sfx.good(); sfx.sparkle(); Q.pup.happy = now + 2.5;
+    burst(TEX.star, rsAt(Q.pup.x, 0.8), 18, 2.4, 0.3);
+    floatText(L('Я сам свечусь! Бежим за мной!', 'I\'m glowing! Follow me!'), rsAt(Q.pup.x, 1.8), '#D9527E');
   }
-  const S = rsBoth().find(o => o.role === 'strong');
-  for(let i = W.ices.length - 1; i >= 0; i--){
-    const c = W.ices[i];
-    c.t += dt;
-    if(c.t < GC_ICE.warn){ c.o.position.copy(rsAt(c.x + Math.sin(c.t*50)*0.04, c.y, 0)); c.sh.scale.setScalar(0.4 + c.t/GC_ICE.warn*0.6); continue; }
-    c.v += 26*dt; c.y -= c.v*dt; c.o.position.copy(rsAt(c.x, c.y, 0));
-    let hit = c.y <= 0.2;
-    if(!hit && S && !S.bub && Math.abs(S.x - c.x) < 0.95 && c.y < S.y + 1.55){   // разбилась о плиту Силача
-      hit = true; sfx.thud(); floatText(L('Бум! 🧊', 'Boom! 🧊'), rsAt(S.x, S.y + 2), '#3E8DB8');
+  if(!remote && Q.mode === 'net') gcState();
+}
+function gcState(){ const W = GCW; netSend({t:'qgcs', e:W.esc, p:+Q.pup.x.toFixed(2), s:+W.sun.toFixed(2), k:+W.sunK.toFixed(2), n:W.pile.n}); }
+function gcHear(m){
+  const W = GCW;
+  if(Q.cage) return;
+  if(!W.esc) gcFree(true);
+  if(m.e > W.esc) gcEscGo(m.e, true);
+  if(m.n > W.pile.n) gcDig(true, m.n);
+  if(m.e === W.esc){ Q.pup.nx = m.p; W.sun = W.sun + (m.s - W.sun)*0.5; W.sunK = m.k; }
+}
+function gcSunStep(dt){   // луч ползёт по потолку туда-сюда; без напарника — ждёт на месте и перескакивает, когда Лучик прошёл полпути
+  const W = GCW, s = gcSeg(), P = Q.pup, two = W.esc === 3;
+  W.sunK = Math.max(0, Math.min(1, W.sunK + (W.esc < 4 ? dt*1.5 : -dt*1.2)));
+  if(W.esc > 3) return;
+  const [a, b] = s.sun, want = P.x > (s.x0 + s.x1)/2;
+  if(Q.mode === 'solo'){ const to = want ? b : a; W.sun += Math.sign(to - W.sun)*Math.min(Math.abs(to - W.sun), dt*2.5); return; }
+  if(gcSunOn(gcSeal('strong')) && gcAim(gcSeal('jump'))) W.sunT += dt*(two ? 1.15 : 0.75);   // стоит, пока вы оба не готовы
+  W.sun = a + (b - a)*(0.5 - 0.5*Math.cos(W.sunT));
+}
+function gcEscStep(dt, go){
+  const W = GCW, E = GC.esc, P = Q.pup, s = gcSeg(), J = gcSeal('jump'), S = gcSeal('strong'), host = gcHost();
+  W.escT += dt;
+  if(host) gcSunStep(dt);
+  const lit = W.esc < 4 && gcSunOn(S), aim = gcAim(J), bun = lit && aim;
+  W.lit = bun;
+  if(go && host){
+    let sp = 0;
+    if(W.esc < 4){
+      const d = W.bx - P.x, stop = W.esc === 3 && W.pile.n < GC_ICE.dig ? E.pile[0] - 0.5 : 99;
+      if(bun && d > -2.4 && d < 2.4 && Math.abs(d) > 0.3){ sp = Math.sign(d)*(W.esc === 3 ? 1.75 : 1.5); P.lost = 0; }
+      else if(bun && Math.abs(d) >= 2.4){ P.lost = (P.lost || 0) + dt; }
+      P.x = Math.min(stop, Math.max(E.seg[0].x0 - 1, P.x + sp*dt));
+      if(P.x >= s.x1 - 0.1) gcEscGo(W.esc + 1);
+    } else if(W.esc === 4){ if(W.escT > 2.2) gcEscGo(5); }
+    else {
+      const to = Math.min(E.end + 2.4, Math.max(P.x, ...rsBoth().map(p => p.x + 1.4)));   // ведёт сам: чуть впереди того, кто быстрее
+      P.x = Math.min(to, P.x + 3.9*dt);
+      const o = Q.mode === 'solo' && Q.pal;   // без напарника второй бежит следом сам — 🔄 не нужно
+      if(o && !o.bub){ const d = Math.max(E.end + 0.2 - o.x, Q.me.x - 0.9 - o.x); if(d > 0){ o.x += Math.min(d, 3.4*dt); o.vx = 2; o.face = 1; } }
+      if(rsBoth().every(p => p.x > E.end && !p.bub)){ gcHome(); return; }
     }
-    if(!hit) for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone && !p.bub && p.inv <= 0 && Math.abs(p.x - c.x) < 0.55 && c.y < p.y + RS_H + 0.1 && c.y > p.y){ hit = true; rsBubble(p); }
-    if(hit){ burst(TEX.star, rsAt(c.x, Math.max(0.2, c.y), 0.4), 6, 1.3, 0.2); if(c.y <= 0.2) sfx.plop(); gcRoot.remove(c.o); gcRoot.remove(c.sh); W.ices.splice(i, 1); }
-  }
-  if(S){ W.slab.position.copy(rsAt(S.x, S.y + 1.35, 0)); W.slab.visible = !S.bub && !S.gone; }
+    if(Q.mode === 'net' && (W.sendT = (W.sendT || 0) - dt) <= 0){ W.sendT = 0.1; gcState(); }
+  } else if(!host && P.nx != null) P.x += (P.nx - P.x)*Math.min(1, dt*10);
+  if(Q.mode === 'net' && J && J.kind !== 'net' && J.climb && (W.zT = (W.zT || 0) - dt) <= 0){ W.zT = 0.1; netSend({t:'qgcz', x:+W.bx.toFixed(2)}); }
+  if(!J || J.kind !== 'net') W.bxS = W.bx; else W.bxS = W.bxS == null ? W.bx : W.bxS + (W.bx - W.bxS)*Math.min(1, dt*12);
+  // Лучик прыгает вслед, в темноте жмётся и зовёт свет
+  const v = (P.x - (P.px ?? P.x))/Math.max(dt, 1e-3); P.px = P.x;
+  if(Math.abs(v) > 0.3){ P.face = Math.sign(v); P.hop += dt*13; P.say = now + 2.5; } else P.hop = 0;
+  if(go && W.esc < 4 && now > (P.say || 0)){ P.say = now + 4; floatText(bun ? L('Где зайчик? Он далеко…', 'Where\'s the bunny? Too far…') : L('Темно… посветите мне!', 'It\'s dark… shine for me!'), rsAt(P.x, 1.6), '#6B6A7E'); }
+  // картинка: луч с потолка → зеркало Силача → зеркальце Прыгуна → зайчик
+  if(S){ W.slab.position.copy(rsAt(S.x, S.y + 1.35, 0)); W.slab.visible = W.esc < 5 && !S.bub && !S.gone; W.slab.material = lit ? GC_MAT.lit : GC_MAT.door; }
+  W.shaft.visible = W.sunK > 0.02; W.shaft.material.opacity = 0.3*W.sunK;
+  const y0 = lit ? S.y + 1.5 : 0.1; W.shaft.scale.set(1.1, GC.top - y0, 0.6); W.shaft.position.copy(rsAt(W.sun, (GC.top + y0)/2, -0.35));
+  W.spot.visible = W.sunK > 0.02 && !lit; W.spot.position.copy(rsAt(W.sun, 0.35, 0.4));
+  W.lens.forEach((g, i) => { g.visible = W.esc < 4 && !(aim && i === Math.min(1, W.esc - 2)); g.rotation.z = Math.sin(now*3)*0.12; });
+  const lens = aim ? rsAt(J.x + 0.1*J.face, J.y + 0.55, 0.75) : null;
+  W.hand.visible = !!lens; if(lens) W.hand.position.copy(lens);
+  gcRayLine(W.ray1, bun && rsAt(S.x, S.y + 1.5, 0.75), lens);
+  const bp = rsAt(W.bxS, 0.34 + Math.abs(Math.sin(now*7))*0.12, 0.9);
+  gcRayLine(W.ray2, bun && lens, bp);
+  W.bun.visible = W.bunG.visible = bun; if(bun){ W.bun.position.copy(bp); W.bunG.position.copy(bp).setZ(bp.z - 0.05); W.bun.scale.set(W.bxS < P.x ? -0.75 : 0.75, 0.75, 1); }
+  // Лучик светится сам; кристаллы загораются там, где он прошёл
+  const gl = W.esc === 5 || Q.cage ? 1 : 0; W.pg = (W.pg || 0) + (gl - (W.pg || 0))*Math.min(1, dt*3);
+  W.pupG.visible = W.pg > 0.02; W.pupG.position.copy(P.s.root.position).add(new V3(0, 0.45, -0.3)); W.pupG.material.opacity = W.pg*(0.8 + Math.sin(now*5)*0.12);
+  for(const c of W.deco) if(!c.on && c.x > E.dark && c.x < P.x + 1.5){ c.on = true; gcLight(c, true); if(go) sfx.tick(); }
+  const day = W.esc === 5 ? Math.max(0.55, Math.min(1, (P.x - 74)/5)) : W.esc === 4 ? 0.1 : 0.55, k = Math.min(1, dt*2.5);
+  HEMI.intensity += (GC_DARK.hemi + (0.62 - GC_DARK.hemi)*day - HEMI.intensity)*k; sun.intensity += (GC_DARK.sun + (0.58 - GC_DARK.sun)*day - sun.intensity)*k;
 }
-function gcIce(id, x, remote){
-  const W = GCW; if(W.ices.some(c => c.id === id)) return;
-  const o = addOutline(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.8, 8), GC_MAT.door), 1.1); o.rotation.x = Math.PI; gcRoot.add(o);
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.5, 18), new THREE.MeshBasicMaterial({color:0x2A2B4E, transparent:true, opacity:0.4, depthWrite:false}));
-  sh.rotation.x = -Math.PI/2; sh.position.copy(rsAt(x, 0.03, 0.3)); gcRoot.add(sh);
-  W.ices.push({id, x, y:GC.top - 0.5, t:0, v:0, o, sh});
-  if(!remote && Q.mode === 'net') netSend({t:'qgcice', id, x:+x.toFixed(2)});
+function gcRayLine(o, a, b){
+  o.visible = !!(a && b); if(!o.visible) return;
+  const d = b.clone().sub(a); o.position.copy(a).addScaledVector(d, 0.5); o.scale.set(1, d.length(), 1);
+  o.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
 }
 function gcDig(remote, n){
   const P = GCW.pile; if(P.n >= GC_ICE.dig) return;
-  P.n = n != null ? n : P.n + 1;
+  P.n = n != null ? Math.max(P.n, n) : P.n + 1;
   if(!remote && Q.mode === 'net') netSend({t:'qgcdig', n:P.n});
   const pl = GC.esc.pile, left = GC_ICE.dig - P.n;
   sfx.thud(); burst(TEX.puff, rsAt(pl[0], 1, 0.6), 10, 1.4, 0.4);
@@ -377,43 +483,61 @@ function gcDig(remote, n){
   if(left){ floatText(L(`Ещё ${left}!`, `${left} more!`), rsAt(pl[0], 3.2), '#2F9E72'); return; }
   P.o.visible = false; sfx.good();
   floatText(L('Путь свободен!', 'The way is clear!'), rsAt(pl[0], 3.2), '#2F9E72');
-  Q.hintT = 0;
+  Q.hintT = now + 0.2;
 }
 async function gcHome(remote){
   if(Q.cage) return;
   Q.cage = true; Q.st = 'end'; if(Q.actB) Q.actB.hidden = true;
   if(!remote && Q.mode === 'net') netSend({t:'qglhome'});
   const W = GCW, P = Q.pup, M = Q.gcMom;
-  for(const c of W.ices){ gcRoot.remove(c.o); gcRoot.remove(c.sh); }
-  W.ices.length = 0; W.slab.visible = false;
+  for(const k of ['shaft', 'spot', 'hand', 'ray1', 'ray2', 'bun', 'bunG', 'slab']) W[k].visible = false;
+  for(const p of rsBoth()) p.climb = false;
   mgHint(L('Лучик дома! 💗', 'Little Ray is home! 💗'));
   Q.photoX = GC.momTo - 1.6;
   for(const p of [Q.me, Q.pal]) if(p && rsLocal(p) && !p.gone){ p.auto = p.role === 'jump' ? GC.momTo - 2.9 : GC.momTo - 4.1; if(p.bub) rsRevive(p); }
-  P.on = false; P.tx = GC.momTo - 0.9; P.run = true; P.happy = now + 5; sfx.whoosh();
+  P.tx = GC.momTo - 0.9; P.run = true; P.happy = now + 5; sfx.whoosh();
   M.tx = GC.momTo; M.run = true;
   await wait(1.2); if(!Q) return;
   setMood(P.s, 'happy'); setMood(M.s, 'happy');
   burst(TEX.heart, rsAt(GC.momTo - 0.5, 1.2), 18, 2.4, 0.34); sfx.purr(); sfx.hug();
   floatText(L('Мама!', 'Mom!'), rsAt(P.x, 1.7), '#D9527E');
-  floatText(L('Спасибо, что принесли свет! 💗', 'Thank you for bringing the light! 💗'), rsAt(GC.momTo, 2.6), '#D9527E');
+  floatText(L('Ты сам светишься, мой Лучик! 💗', 'You shine all by yourself, my Little Ray! 💗'), rsAt(GC.momTo, 2.6), '#D9527E');
   for(const p of [Q.me, Q.pal]) if(p && !p.gone){ p.m.flap = 1; setMood(p.m, 'happy'); }
   await wait(2.4); if(!Q) return;
   Q.end = 'win';
 }
-// Пинг в ходе: Силач идёт первым, копает завал и ждёт Прыгуна; Прыгун — под плитой, за Силачом
+// Пинг в финале «в ногу»: Силач идёт под луч, когда ты взял зеркальце; Прыгун ведёт зайчика, пока ты держишь свет. Стоишь — зовёт
+function gcCall(p, t){ if(now > (p.aiCall || 0)){ if(p.aiCall) floatText(t, rsAt(p.x, p.y + 1.9), '#D9527E'); p.aiCall = now + (p.aiCall ? 4.5 : 2.5); } }
 function gcEscAI(p){
-  const W = GCW, me = Q.me, E = GC.esc, pl = E.pile;
-  if(W.esc < 2) return {tx:p.x};
+  const W = GCW, me = Q.me, E = GC.esc, pl = E.pile, s = gcSeg(), far = true;
+  if(W.esc < 2) return {tx:p.role === 'strong' && p.x < 50 ? 52 : p.x, far};
+  if(W.esc === 4) return {tx:p.x};
+  if(W.esc === 5) return {tx:Math.min(E.end + 1.4, me.x + 0.8), far};
   if(p.role === 'strong'){
-    const jx = me.role === 'jump' ? me.x : p.x;
-    if(W.pile.n < GC_ICE.dig && p.x < pl[0]){
-      const at = p.x > pl[0] - 0.9 && !p.air;
-      return {tx:Math.min(pl[0] - 0.5, jx + 1.2), act:at && now - (p.aiDig || 0) > 0.3 ? (p.aiDig = now, 'dig') : null};
+    if(W.esc === 3 && W.pile.n < GC_ICE.dig){
+      const at = p.x > pl[0] - 0.9 && !p.air, come = me.x > pl[0] - 1.2;
+      if(at && !come) gcCall(p, L('Скачи поверху на тот уступ! 🦘', 'Hop over the top to that ledge! 🦘'));
+      return {tx:pl[0] - 0.5, far, act:at && come && now - (p.aiDig || 0) > 0.55 ? (p.aiDig = now, 'dig') : null};
     }
-    return {tx:Math.min(E.end + 1.5, jx + 1.2)};
+    if(!gcAim(me)) gcCall(p, L('Запрыгни на уступ и возьми зеркальце 🪞', 'Jump on the ledge and take the mirror 🪞'));
+    return {tx:W.sun, far};
   }
-  const S = rsBoth().find(o => o.role === 'strong');
-  return {tx:S ? Math.min(E.end + 1.4, S.x - 0.55) : E.end + 1.4};
+  if(p.climb){
+    const P = Q.pup, d = W.bx - P.x, lit = gcSunOn(me);
+    p.gcDir = !lit ? 0 : d > 1.5 ? 0 : d < 0.9 ? 1 : p.gcDir || 0;
+    if(!lit) gcCall(p, L('Встань под луч — и я поведу зайчика! ☀️', 'Stand in the sunbeam — I\'ll lead the bunny! ☀️'));
+    return {tx:p.x, far};
+  }
+  if(p.y > s.top - 0.1 && Math.abs(p.x - s.lens) < 0.9) return {tx:s.lens, far, act:Math.abs(p.x - s.lens) < 0.4 && !p.air ? 'lens' : null};
+  if(W.esc === 3 && p.x < pl[1] + 0.5){   // поверху через завал
+    if(p.y > 1.9 || p.air) return {tx:pl[1] + 1, far, jump:!p.air && p.x > E.seg[0].lens + 0.5 && p.x < pl[1] - 0.3 && p.y < 2.5, up:true};
+    return {tx:W.pile.n < GC_ICE.dig ? pl[0] - 1.2 : pl[1] + 1, far};
+  }
+  const x = s.lens - 2.2;   // разбег слева, прыжок у края уступа, на макушке — ещё раз
+  if(!p.air && p.x < x + 0.3) p.gcRun = true;
+  if(!p.air && p.x > s.lens - 0.9) p.gcRun = false;
+  if(!p.gcRun) return {tx:x, far};
+  return {tx:s.lens, far, jump:!p.air && p.x > s.lens - 1.9 && p.x < s.lens - 1.2, up:true};
 }
 
 /* ---------- Пинг в пещере ---------- */
@@ -471,7 +595,10 @@ function gcAIGo(p){
 /* ---------- подсказки ---------- */
 function gcSec(p){
   if(Q.cage) return 7;
-  if(GCW.esc) return GCW.esc < 2 ? 10 : GCW.pile.n < GC_ICE.dig && p.x > GC.esc.pile[0] - 4 && p.x < GC.esc.pile[0] ? 9 : 8;
+  if(GCW.esc){
+    const e = GCW.esc, dig = e === 3 && GCW.pile.n < GC_ICE.dig;
+    return e < 2 ? 10 : e > 3 ? e + 10 : p.role === 'jump' ? (p.climb ? 12 : e === 2 ? 8 : 9) : dig ? 9 : e === 2 ? 8 : 12;
+  }
   const x = p.x;
   if(x > 42.2) return 6;
   if(x > 31) return GCW.doors[1].open ? 10 : 4;
@@ -495,10 +622,14 @@ function gcHint(sec, role){
     case 6: return J ? L(`Нужны два луча сразу! Запрыгни на уступ ⬆️⬆️ и держи зеркало 🪞, а ${nS} — зеркало внизу`, `Two beams at once! Jump up the ledge ⬆️⬆️ and hold the mirror 🪞 — ${nS} holds the one below`)
       : L(`Нужны два луча сразу! Держи зеркало внизу 🪞, а ${nJ} — наверху на уступе`, `Two beams at once! Hold the mirror below 🪞 — ${nJ} holds the one up on the ledge`);
     case 7: return L('Лучик дома! 💗', 'Little Ray is home! 💗');
-    case 8: return J ? L(`Сыплются сосульки! Держись поближе к ${solo ? 'Силачу' : 'напарнику'} 💪 — они разбиваются о его льдину 🧊. От тени — отходи`, `Icicles are falling! Stay close to ${nS} — they smash on the ice slab 🧊. Step away from shadows`)
-      : L(`Сыплются сосульки! Они разбиваются о твою льдину 🧊 — веди ${ruOf(nJ)} за собой к маме ➡️`, `Icicles are falling! They smash on your ice slab 🧊 — lead ${nJ} to mom ➡️`);
-    case 9: return J ? L(`Завал! ${nS} раскопает его ⛏️ — стой рядом, под льдиной`, `A rockfall! ${nS} digs through ⛏️ — stay close, under the slab`)
+    case 8: return J ? L('В ходе темно. Запрыгни на уступ ⬆️⬆️ и возьми зеркальце 🪞', 'It\'s dark ahead. Jump on the ledge ⬆️⬆️ and take the mirror 🪞')
+      : L('В ходе темно, а у тебя зеркало 🧊! Встань под солнечный луч ☀️ и ходи за ним', 'It\'s dark ahead, and you have a mirror 🧊! Stand in the sunbeam ☀️ and follow it');
+    case 9: return J ? L('Завал! Скачи поверху ⬆️⬆️ на другой уступ', 'A rockfall! Hop over the top ⬆️⬆️ to the other ledge')
       : L('Завал! Копай ⛏️⛏️⛏️', 'A rockfall! Dig ⛏️⛏️⛏️');
+    case 12: return J ? L('Веди зайчика ◀ ▶. Не спеши — Лучик бежит за ним 🐰', 'Lead the sun bunny ◀ ▶. Not too fast — Little Ray runs after it 🐰')
+      : L('Луч ползёт быстрее — не отставай ☀️', 'The sunbeam moves faster — keep up ☀️');
+    case 14: return L('Солнышко село… Лучик, не бойся!', 'The sun has set… Little Ray, don\'t be scared!');
+    case 15: return L('Лучик светится! Бегите за ним к маме ➡️', 'Little Ray is glowing! Follow him to mom ➡️');
   }
   return '';
 }
@@ -508,14 +639,15 @@ function gcStuck(dt){
   let say = '', key = '';
   if(me.x > GC.pit[1] && me.x < 31 && pal.x < GC.pit[0] && !M[2].act){ key = 'stuckB'; say = L(`Подержи зеркало 🪞 — ${pal.name} перейдёт по лучу!`, `Hold the mirror 🪞 — ${pal.name} can cross on the beam!`); }
   else if(me.x < GC.pit[0] && me.x > 13.6 && pal.hold && gcNear(pal, M[1]) && !me.hold){ key = 'stuckA'; say = L(`${pal.name} держит зеркало — иди по лучу! ➡️`, `${pal.name} is holding the mirror — walk on the beam! ➡️`); }
-  else if(GCW.esc === 2 && me.role === 'jump' && Math.abs(me.x - pal.x) > 2.5){ key = 'stuckE'; say = L('Держись поближе к напарнику 💪 — под его льдиной сосульки не страшны 🧊', `Stay close to ${pal.name} — icicles can't reach you under the slab 🧊`); }
+  else if((GCW.esc === 2 || GCW.esc === 3) && me.role === 'jump' && me.climb && !gcSunOn(pal)){ key = 'stuckE'; say = L(`Ждём свет: ${pal.name} встанет под луч ☀️`, `Waiting for light: ${pal.name} steps into the sunbeam ☀️`); }
   else if(me.x > 42.2 && !GCW.esc && (M[4].act !== M[5].act)){ key = 'stuckC'; say = me.hold ? L(`Держи! Ждём второй луч от ${ruOf(pal.name)} ✨`, `Keep holding! Waiting for ${pal.name}'s beam ✨`) : L(`${pal.name} держит одно зеркало — возьми второе 🪞`, `${pal.name} holds one mirror — take the other one 🪞`); }
   Q.stuckT = say ? (Q.stuckT || 0) + dt : 0;
   if(Q.stuckT > 2.5 && !Q.said.has(key)){ Q.said.add(key); mgHint(say); Q.hintT = now + 5; }
 }
 function gcCam(){
   const me = Q.me;
-  if(Q.cage || GCW.esc) return null;
+  if(Q.cage || GCW.esc > 3) return null;
+  if(GCW.esc > 1) return [Math.max(me.x - 5, Math.min(me.x + 5, GCW.esc === 2 ? 61.9 : 70.7)), 1.5, 1.35];
   if(me.x > 15.6 && me.x < 30.4 && me.y > -1) return [23, 0.9, 1.45];
   if(me.x > 43.5) return [51.2, 1.6, 1.25];
   return null;
@@ -523,17 +655,18 @@ function gcCam(){
 function gcWire(){
   netOn('qmir', m => { if(Q && Q.L.id === 'glow') gcTurn(m.i, m.on, true); });
   netOn('qglfree', () => { if(Q && Q.L.id === 'glow') gcFree(true); });
-  netOn('qgcice', m => { if(Q && Q.L.id === 'glow') gcIce(m.id, m.x, true); });
+  netOn('qgcs', m => { if(Q && Q.L.id === 'glow') gcHear(m); });
+  netOn('qgcz', m => { if(Q && Q.L.id === 'glow') GCW.bx = m.x; });
   netOn('qgcdig', m => { if(Q && Q.L.id === 'glow') gcDig(true, m.n); });
   netOn('qglhome', () => { if(Q && Q.L.id === 'glow') gcHome(true); });
 }
 
 RS_LVS.glow = {id:'glow', ic:'✨', name:() => L('Пещера сияния', 'Shining cave'),
   say:() => L('Малыш Лучик боится темноты. Поворачивайте зеркала: луч растопит лёд и станет мостом через пропасть.', 'Little Ray is scared of the dark. Turn the mirrors: a beam melts the ice and becomes a bridge over the chasm.'),
-  root:gcRoot, ground:GC.ground, walls:GC.walls, more:[GC.ledge3, GC.ledge5], water:GC.water, stack:true,
+  root:gcRoot, ground:GC.ground, walls:GC.walls, more:[GC.ledge3, GC.ledge5, ...GC.esc.seg.map(s => [s.lens - 0.8, s.lens + 0.8, s.top - 0.3, s.top])], water:GC.water, stack:true,
   pearls:GC.pearls, pearlO:null,
   W:() => GCW, build:gcBuild, reset:gcReset, solids:gcSolids, world:gcWorld, pre:gcPre,
-  lever(){}, act:gcAct, doAct:gcDoAct, cam:gcCam,
+  lever(){}, climb:gcAimMove, act:gcAct, doAct:gcDoAct, cam:gcCam,
   ai:gcAI, sec:gcSec, hint:gcHint, step:gcStep, stuck:gcStuck, wire:gcWire,
   setup:gcSetup,
   clean(){
