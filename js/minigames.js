@@ -58,9 +58,11 @@ function mgPark(){
   p.nodes.forEach(n => n.remove()); mgTicks.clear(); mgCleanup = [];
   mgHintEl.textContent = ''; mgRoot.hidden = true; document.body.classList.remove('mg-on', 'mg-card'); $('#toast').hidden = true;
   setBusy(false);
+  if(HOSP_ISL) hiRest();   // пациента видно с острова: не замирает в прыжке (js/hospisle.js)
 }
 function mgUnpark(){
   const p = mgParked; if(!p) return false; mgParked = null;
+  if(HOSP_ISL) hiWake();
   mgStage.innerHTML = ''; p.nodes.forEach(n => mgStage.appendChild(n));
   p.ticks.forEach(f => mgTicks.add(f));
   p.clean.forEach(f => f.on && f.on[0].addEventListener(f.on[1], f.on[2])); mgCleanup = p.clean;

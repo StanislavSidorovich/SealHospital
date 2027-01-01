@@ -27,6 +27,7 @@ function islCoast(x, z){   // 0 — середина острова, 1 — да�
 }
 // ровные площадки [x, z, радиус]: уголок малыша, его домик, домик Пинга, берег для «Прогулки» (js/walk.js)
 const ISL_FLAT = [[PET_ISL[0], PET_ISL[1], 2.5], [PET_ISL[0] + PET_HOUSE[0], PET_ISL[1] + PET_HOUSE[1], 1.5], [NB_ISL[0], NB_ISL[1], 1.8], [WALK_ISL[0], WALK_ISL[1], 2.6]];
+if(HOSP_ISL) ISL_FLAT.push([HOSP_AT[0] + 0.1, HOSP_AT[1] - 4.3, 1.7]);   // крыльцо больницы: берег доходит до её льдины
 // бухточка справа от уголка: море подходит к самому домику, и с планшета видно, что живём на берегу
 const ISL_COVE = {x0:PET_ISL[0] + 6.6, z0:PET_ISL[1] - 1.6, x1:PET_ISL[0] + 7.4, z1:PET_ISL[1] + 6, r:1.7};
 function islTerrain(x, z){
@@ -40,6 +41,7 @@ function islTerrain(x, z){
   { const c = ISL_COVE, k = Math.max(0, Math.min(1, (z - c.z0)/(c.z1 - c.z0))), q = Math.hypot(x - c.x0 - (c.x1 - c.x0)*k, z - c.z0 - (c.z1 - c.z0)*k);
     if(q < c.r + 1.3) h += (Math.min(h, -1.2) - h)*islSm(Math.min(1, (c.r + 1.3 - q)/1.3)); }
   for(const [fx, fz, fr] of ISL_FLAT){ const q = Math.hypot(x - fx, z - fz); if(q < fr + 1.6) h += (0.25 - h)*islSm(Math.min(1, (fr + 1.6 - q)/1.6)); }
+  if(HOSP_ISL && Math.hypot(x - HOSP_AT[0], z - HOSP_AT[1]) < 3.1) h = Math.min(h, 0.08);   // под льдиной больницы снег не торчит
   const d = Math.hypot(x - 33, z - 30);   // островок маяка
   if(d < 5) h = Math.max(h, -1.6 + 1.95*islSm(Math.min(1, (5 - d)/1.8)));
   for(const [fx, fz, fr] of ISL_FLOES) if(Math.hypot(x - fx, z - fz) < fr*0.95) h = Math.max(h, 0.25);
@@ -112,6 +114,7 @@ const ISL_PL = {
   build: {x:27,  z:-1,  make:g => islSign(g, '🧱')},
   storm: {x:33,  z:32.4, at:[33, 30], make:islLighthouse}
 };
+if(HOSP_ISL) ISL_PL.hosp = {x:HOSP_AT[0] + 0.1, z:HOSP_AT[1] - 4.9, at:[HOSP_AT[0] + 0.1, HOSP_AT[1] - 4.1], make:g => hiPorch(g)};   // крыльцо вместо знака
 
 /* ---------- 🎣 охота на острове (Спринт 7, задача 2) ----------
    Три места: лунка у берега, мостки на севере, лунка на дальней льдинке. Подошла — внизу «🎣 Порыбачить ▶»: малыш встаёт
@@ -300,7 +303,8 @@ function islBuild(){
   const pl = G.userData.pl;
   // по чему можно ходить (крыши, причал, прилавок, маяк)
   const at = k => ISL_PL[k].at || [ISL_PL[k].x, ISL_PL[k].z];
-  ISL_SOLID.push({dome:true, x:at('hosp')[0], z:at('hosp')[1], r:2.6, y:islTerrain(...at('hosp'))});
+  if(HOSP_ISL) hiBuild(G);
+  else ISL_SOLID.push({dome:true, x:at('hosp')[0], z:at('hosp')[1], r:2.6, y:islTerrain(...at('hosp'))});
   ISL_SOLID.push({dome:true, x:at('home')[0], z:at('home')[1], r:0.8*PET_HOUSE[2], y:islTerrain(...at('home'))});
   // снежный холмик на востоке: на макушке звёздочка (раньше тут стояло второе иглу)
   { const m = addOutline(new THREE.Mesh(new THREE.SphereGeometry(2.3, 32, 16, 0, Math.PI*2, 0, Math.PI/2), toon(0xC4D2E4)), 1.02); m.position.set(20, islTerrain(20, -6), -6); G.add(m);
@@ -338,7 +342,7 @@ function islBuild(){
   for(const o of Object.values(pl)){
     const x = o.P.x, z = o.P.z, y = o.P.water ? 0 : islGround(x, z);
     o.pos = new V3(x, y, z); o.ring.position.set(x, y + 0.06, z);
-    const top = o.k === 'storm' ? 7.4 : o.k === 'hosp' ? 5.4 : o.k === 'home' ? 3.0 : 3.1;
+    const top = o.k === 'storm' ? 7.4 : o.k === 'hosp' ? HOSP_ISL ? 3.5 : 5.4 : o.k === 'home' ? 3.0 : 3.1;
     o.lbl.position.set(o.g.position.x, o.g.position.y + top, o.g.position.z); o.mark.position.copy(o.lbl.position).add(new V3(0, 1.1, 0));
   }
   // звёздочки
@@ -601,7 +605,7 @@ let isleSum = 0;
 async function isleGo(s, o = {}){
   const G = !!o.guest, sv = save.isl, back = G ? null : isleAt; if(!G) isleAt = isleFrom = null;
   if(!back && !G){ sv.n++; persist(); }
-  const cam0 = camOffWant.clone(), soft = !back && !o.at && !G && petMode && camera.position.distanceTo(PET_POS) < 30;   // из уголка — без вспышки: камера плавно отъезжает
+  const cam0 = camOffWant.clone(), soft = !back && !o.at && !G && petMode && camera.position.distanceTo(PET_POS) < 30 || HOSP_ISL && hiOut;   // из уголка — без вспышки: камера плавно отъезжает
   sfx.whoosh(); if(soft) camEase(); else flash();
   islBuild(); islRoot.visible = true; runCam.on = true; roamView(true);
   document.body.classList.add('run-on', 'isle-on');
@@ -614,6 +618,7 @@ async function isleGo(s, o = {}){
   ISL.R.yaw = Math.PI;   // смотрит «вперёд», на остров (от камеры)
   ISL.pos0 = ISL.R.pos.clone(); ISL.left = !!back || !!o.at;   // left — отошли от начала: у домика не зовём «Домой», пока никуда не ушли
   islDress(true);
+  if(HOSP_ISL && hiOut) hiWalkOut();   // вышли из больницы: малыш сам дошлёпает до крыльца
   if(nbIn()){
     const p = makePenguin(PENG), h = new V3(NB_ISL[0] + 0.9, 0, NB_ISL[1] + 1.2); p.root.scale.setScalar(0.62); scene.add(p.root);   // координаты у него мировые (islPingStep)
     ISL.ping = {s:p, pos:NB_SPOT.clone().sub(ISL_POS), vel:new V3(), yaw:0, home:h, follow:false, hopT:0};
@@ -642,19 +647,21 @@ async function isleGo(s, o = {}){
   if(typeof iduEnd === 'function') iduEnd();
   // обратно в уголок малыша: гуляли рядом — без вспышки, малыш сам дошлёпает на своё место
   const stay = !k || k === 'pet', soft1 = stay && !G && !ISL.cave && s.root.position.distanceTo(PET_SPOT) < 16;
+  const hosp = HOSP_ISL && k === 'hosp' && !G && hiNear(s);   // к крыльцу подошли сами: камера просто приближается
   if(!G) isleSum += ISL.t;
-  mgClose(); homeB.remove(); if(soft1) camEase(); else flash();
+  mgClose(); homeB.remove(); if(soft1 || hosp) camEase(); else flash();
   document.body.classList.remove('run-on', 'isle-on');
   if(typeof cvOff === 'function') cvOff();   // ушли домой прямо из пещеры — вернуть небо и свет
   roamStop(ISL.R); ISL.gear.off();
   if(ISL.ping) scene.remove(ISL.ping.s.root);
   ISL = null; runCam.on = false; roamView(false); islDress(false);
-  camOff.copy(cam0); camOffWant.copy(cam0);
+  if(hosp){ camOff.set(0, 0, 0); camOffWant.set(0, 0, 0); hiSit(); } else { camOff.copy(cam0); camOffWant.copy(cam0); }
   if(soft1){
     await waddleTo(s, PET_SPOT, Math.max(0.3, Math.min(1.6, s.root.position.distanceTo(PET_SPOT)*0.13)));
     await turnTo(s, 0, 0.3);
   }
-  s.root.position.copy(PET_SPOT); s.root.rotation.set(0, 0, 0); s.happyUntil = now + 3;
+  if(!hosp){ s.root.position.copy(PET_SPOT); s.root.rotation.set(0, 0, 0); }
+  s.happyUntil = now + 3;
   if(G) return;
   navHold();
   if(k && k !== 'pet') isleFrom = at;
@@ -843,7 +850,7 @@ function islGoShow(){
     el.querySelector('button').addEventListener('click', e => { e.stopPropagation(); sfx.tap(); islFish(o); });
     return;
   }
-  const S = ST_PLACES[o.k], name = o.k === 'pet' ? L('Домой, в уголок', 'Home to my corner') : `${S.ic} ${S.name}`;
+  const S = ST_PLACES[o.k], name = o.k === 'pet' ? L('Домой, в уголок', 'Home to my corner') : HOSP_ISL && o.k === 'hosp' && hiWaits() ? hiWaits() : `${S.ic} ${S.name}`;
   el.innerHTML = o.lock ? `<p>${S.ic} ${S.name}</p><p class="lock">${o.lock}</p>`
     : `<button class="btn">${name} ▶</button>`;
   el.hidden = false; sfx.tick();

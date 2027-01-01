@@ -506,7 +506,9 @@ function frame(ts){
   }
   camera.position.copy(_camPos);
   camera.lookAt(_camLook);
+  if(HOSP_ISL) hiTick(dt);   // 🏥 больница на острове (js/hospisle.js)
   if(typeof islNearTick === 'function') islNearTick(dt);   // остров вокруг уголка (js/island.js)
+  if(HOSP_ISL) hiFog(dt);   // голубая дымка за пациентом
   snow.position.set(_camLook.x, 0, _camLook.z);   // снег всегда вокруг того, куда смотрим (уголок, прогулка)
   for(let i = 0; i < SN; i++){
     snowPos[i*3+1] -= dt*(0.35 + (i % 5)*0.08); snowPos[i*3] += Math.sin(t + i)*dt*0.12;
