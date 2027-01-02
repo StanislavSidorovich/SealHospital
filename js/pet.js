@@ -7,7 +7,10 @@
    Часть 2: за сердечки дружбы малыш растёт по стадиям STAGES (размер, пропорции, пятнышки, усы, сияние),
    на новой стадии — праздник, фото в альбом и подарок.
    Подключается после shift.js и до game.js. */
-const ISL_POS = new V3(-1400, 0, 1400);     // остров целиком (js/island.js)
+const HOSP_AT = [-7.5, 30];                 // 🏥 ?hosp=island: где на острове стоит больница, [x, z] (js/hospisle.js)
+// остров целиком (js/island.js). Больница всегда в начале координат, и все её игры считают от нуля —
+// поэтому по ?hosp=island не больница едет на остров, а остров пододвигается под неё
+const ISL_POS = HOSP_ISL ? new V3(-HOSP_AT[0], 0, -HOSP_AT[1]) : new V3(-1400, 0, 1400);
 const PET_ISL = [4.5, 27.2];                // уголок на острове: южный берег, [x, z] острова (земля под ним ровная — ISL_FLAT)
 const PET_POS = ISL_POS.clone().add(new V3(PET_ISL[0], 0, PET_ISL[1]));   // центр уголка: от него считают место все игры малыша
 const PET_SPOT = PET_POS.clone().add(new V3(0, 0.25, 0.2));               // где стоит малыш
@@ -307,8 +310,10 @@ function petGive(n){
 
 /* ---------- переключатель «Больница / Мой малыш» ---------- */
 function setPetMode(on){   // больница и остров далеко друг от друга — камера переносится сразу, под вспышку
+  const soft = HOSP_ISL && hiSoft(on);   // больница на острове: камера плавно едет (js/hospisle.js)
   petMode = on; twPlace = on ? 'pet' : 'hosp'; document.body.classList.toggle('pet-mode', on);
-  camOffWant.copy(on ? PET_POS.clone().add(petView()) : new V3()); camOff.copy(camOffWant); unfocusCam(); camFocus.k = 0; flash();
+  camOffWant.copy(on ? PET_POS.clone().add(petView()) : new V3()); camOff.copy(camOffWant); unfocusCam(); camFocus.k = 0; if(!soft) flash();
+  if(HOSP_ISL) hiMoved(on);
   $('#night').classList.toggle('on', on && !!petSeal && petSeal.sleeping);
   renderPetBtn();
 }
@@ -316,6 +321,7 @@ function setPetMode(on){   // больница и остров далеко др
 let goSoon = 0;
 function goPet(on, stay){
   if(on === petMode || !save.pet) return;
+  if(HOSP_ISL && on && !stay) hiLeave();   // уходим от крыльца — гулять прямо отсюда (js/hospisle.js)
   if(on && mgCanPark()) mgPark();   // лечение, гость, событие смены подождут: вернёшься — продолжишь с того же места (minigames.js)
   else if(on && !petMode && !stay && (busy || !mgRoot.hidden)){   // миг, который нельзя прервать, — не отказываем: уйдём сами, как только можно
     toast(L('Секундочку — и пойдём! 🐾', 'Just a second — and off we go! 🐾'));

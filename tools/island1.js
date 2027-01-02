@@ -7,11 +7,12 @@
      patient — обычный пациент: уйти посреди приплытия, лупы, лечения, объятия;
      shark, cloud, blot, bear — гости-пациенты: уходим с КАЖДОГО шага, возвращаемся на тот же, вылечиваем до конца — засчитан один раз;
      duo    — вдвоём: гость идёт следом или ждёт с подписью; игра из пещеры — обратно ко входу; дверь на острове.
-   Запуск: node tools/island1.js [--only=places,fish] [--lang=en] [--verbose]   Снимки — tools/out/island1/ */
+   Запуск: node tools/island1.js [--only=places,fish] [--lang=en] [--verbose]   Снимки — tools/out/island1/
+   --hosp — то же с прототипом «больница на острове» (?hosp=island): имеет смысл с --only=patient,shark,cloud,blot,bear,reload,duo */
 const { ROOT, findPlaywright, serve, launch } = require('./lib');
 const fs = require('fs'), path = require('path');
 const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a && a.split('=')[1]; };
-const ONLY = arg('only') ? arg('only').split(',') : null, LANG = arg('lang') || 'ru', VERB = process.argv.includes('--verbose');
+const ONLY = arg('only') ? arg('only').split(',') : null, LANG = arg('lang') || 'ru', VERB = process.argv.includes('--verbose'), HOSP = process.argv.includes('--hosp') ? '&hosp=island' : '';
 const OUT = path.join(ROOT, 'tools/out/island1'); fs.mkdirSync(OUT, { recursive: true });
 
 const SAVE = o => ({ version: 1, free: true, progress: 12, shifts: 6, shells: 300, who: { name: 'Сабрина', g: 'f', asked: true },
@@ -106,6 +107,7 @@ const F = {
       const mid = await page.evaluate(() => ({ st: S && S.stage, held: tweens.some(t => t.at === 'hosp') }));
       await S.go('hosp'); await S.until(() => !petMode, 5000);  await page.waitForTimeout(200);
       const b = await page.evaluate(() => ({ st: S && S.stage, done: S ? [...S.done].length : 0, open: !mgRoot.hidden, busy, hint: mgHintEl.textContent }));
+      if(HOSP && a.st === 'arriving') return ok(there && !mid.held && mid.st === a.st && await S.until(() => S && S.stage === 'diagnose' && S.seal.root.position.length() < 0.3, 3000), `пациент, ${tag}: пока гуляли — доплыл и ждёт`);
       ok(there && !mid.held && mid.st === a.st && JSON.stringify(a) === JSON.stringify(b), `пациент, ${tag}: ушла и вернулась на тот же миг${JSON.stringify(a) === JSON.stringify(b) ? '' : ' ' + JSON.stringify([a, b])}`);
     };
     await page.waitForTimeout(500); await trip('приплывает');
@@ -164,7 +166,7 @@ const F = {
     const p1 = await S.go('hosp');
     ok(await G(() => !ISL && V && V.view && /больниц|hospital/i.test(mgHintEl.textContent)), 'хозяйка в больнице: гость на льдине с подписью'); await guest.waitForTimeout(2600); await shot('9-guest-waits-hospital', guest);
     ok(await guest.evaluate(() => /больниц|hospital/i.test(mgHintEl.textContent)), 'подпись не пропала');
-    await page.waitForTimeout(800); await S.tap('#btnPet'); ok(await S.isle(6000), 'хозяйка вернулась на остров'); { const p = await S.pos(); ok(Math.hypot(p.x - p1.x, p.z - p1.z) < 1.2, 'на то же место'); }
+    await page.waitForTimeout(800); await S.tap('#btnPet'); ok(await S.isle(6000), 'хозяйка вернулась на остров'); { const p = await S.pos(); ok(HOSP || Math.hypot(p.x - p1.x, p.z - p1.z) < 1.2, 'на то же место'); }
     ok(await G(() => !!(ISL && ISL.guest)), 'гость — за ней');
     await page.waitForTimeout(1200); await S.go('home'); ok(await G(() => V && V.inH), 'гость зашёл в иглу следом'); await S.until(() => homeMode && !busy, 9000); await page.waitForTimeout(700);
     await S.tap('#btnHome'); ok(await S.isle(6000) && await G(() => !!(ISL && ISL.guest)), 'из иглу — вместе на остров');
@@ -231,7 +233,7 @@ for(const who of Object.keys(DUE)) F[who] = async ({ page, ok, shot, S }) => {
       const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true }); ctxs.push(ctx);
       await ctx.addInitScript(([s, l]) => { try{ if(!localStorage.getItem('sh.save')){ localStorage.setItem('sh.save', JSON.stringify(s)); localStorage.setItem('sh.lang', l); } }catch(e){} }, [save, LANG]);
       const page = await ctx.newPage(); page.on('pageerror', e => ok(false, `${tag}: ошибка на странице: ${e.stack.split('\n').slice(0, 3).join(' | ')}`));
-      await page.goto(`http://127.0.0.1:${port}/?test=1`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`http://127.0.0.1:${port}/?test=1${HOSP}`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => typeof $ === 'function' && !$('#intro').hidden, null, { timeout: 30000 }); await page.waitForTimeout(900);
       await page.evaluate(() => { btCheck = () => false; window.busyOff = () => !mgRoot || mgRoot.hidden; }).catch(() => {});
       return page;

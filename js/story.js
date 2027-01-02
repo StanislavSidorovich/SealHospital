@@ -16,7 +16,7 @@ const stDay = () => new Date().toDateString();
 /* ---------- места острова: куда ведёт метка на карте и кнопка «Идём» ----------
    pet — нужен свой малыш (почти всё начинается из его уголка). x, y — где метка на карте, в процентах. */
 const ST_PLACES = {
-  hosp:  {ic:'🏥', name:L('Больница', 'Hospital'),     x:22, y:25},
+  hosp:  {ic:'🏥', name:L('Больница', 'Hospital'),     ...(HOSP_ISL ? {x:38, y:69} : {x:22, y:25})},
   mail:  {ic:'✉️', name:L('Почта', 'Mail'),            x:50, y:13},
   shop:  {ic:'🛍️', name:L('Лавка', 'Shop'),            x:10, y:52},
   pet:   {ic:'🦭', name:L('Малыш', 'Pup'),             x:51, y:59, pet:true},

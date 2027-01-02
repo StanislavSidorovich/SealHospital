@@ -104,6 +104,8 @@ function textSprite(text, color = '#3B3A4A'){
 }
 
 /* ---------------- world ---------------- */
+// 🏥 прототип «больница прямо на острове» (js/hospisle.js): включается только адресом ?hosp=island, без него всё как было
+const HOSP_ISL = /[?&]hosp=island\b/.test(location.search);
 const waterGeo = new THREE.PlaneGeometry(90, 90, 60, 60); waterGeo.rotateX(-Math.PI/2);
 const wPos = waterGeo.attributes.position, wBase = Float32Array.from(wPos.array);
 // вода: светлые «барашки» и блики на голубом, рисунок медленно плывёт (одна маленькая картинка на всё море)
@@ -127,6 +129,7 @@ function waterMat(rep){ const t = waterTex(rep); WATER_TEX.push(t); const m = to
 const water = new THREE.Mesh(waterGeo, waterMat(14)); water.position.y = -0.05; scene.add(water);
 function updateWater(t){
   for(const x of WATER_TEX){ x.offset.x = t*0.006; x.offset.y = Math.sin(t*0.3)*0.02; }
+  if(!water.visible) return;   // вокруг больницы — море острова
   for(let i = 0; i < wPos.count; i++){
     const x = wBase[i*3], z = wBase[i*3+2];
     wPos.array[i*3+1] = Math.sin(x*0.45 + t*1.1)*0.07 + Math.cos(z*0.5 + t*0.9)*0.07;
@@ -227,9 +230,10 @@ function makeBerg(s, seed = 1){
   return G;
 }
 [[-15,-24,2.6],[11,-28,3.2],[22,-18,2.2],[-26,-14,2]].forEach(([x,z,s], i) => {
-  const b = makeBerg(s*0.8, i + 1); b.position.set(x, -0.05, z); b.rotation.y = i*1.3; scene.add(b);
+  const b = makeBerg(s*0.8, i + 1); b.position.set(x, -0.05, z); b.rotation.y = i*1.3; if(!HOSP_ISL) scene.add(b);   // на острове вокруг больницы — свои горы
 });
-for(const [x,z] of [[-5.5,-2],[5.8,-3.5],[4.6,2.6],[-6.5,3.4]]){
+if(HOSP_ISL) water.visible = false;
+for(const [x,z] of HOSP_ISL ? [[4.6,2.6],[-6.5,3.4]] : [[-5.5,-2],[5.8,-3.5],[4.6,2.6],[-6.5,3.4]]){   // на острове сзади суша
   const c = addOutline(new THREE.Mesh(new THREE.DodecahedronGeometry(0.45), toon(0xF3FAFD)), 1.06);
   c.scale.set(1, 0.45, 1); c.position.set(x, 0.05, z); scene.add(c); chunks.push(c);
 }

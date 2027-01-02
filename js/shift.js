@@ -148,7 +148,7 @@ async function evPup(){
   const my = save.pet;   // свой малыш приплывает проведать доктора на работе
   const pup = my ? makePetSeal() : makeSeal({name:L('Малыш', 'Baby'), f:false, color:PUP_COLORS[Math.floor(Math.random()*PUP_COLORS.length)]});
   if(!my) pup.root.scale.setScalar(0.62);   // свой малыш уже нужного роста (makePetSeal)
-  setMood(pup, 'ok'); extraSeals.add(pup);
+  setMood(pup, 'ok'); extraSeals.add(pup); if(HOSP_ISL && my) hiTwin = pup;   // малыш уже рядом: второй раз его не показываем (js/hospisle.js)
   await arrive(pup);
   sfx.arf(); floatText(my ? L('Привет, доктор!', 'Hello, doctor!') : L('Привет!', 'Hello!'), headTop(pup));
   focusCam(worldOf(pup, new V3(0, -0.5, 0)), 2.4*(my ? petK() : 1), 0.1);
@@ -164,7 +164,7 @@ async function evPup(){
   addShells(5, toScreen(headTop(pup)));
   await wait(1.2);
   if(my){ my.xp += 3; persist(); }
-  toast(my ? L(`${my.name}: «Я подожду тебя в уголке!» 🦭`, `${my.name}: “I will wait for you in my corner!” 🦭`) : L('Малыш: «Можно я ещё приплыву?» 🦭', 'Pup: “Can I come again?” 🦭'), 3200);
+  toast(my ? HOSP_ISL ? L(`${my.name}: «Я подожду тебя на берегу!» 🦭`, `${my.name}: “I will wait for you on the shore!” 🦭`) : L(`${my.name}: «Я подожду тебя в уголке!» 🦭`, `${my.name}: “I will wait for you in my corner!” 🦭`) : L('Малыш: «Можно я ещё приплыву?» 🦭', 'Pup: “Can I come again?” 🦭'), 3200);
   unfocusCam();
   await wait(0.6);
   await leave(pup); extraSeals.delete(pup);
