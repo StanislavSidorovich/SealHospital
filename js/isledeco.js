@@ -231,7 +231,7 @@ function ideBuild(G){
   const fm = toon(0xFFFFFF); fm.side = THREE.DoubleSide;
   D.flags = ideInst(G, tri, fm, flags); D.flagItems = flags;
   // у мест: сценки
-  if(HOSP_ISL){ ideBench(G, HOSP_AT[0] - 3.4, HOSP_AT[1] - 6, 0.25); ideBucket(G, HOSP_AT[0] + 2.6, HOSP_AT[1] - 5.2); }
+  if(HOSP_ISL){ hiBake(ideBench(G, HOSP_AT[0] - 3.4, HOSP_AT[1] - 6, 0.25)); hiBake(ideBucket(G, HOSP_AT[0] + 2.6, HOSP_AT[1] - 5.2)).name = 'hiBucket'; }
   else { ideBench(G, -25.4, -15.2, 0.25); ideBucket(G, -18.9, -15.4); }
   ideMat(G, PET_ISL[0] + PET_DOOR.x, PET_ISL[1] + PET_DOOR.z); D.steam = new V3(PET_ISL[0] + PET_HOUSE[0], 1.9, PET_ISL[1] + PET_HOUSE[1]);
   ideCrate(G, -32.7, 0.4, 0.7, 0.2); ideCrate(G, -32.6, 0.45, 0.5, -0.3, 0.7); ideBarrel(G, -27.2, 0.3);

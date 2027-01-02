@@ -5,21 +5,51 @@
    «Скорая», лупа и лечение не переписаны: слева, справа и впереди льдины — море, сзади — остров.
    Вход: подошла к крыльцу (hiPorch) → «Больница ▶» → камера приближается (camEase), малыш садится у скамейки (HI_SEAT) и ждёт.
    Фон: за пациентом остров уходит в голубую дымку (hiFog), звёздочки спрятаны — белый тюлень не теряется на белом снегу.
+   Подход: у крыльца камера сама подъезжает (hiCam) — льдина больницы целиком над кнопкой «Больница ▶»; стрелка «куда дальше» обходит подпись (hiArrowR).
+   Легко: пока лечим, дальний остров снят со сцены (hiFar), берег рядом остаётся; мелочи льдины и крыльца склеены (hiBake).
    Выход: кнопка 🏝️ в любой миг → камера отъезжает, малыш сам выходит на крыльцо (hiWalkOut) — не в уголок и без вспышки.
    Пока гуляем, пациента видно с острова: hiRest сажает его на место, если ушли посреди прыжка.
    Подключается после island.js и isledeco.js. */
 const HI_SEAT = new V3(-4.3, 0.22, -5.3), HI_YAW = 0.65;   // где ждёт малыш, пока лечим: у скамейки на берегу (от центра льдины) — крупный план не закрывает
 const hiW = (x, z) => [HOSP_AT[0] + x, HOSP_AT[1] + z];       // от центра льдины → координаты острова
 
+/* ---------- склейка: много мелких неподвижных деталей → одна на материал (вид тот же, вызовов в разы меньше) ---------- */
+function hiBake(g){
+  g.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), sets = new Map(), old = [], M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new V3();
+  g.traverse(o => {
+    const m = o.material;
+    if(!o.isMesh || o.isInstancedMesh || Array.isArray(m) || m.map || m.transparent || m.vertexColors || !o.visible || !(m.isMeshToonMaterial || m.isMeshBasicMaterial)) return;
+    for(let p = o.parent; p && p !== g; p = p.parent) if(!p.visible) return void old.push(o);   // спрятано навсегда (крылья сидящей чайки)
+    const k = m.type + m.side; if(!sets.has(k)) sets.set(k, {m, p:[], n:[], c:[]});
+    const s = sets.get(k), q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = q.attributes.position, Q = q.attributes.normal;
+    M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
+    for(let i = 0; i < P.count; i++){
+      v.fromBufferAttribute(P, i).applyMatrix4(M); s.p.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); s.n.push(v.x, v.y, v.z); s.c.push(m.color.r, m.color.g, m.color.b);
+    }
+    old.push(o);
+  });
+  for(const o of old) o.parent.remove(o);
+  for(const s of sets.values()){
+    const b = new THREE.BufferGeometry(), m = s.m.clone(); m.color.set(0xFFFFFF); m.vertexColors = true;
+    for(const [k, a] of [['position', s.p], ['normal', s.n], ['color', s.c]]) b.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+    g.add(new THREE.Mesh(b, m));
+  }
+  return g;
+}
+
 /* ---------- что стоит на острове ---------- */
 function hiPorch(g){   // крыльцо: доски с берега на льдину и два фонарика с крестиками; низкое — не спорит с пациентом впереди
   for(let i = 0; i < 4; i++) islBox(g, i % 2 ? 0xB88A5E : 0xA87B52, 1.25, 0.12, 0.5, 0, 0.05, -0.5 + i*0.54, 1.02);
-  const pink = new THREE.MeshBasicMaterial({color:0xFF6F95});
+  hiBake(g);
+  const top = new THREE.Group(), pink = new THREE.MeshBasicMaterial({color:0xFF6F95}); top.name = 'hiLow'; g.add(top);   // пока лечим, фонарики приседают (hiFarTick): иначе торчат у пациента, как ушки
   for(const x of [-1, 1]){
-    islCyl(g, 0x8C6A52, 0.06, 0.07, 0.5, x, 0.25, -0.6, 10, 1.15);
-    islBox(g, 0xFFFDF8, 0.38, 0.38, 0.38, x, 0.62, -0.6, 1.06);
-    for(const z of [-0.8, -0.4]) for(const [w, h] of [[0.26, 0.09], [0.09, 0.26]]){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.03), pink); b.position.set(x, 0.62, z); g.add(b); }
+    islCyl(top, 0x8C6A52, 0.06, 0.07, 0.5, x, 0.25, -0.6, 10, 1.15);
+    islBox(top, 0xFFFDF8, 0.38, 0.38, 0.38, x, 0.62, -0.6, 1.06);
+    for(const z of [-0.8, -0.4]) for(const [w, h] of [[0.26, 0.09], [0.09, 0.26]]){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.03), pink); b.position.set(x, 0.62, z); top.add(b); }
   }
+  hiBake(top);
 }
 function hiBuild(G){   // по чему ходим у больницы; на месте старой — снежный холм, на нём осталась звёздочка
   const [hx, hz] = HOSP_AT, old = [-22, -19];
@@ -66,12 +96,68 @@ function hiFog(dt){   // после islNearTick: он каждый кадр ст
   else if(hiStars && islBuilt) islStarsShow();
   hiStars = on;
   if(!FOG.color.equals(HI_LAST)) HI_FOG.copy(FOG.color);   // цвет сменила погода истории (stFog в story.js) — дымка поверх него
-  if(!on && hiK < 0.002){ if(hiK){ hiK = 0; FOG.color.copy(HI_FOG); } HI_LAST.copy(FOG.color); return; }
+  if(!on && hiK < 0.002){ if(hiK){ hiK = 0; FOG.color.copy(HI_FOG); } HI_LAST.copy(FOG.color); return void hiFarTick(on); }
   hiK = runCam.on && !ISL ? 0 : hiK + ((on ? 1 : 0) - hiK)*Math.min(1, dt*3.5);
+  hiFarTick(on);
   FOG.color.copy(HI_FOG).lerp(HI_HAZE, hiK); HI_LAST.copy(FOG.color);
   if(scene.fog !== FOG || !islRoot.visible) return;
   const D = camera.position.length();
-  FOG.near = 45 + (D + 1 - 45)*hiK; FOG.far = 130 + (D + 40 - 130)*hiK;
+  FOG.near = 45 + (D + 1 - 45)*hiK; FOG.far = 130 + (D + HI_DEEP - 130)*hiK;
+}
+const HI_DEEP = 20;   // м за пациентом, где снег совсем растворяется в дымке: за этой чертой hiFar и убирает остров
+
+/* ---------- легко: пока лечим, дальнего острова на сцене нет ----------
+   Остаётся берег за пациентом: земля, море, пена, крыльцо, скамейка, проталина, камушки. Остальное (домики, горка, фонари, таблички, флажки,
+   звери) не прячем через visible — им распоряжается сам остров, — а перекладываем в hiFar.box вне сцены. Убираем, когда дымка уже встала,
+   возвращаем сразу, пока она ещё густая; фонари поближе к льдине, фонарики крыльца и ведро приседают вместе с дымкой — ничего не мигает. */
+const hiFar = {on:false, box:new THREE.Group(), lamps:null}; hiFar.box.position.copy(ISL_POS);
+function hiFarTick(on){
+  if(!islBuilt) return;
+  const D = islRoot.userData.deco, want = on && hiK > 0.93;
+  if(!hiFar.lamps) hiFar.lamps = [...D.lamps.map(l => l.lamp.parent).filter(g => hiDist(g) < HI_DEEP), ...['hiLow', 'hiBucket'].map(n => islRoot.getObjectByName(n))];
+  if(!hiFar.on) for(const g of hiFar.lamps){ const k = Math.max(0.001, 1 - hiK/0.93); g.scale.setScalar(k); g.visible = k > 0.01; }
+  if(want === hiFar.on) return;
+  hiFar.on = want;
+  if(!want){ while(hiFar.box.children.length) islRoot.add(hiFar.box.children[0]); return; }
+  for(const o of [...islRoot.children]){
+    const z = o.position.z - HOSP_AT[1], all = !o.position.x && !o.position.z;   // all — на весь остров: земля, море, камушки
+    if(o === D.flags || o === D.markMesh || o.isLine || !all && !(hiDist(o) < 8.5 || z > -6 && hiDist(o) < 22)) hiFar.box.add(o);
+  }
+}
+const hiDist = o => Math.hypot(o.position.x - HOSP_AT[0], o.position.z - HOSP_AT[1]);
+
+/* ---------- подход: у крыльца больница крупно ----------
+   Льдина (6,8 м) — почти во всю ширину экрана, её передний край — чуть выше кнопки «Больница ▶». Чем ближе к крыльцу, тем ближе камера. */
+let hiCk = 0;
+function hiCam(dt){
+  const I = ISL, R = I.R, o = islRoot.userData.pl.hosp, d = Math.hypot(R.pos.x - o.pos.x, R.pos.z - o.pos.z), want = I.fishing ? 0 : islSm(Math.max(0, Math.min(1, (8.5 - d)/4.5)));
+  hiCk = I.hiC ? hiCk + (want - hiCk)*Math.min(1, dt*3) : want; I.hiC = true;
+  if(hiCk < 0.002) return;
+  const H = innerHeight, tv = Math.tan(THREE.MathUtils.degToRad(camera.fov)/2), low = innerWidth < 600 && JOY.on ? 236 : 108;   // low — сколько снизу занято кнопкой
+  const free = Math.max(0.3, (H - low - (H < 700 && low > 200 ? 165 : Math.min(120, H*0.15)))/H), dist = Math.max(7.6/2/(tv*camera.aspect), 6.5/2/tv/free), up = 0.55, L1 = Math.hypot(1, up);
+  const pos = new V3((R.pos.x - HOSP_AT[0])*0.12, 0.3 + dist*up/L1, dist/L1);   // больница стоит в начале координат
+  const edge = Math.atan2(pos.y, pos.z - 3.6), a = edge - Math.atan((1 - 2*(low + 12)/H)*tv);   // передний край льдины — над кнопкой
+  const look = new V3(pos.x, pos.y - Math.sin(a)*dist, pos.z - Math.cos(a)*dist);
+  runCam.pos.lerp(pos, hiCk); runCam.look.lerp(look, hiCk);
+  // маленький экран: подпись оказалась под наклейкой «куда дальше» — гаснет (на кнопке то же слово)
+  const b = !I.qEl.hidden && I.qEl.getBoundingClientRect(), l = hiLbl();
+  I.hiL = Math.max(0, Math.min(1, (I.hiL === undefined ? 1 : I.hiL) + (b && l.x - l.w < b.right && l.y - l.h < b.bottom + 4 ? -dt : dt)*4)); o.lbl.material.opacity *= I.hiL;
+}
+function hiLbl(){   // подпись на экране: центр, половины ширины и высоты
+  const w = islRoot.userData.pl.hosp.lbl.getWorldPosition(new V3()), q = toScreen(w), m = Math.abs(q.y - toScreen(w.add(new V3(0, 0.5, 0))).y)*2;   // m — пикселей в метре
+  return {x:q.x, y:q.y, w:m*1.6, h:m*0.4};
+}
+// стрелка «куда дальше» ходит по кругу у малыша; если на пути подпись «Больница» — отходит за неё
+function hiArrowR(c, a){
+  const l = islRoot.userData.pl.hosp.lbl; let r = 88;
+  if(l.visible && l.material.opacity > 0.05){
+    const q = hiLbl(), hw = q.w + 32, hh = q.h + 32;   // запас — поворот и покачивание стрелки
+    for(let i = 0; i < 60 && Math.abs(c.x + Math.sin(a)*r - q.x) < hw && Math.abs(c.y - Math.cos(a)*r - q.y) < hh; i++) r += 6;
+  } else if(hiCk > 0.5) while(r > 64 && c.y - Math.cos(a)*r < 124) r -= 4;   // и не под наклейку сверху
+  // попала на подсказку или наклейку сверху — ждёт, пока там свободно
+  const x = c.x + Math.sin(a)*r, y = c.y - Math.cos(a)*r, on = e => { const b = e.getBoundingClientRect(); return b.width && x > b.left - 16 && x < b.right + 16 && y > b.top - 16 && y < b.bottom + 16; };
+  ISL.arrow.style.visibility = hiCk > 0.5 && (mgHintEl.textContent && on(mgHintEl) || on(ISL.qEl)) ? 'hidden' : '';
+  return r;
 }
 let hiStars = false;
 

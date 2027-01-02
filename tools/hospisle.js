@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* 🏥 Прототип «больница прямо на острове» (js/hospisle.js, флаг ?hosp=island). Настоящие касания, 375×812. Сценарии:
      path  — подойти к крыльцу, войти без вспышки, уйти посреди лупы, вернуться на тот же миг, вылечить, уйти: малыш у крыльца;
+     view  — четыре экрана: на подходе больница крупно и целиком над кнопкой, стрелка не на подписи, остров вернулся после лечения;
      first — «Начать смену» с первого экрана → выход к крыльцу; уголок → больница; новичок без малыша;
      event — «малыш в гости» и «Скорая»: малыш один, уход посреди события;
      duo   — хозяйка ушла в больницу: гость не выкинут и видит подпись, потом снова вместе;
@@ -45,6 +46,30 @@ const F = {
     await S.at(); await S.tap('.isl-go button'); ok(await S.until(() => S && S.stage === 'diagnose' && S.seal.root.visible, 15000), 'следующий пациент ждёт осмотра');
     await S.tap('#btnPet'); await S.until(() => !!ISL); await page.waitForTimeout(700); await S.tap('#btnRunHome'); ok(await S.until(() => !ISL && petMode && !busy, 9000) && await page.evaluate(() => petSeal.root.position.distanceTo(PET_SPOT) < 0.1), '🏠 — домой, в уголок');
     await page.waitForTimeout(700); await page.evaluate(() => { stGo('slide'); }); ok(await S.until(() => document.body.classList.contains('slide-on') || !!document.querySelector('.mg-panel'), 9000) && await page.evaluate(() => camera.position.length() > 1000 || !mgRoot.hidden), 'другие игры открываются');
+  },
+  async view({ mk, ok }){   // подход: больница целиком над кнопкой и крупно, стрелка не на подписи; в лечении дальнего острова нет, после — всё на месте
+    await Promise.all([[375, 812], [360, 640], [1280, 800], [812, 375]].map(async ([width, height]) => {
+      const t = `${width}×${height}`, { page, S, shot } = await mk('hosp', SAVE(), { width, height }); await page.evaluate(SAME); await S.isle(); const n0 = await page.evaluate(() => islRoot.children.length);
+      const see = async what => {
+        const q = await page.evaluate(() => {
+          const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }, pts = []; for(let i = 0; i < 24; i++) pts.push(toScreen(new THREE.Vector3(Math.cos(i*0.2618)*3.4, 0, Math.sin(i*0.2618)*3.4))); pts.push(toScreen(new THREE.Vector3(-1.7, 2.65, -2)));
+          const xs = pts.map(p => p.x), ys = pts.map(p => p.y), l = islRoot.userData.pl.hosp.lbl, c = toScreen(l.getWorldPosition(new THREE.Vector3())), u = toScreen(l.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.5, 0))), m = Math.abs(c.y - u.y)*2, a = ISL.arrow.hidden ? null : r(ISL.arrow);
+          const lb = { l: c.x - m*1.6, r: c.x + m*1.6, t: c.y - m*0.4, b: c.y + m*0.4 }, vis = l.material.opacity > 0.05, pill = r(ISL.qEl), me = toScreen(petSeal.root.position.clone().add(new THREE.Vector3(0, 0.6, 0))), hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+          return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), go: r(ISL.go).t, arr: !!a, cross: !!a && vis && hit(a, lb), under: vis && hit(pill, lb), vis, lb, me, W: innerWidth, H: innerHeight };
+        });
+        ok(q.x0 > 0 && q.x1 < q.W && q.y0 > 50 && q.y1 < q.go, `${t}, ${what}: больница целиком над кнопкой (${q.x0 | 0}…${q.x1 | 0} из ${q.W}, ${q.y0 | 0}…${q.y1 | 0}, кнопка с ${q.go | 0})`);
+        ok((q.x1 - q.x0)/Math.min(q.W, q.H*0.8) > 0.6, `${t}, ${what}: крупно (${(100*(q.x1 - q.x0)/q.W).toFixed(0)}% ширины)`);
+        ok(!q.cross, `${t}, ${what}: стрелка не на подписи`); ok(!q.under && (!q.vis || q.lb.l > 0 && q.lb.r < q.W && q.lb.t > 0) && q.me.x > 0 && q.me.x < q.W && q.me.y > 0 && q.me.y < q.go, `${t}, ${what}: малыш в кадре, подпись ${q.vis ? 'видна и не под наклейкой' : 'погасла'}`);
+      };
+      await S.walk(); await S.until(() => ISL.near && ISL.near.k === 'hosp'); await page.waitForTimeout(1800); await S.quiet(); await shot(`view-${width}-1`); await see('подошли');
+      // стрелка в любую сторону не ложится на подпись
+      ok(await page.evaluate(() => { const l = islRoot.userData.pl.hosp.lbl, c = toScreen(petSeal.root.position.clone().add(new THREE.Vector3(0, 0.6, 0))), q = toScreen(l.getWorldPosition(new THREE.Vector3())), u = toScreen(l.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.5, 0))), m = Math.abs(q.y - u.y)*2; for(let i = 0; i < 72; i++){ const a = i*Math.PI/36, r = hiArrowR(c, a) - 5; if(Math.abs(c.x + Math.sin(a)*r - q.x) < m*1.6 + 12 && Math.abs(c.y - Math.cos(a)*r - q.y) < m*0.4 + 12) return false; } return true; }), `${t}: стрелка обходит подпись со всех сторон`);
+      await S.tap('.isl-go button'); await S.until(() => S && S.stage === 'diagnose' && !mgRoot.hidden, 15000); await page.waitForTimeout(1500); await shot(`view-${width}-2`);
+      ok(await page.evaluate(() => hiFar.on && hiFar.box.children.length > 100), `${t}: пока лечим, дальнего острова на сцене нет`);
+      await page.evaluate(() => { mgClose(); tweens.length = 0; S.p.ail.forEach(a => S.found.add(a)); S.stage = 'treat'; renderCard(); unfocusCam(); setBusy(false); }); await page.waitForTimeout(1900); await S.quiet(); await shot(`view-${width}-3`);
+      await S.tap('#btnPet'); await S.until(() => !!ISL); await page.waitForTimeout(2600); await shot(`view-${width}-4`); await see('вышли посреди лечения');
+      ok(await page.evaluate(n => !hiFar.on && !hiFar.box.children.length && islRoot.children.length === n && hiFar.lamps.every(l => l.visible && l.scale.x === 1), n0), `${t}: после выхода остров весь на месте`);
+    }));
   },
   async first({ mk, ok }){
     const { page, S, shot } = await mk('hosp'); await page.evaluate(() => $('#btnStart').click()); ok(await S.until(() => S && S.stage === 'diagnose', 15000), '«Начать смену» — сразу лечим'); await page.waitForTimeout(600); await shot('first');

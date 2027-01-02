@@ -568,7 +568,7 @@ function islNearTick(dt){
   if(on && !islRoot.visible){ islBuild(); islRoot.visible = true; islDress(false); }
   else if(!on && islRoot.visible) islRoot.visible = false;
   if(scene.fog === FOG && !roamSaved){ FOG.near = on ? 45 : FOG_NEAR; FOG.far = on ? 130 : FOG_FAR; }
-  if(on){ islAlive(); if(typeof ideStep === 'function') ideStep(dt); }
+  if(on){ islAlive(); if(typeof ideStep === 'function' && !(HOSP_ISL && hiFar.on)) ideStep(dt); }   // hiFar: пока лечим, дальнего острова нет (js/hospisle.js)
 }
 const FOG_NEAR = scene.fog.near, FOG_FAR = scene.fog.far;
 // walk — прогулка: подписи, кольца и значки видны; в уголке — только сам остров (звёздочки тоже — зовут погулять)
@@ -755,7 +755,7 @@ function islQuestStep(dt){
   I.arrow.hidden = !far;
   if(!far) return;
   // камера всегда смотрит на север: «вверх по экрану» = −z, «вправо» = +x
-  const c = toScreen(ISL_POS.clone().add(P).add(new V3(0, 0.6, 0))), a = Math.atan2(dx, -dz), r = 88 + Math.sin(now*5)*5;
+  const c = toScreen(ISL_POS.clone().add(P).add(new V3(0, 0.6, 0))), a = Math.atan2(dx, -dz), r = (HOSP_ISL ? hiArrowR(c, a) : 88) + Math.sin(now*5)*5;
   I.arrow.style.transform = `translate(${(c.x + Math.sin(a)*r).toFixed(1)}px, ${(c.y - Math.cos(a)*r).toFixed(1)}px) translate(-50%, -50%) rotate(${a.toFixed(3)}rad)`;
 }
 // коснулась подписи места — малыш идёт туда сам
@@ -821,6 +821,7 @@ function islStep(dt){
   if(cm && Math.hypot(P.x - cm.pos.x, P.z - cm.pos.z) < nd) near = cm;
   const dn = typeof iduNear === 'function' && iduNear(nd); if(dn) near = dn;   // 🐢 рядом в воде со вторым — на спинку
   if(near !== I.near){ I.near = near; islGoShow(); }
+  if(HOSP_ISL) hiCam(dt);   // у крыльца больница крупно (js/hospisle.js)
   if(I.ping) islPingStep(dt);
   if(typeof ideStep === 'function') ideStep(dt);   // 🏝️ тень, следы, чайки, рыбки, тюленята (js/isledeco.js)
   // сидит без дела — малыш сам что-нибудь скажет
