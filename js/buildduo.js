@@ -89,7 +89,7 @@ function bduStart(){
   vsMic(bar.querySelector('.co-mic'));
   BD.du = {palS:pal, lbl, own, bar, sendT:0, beatT:0, key:'', rej:false, q:null, pend:null, awayT:0, me:null, pal:null, run:BD.run, paid:new Set(), hint:false, shelfK:''};
   pal.root.visible = true; pal.root.scale.setScalar(host ? vsSc(V.pal) : (V.h && +V.h.sc) || pal.root.scale.x);
-  if(host) toast(L(`${V.name} ${V.pal && V.pal.f ? 'пришла' : 'пришёл'} на твою площадку! Стройте вместе, а ▶ — бежите оба 🧱`, `${V.name} came to your playground! Build together, and ▶ — you both run 🧱`), 4200);
+  if(host) toast(L(`${V.name} ${!V.went ? 'уже на твоей площадке' : (V.pal && V.pal.f ? 'пришла' : 'пришёл') + ' на твою площадку'}! Стройте вместе, а ▶ — бежите оба 🧱`, `${V.name} came to your playground! Build together, and ▶ — you both run 🧱`), 4200);
 }
 function bduEnd(){
   const D = BD && BD.du; if(!D) return;
@@ -183,7 +183,7 @@ function bduHostApply(q){
   BD.sid = q.id; persist();
   bdRebuild(); if(old.length !== q.p.length) edSelect(null); bdBar();
   bduDiff(old, q.p);
-  if(was) toast(L(`${V.name} ${V.pal && V.pal.f ? 'поменяла' : 'поменял'} полосу — пробеги её снова до 🏁, и снова будет ✅`, `${V.name} changed the course — run it to 🏁 again to get the ✅ back`), 3600);
+  if(was) toast(L(`${V.went ? `${V.name} ${V.pal && V.pal.f ? 'поменяла' : 'поменял'} полосу` : `${V.name}: полоса теперь другая`} — пробеги её снова до 🏁, и снова будет ✅`, `${V.name} changed the course — run it to 🏁 again to get the ✅ back`), 3600);
 }
 // что поменял второй — сердечки над новыми кусками
 function bduDiff(old, p){

@@ -322,7 +322,7 @@ function bdShelf(){
       ${my.map((lv, i) => `<button data-i="${i}"><span class="ic">${lv.ic}</span><b>${stEsc(lv.name)}</b><small>${bdLvSmall(lv)}</small><i class="bd-del" data-del="${i}" role="button" aria-label="${L('Убрать уровень', 'Remove level')}">🗑️</i>${lv.ok ? `<i class="bd-run" data-run="${i}" role="button" aria-label="${L('Сразу бежать', 'Play now')}">▶</i><i class="bd-send" data-send="${i}" role="button" aria-label="${L('Отправить ссылкой', 'Send as a link')}">📤</i>` : ''}</button>`).join('')}
       ${my.length < BD_LV ? `<button data-k="new"><span class="ic">➕</span><b>${L('Новый', 'New')}</b><small>${L('построить полосу', 'build a course')}</small></button>` : ''}
     </div>
-    ${my.some(l => l.ok) ? `<p class="bd-tip">📤 ${L('— отправить ✅ уровень папе или подружке ссылкой', '— send a ✅ level to Dad or a friend as a link')}</p>` : ''}
+    ${my.some(l => l.ok) ? `<p class="bd-tip">📤 ${dadOr(L('— отправить ✅ уровень папе или подружке ссылкой', '— send a ✅ level to Dad or a friend as a link'), L('— отправить ✅ уровень другу или папе ссылкой', '— send a ✅ level to a friend or Dad as a link'))}</p>` : ''}
     ${got.length ? `<h3>📬 ${L('Мне прислали', 'Sent to me')}</h3>
     <div class="picks">${got.map((lv, j) => `<button data-g="${j}"${lv.nw ? ' class="new"' : ''}><span class="ic">${lv.ic}</span><b>${stEsc(lv.name)}</b><small>${lv.from ? `${L('от', 'from')} ${stEsc(lv.from)} · ` : ''}${lv.ok ? `✅ ⏱ ${bdSec(lv.bt)}` : L('▶ пройди!', '▶ beat it!')}</small><i class="bd-del bd-del-b" data-gdel="${j}" role="button" aria-label="${L('Убрать уровень', 'Remove level')}">🗑️</i></button>`).join('')}</div>` : ''}
     <div class="row"><button class="btn ghost small" data-k="out">🏠 ${L('Домой', 'Home')}</button></div>`);

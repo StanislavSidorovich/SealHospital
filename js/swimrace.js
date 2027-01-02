@@ -669,7 +669,7 @@ async function swimRun(mode, pal0){
   camera.fov = camera.aspect < 1 ? 56 : 50; camera.updateProjectionMatrix();
   // пловцы на старте
   const me = SW.me = swRider('me', '', 'me'); me.s = 1.5;
-  if(net1){ const p = SW.pal = swRider('net', (pal0 && pal0.name) || L('Папа', 'Dad'), {net:pal0 || {}}); p.s = p.ns = 1.5; p.u = p.nu = net.host ? 1.2 : -1.2; me.u = me.ut = -p.u; p.ny = 0; }
+  if(net1){ const p = SW.pal = swRider('net', (pal0 && pal0.name) || palDefault(), {net:pal0 || {}}); p.s = p.ns = 1.5; p.u = p.nu = net.host ? 1.2 : -1.2; me.u = me.ut = -p.u; p.ny = 0; }
   if(mode === 'race') swFriends().forEach((f, i) => {
     const b = swRider('bot', f.name, f.look); b.s = 3.2 + (i === 2 ? 1 : 0); b.u = b.ut = [-1.4, 1.4, 0][i]; b.y = b.yt = 0;
     b.ai = {id:f.id, pace:f.pace, skill:f.skill, tier:f.tier, bye:f.bye, mult:0, line:[-0.6, 0.6, 0][i], ph:i*2, lead:[3, 0, -2][i], did:new Set(), showT:5 + i*2, hopT:1 + i}; SW.bots.push(b); b.hi = f.hi;
@@ -817,5 +817,5 @@ async function swimGame(mode = null, pal0 = null){
 if(typeof CO_GAMES !== 'undefined') CO_GAMES.swim = {ic:'🏊', name:() => L('Заплыв', 'Swim'),
   say:() => { const T = swTheme(); return L(`Заплыв по морю: по глади с волнами или в глубине с течениями — путь выбираешь ${pg('сам', 'сама')}. Жми в такт — рывок ластами!`, 'A swim race at sea: on top with the waves or deep with the currents — you choose the way. Tap in rhythm for a flipper dash!')
     + ' ' + L(`Сегодня: ${T.ic} ${T.name}`, `Today: ${T.ic} ${T.name}`); },
-  picks:() => swPickHtml() + (typeof netAvail === 'function' && netAvail() ? `<button data-k="net" class="wide"><span class="ic">🌐</span><b>${L('По сети', 'Online')}</b><small>${L('с папой или другом', 'with Dad or a friend')}</small></button>` : ''),
+  picks:() => swPickHtml() + (typeof netAvail === 'function' && netAvail() ? `<button data-k="net" class="wide"><span class="ic">🌐</span><b>${L('По сети', 'Online')}</b><small>${palsWith()}</small></button>` : ''),
   wins:() => { const c = save.sw; return c.day.d === swToday() && c.day.st ? `${'⭐'.repeat(c.day.st)} ${L('сегодня', 'today')}` : c.bt ? `⏱️ ${L(`Рекорд: ${c.bt} с`, `Record: ${c.bt} s`)}` : ''; }};

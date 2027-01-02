@@ -678,7 +678,7 @@ async function chaseRun(mode, pal0){
   const meY = host ? -4 : -6, palY = host ? -6 : -4;
   CH.me = chSeal(coSealOf(coPetDesc()), save.pet ? save.pet.name : L('Ты', 'You'), 'me', meY);
   if(mode === 'ping') CH.pal = chSeal(makePenguin(PENG), L('Пинг', 'Ping'), 'ping', palY);
-  if(mode === 'net'){ CH.pal = chSeal(coSealOf(pal0), (pal0 && pal0.name) || L('Папа', 'Dad'), 'net', palY); CH.pal.no = CH.pal.off; CH.pal.ny = palY; }
+  if(mode === 'net'){ CH.pal = chSeal(coSealOf(pal0), (pal0 && pal0.name) || palDefault(), 'net', palY); CH.pal.no = CH.pal.off; CH.pal.ny = palY; }
   // акула
   { const o = DV_MAKE.shark(); o.scale.setScalar(CH_SHARK_SC); CH.grp.add(o);
     const line = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 0.7), new THREE.MeshBasicMaterial({map:CH_LINE_TEX, transparent:true, depthWrite:false}));

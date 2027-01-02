@@ -49,7 +49,8 @@ function bgGive(id, how){
   if(typeof homeMode !== 'undefined' && homeMode) homeBuild();
   const G = BG[id];
   if(how) toast(how === 'net' ? L(`${G.ic} «${G.name()}» теперь и на твоей полке в иглу!`, `${G.ic} “${G.name()}” is on your shelf in the igloo now too!`)
-    : how === 'mail' ? L(`${G.ic} Папа прислал игру «${G.name()}»! Она в иглу, на полке с играми 🎲`, `${G.ic} Dad sent you “${G.name()}”! It is in the igloo, on the games shelf 🎲`)
+    : how === 'mail' ? dadOr(L(`${G.ic} Папа прислал игру «${G.name()}»! Она в иглу, на полке с играми 🎲`, `${G.ic} Dad sent you “${G.name()}”! It is in the igloo, on the games shelf 🎲`),
+      L(`${G.ic} В письме — игра «${G.name()}»! Она в иглу, на полке с играми 🎲`, `${G.ic} “${G.name()}” came in a letter! It is in the igloo, on the games shelf 🎲`))
     : L(`${G.ic} Новая игра «${G.name()}» — в иглу, на полке с играми 🎲`, `${G.ic} A new game, “${G.name()}” — in the igloo, on the games shelf 🎲`), 3600);
   return true;
 }
@@ -127,7 +128,7 @@ async function bgModes(id){
       ${btn('ping', bot.ic, bot.name, L('играть вдвоём', 'play together'))}
       ${btn('duo', '👫', L('Вдвоём тут', 'Two here'), L('на одном телефоне', 'on one phone'))}
       ${m.includes('ping') && typeof pengMet === 'function' && !pengMet() && typeof coPingHosp === 'function' ? `<button class="st-lock wide" data-k="hosp"><span class="ic">🐧</span><b>${L('С Пингом', 'With Ping')} 🔒</b><small>${L('сначала вылечи ▶', 'treat him first ▶')}</small></button>` : ''}
-      ${netOk ? btn('net', '🌐', L('По сети', 'Online'), L('с папой или другом', 'with Dad or a friend'), true) : ''}
+      ${netOk ? btn('net', '🌐', L('По сети', 'Online'), palsWith(), true) : ''}
       ${btn('solo', '⏱️', pg(L('Один', 'Alone'), L('Одна', 'Alone')), L('на звёзды', 'for stars'), true)}
     </div>
     <button class="btn ghost small" data-k="no">${L('Назад', 'Back')}</button>`);
@@ -403,7 +404,7 @@ async function bgEnd(g, r, mode){
 
 /* ---------- «Вместе»: вкладка «🎲 Игротека» ---------- */
 CO_GAMES.bg = {ic:'🎲', name:() => L('Игротека', 'Games'),
-  say:() => L('Короткие игры по очереди: с Пингом, вдвоём на одном телефоне или по сети с папой.', 'Short turn-by-turn games: with Ping, two on one phone, or online with Dad.'),
+  say:() => dadOr(L('Короткие игры по очереди: с Пингом, вдвоём на одном телефоне или по сети с папой.', 'Short turn-by-turn games: with Ping, two on one phone, or online with Dad.'), L('Короткие игры по очереди: с Пингом, вдвоём на одном телефоне или по сети с другом.', 'Short turn-by-turn games: with Ping, two on one phone, or online with a friend.')),
   wins:() => { const n = Object.values(save.bg.n).reduce((a, b) => a + b, 0); return n ? `🎲 ${L(`Сыграно партий: ${n}`, `Games played: ${n}`)}` : ''; },
   picks:() => { bgEnsure(); return BG_ORDER.filter(bgHas).map(id => `<button data-k="${id}"><span class="ic">${BG[id].ic}</span><b>${BG[id].name()}</b><small>${bgWins(id)}</small></button>`).join('')
     + (bgLeft().length ? `<button data-k="" class="wide bg-no" disabled><span class="ic">❔</span><small>${L('новые коробки — на прогулке', 'new boxes — on walks')}</small></button>` : ''); }};
@@ -482,7 +483,7 @@ bgReg({id:'memo', ic:'🃏', col:0xFFC4D6, name:() => L('Мемори', 'Memory'
       if(ev.k === 'pair'){
         cs[ev.b].classList.add('up'); await wait(0.45);
         paint(); sfx.ding(); [ev.a, ev.b].forEach(i => wiggle(cs[i]));
-        if(!st.solo) BGS.say(bgWho(st.own[ev.a]) === 'local' && BGS.mode !== 'duo' ? L('Пара! Ходи ещё 🎉', 'A match! Go again 🎉') : L(`Пара у ${BGS.names[st.own[ev.a]].name}!`, `A match for ${BGS.names[st.own[ev.a]].name}!`));
+        if(!st.solo) BGS.say(bgWho(st.own[ev.a]) === 'local' && BGS.mode !== 'duo' ? L('Пара! Ходи ещё 🎉', 'A match! Go again 🎉') : L(`Пара у ${ruOf(BGS.names[st.own[ev.a]].name)}!`, `A match for ${BGS.names[st.own[ev.a]].name}!`));
         return wait(0.7);
       }
       cs[ev.b].classList.add('up'); cs[ev.a].classList.add('up');   // не пара: смотрим и запоминаем, потом карточки закрываются

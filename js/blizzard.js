@@ -532,7 +532,7 @@ function bzHint(sec, role){
   switch(sec){
     case 0: return L('Пипа: «Мама ушла искать меня в метель! Найдите её — я поеду у Силача на спине» 🐧', 'Pipa: “Mom went looking for me in the blizzard! Find her — I\'ll ride on the strong one\'s back” 🐧');
     case 1: return L('Метель! Видно только рядом. Коснись фонарика 🏮 — станет светлее', 'A blizzard! You can only see nearby. Touch a lantern 🏮 to make it brighter');
-    case 2: return J ? L(`Ветер! Иди прямо за ${solo ? 'Силачом' : n} — он закрывает от ветра 💨`, `Wind! Walk right behind ${nS} — they block the wind 💨`)
+    case 2: return J ? L(`Ветер! Иди прямо за ${ruBy(nS)} — он закрывает от ветра 💨`, `Wind! Walk right behind ${nS} — they block the wind 💨`)
       : L(`Ветер! Иди первым — ${nJ} спрячется за тобой 💨`, `Wind! Go first — ${nJ} can hide behind you 💨`);
     case 3: return J ? L('Вышка! Прыжок и ещё раз в воздухе ⬆️⬆️ — на ступеньку, потом так же наверх', 'A tower! Jump, then again in the air ⬆️⬆️ — onto the step, then up the same way')
       : L(`Впереди вода, а льдин в метели не видно! ${nJ} залезет на вышку и покажет звёздочками ⭐`, `Water ahead, and the ice floes are hidden in the blizzard! ${nJ} will climb the tower and mark them with stars ⭐`);

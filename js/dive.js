@@ -1293,7 +1293,8 @@ function dvBigTap(){
   floatText(L('Тяжёлая! 💪', 'So heavy! 💪'), at, '#3B3A4A');
   if(D.ping && !D.ping.hide){ D.ping.big = true; D.ping.hold = false; floatText(L('Помогу! 🐧', 'I\'ll help! 🐧'), dvW(D.ping.pos).add(new V3(0, 0.9, 0)), '#3E8DB8'); }
   else if(D.pal){ if(!D.pal.b) mgHint(L(`Позови: ${D.pal.name}! Большую раковину открывают вдвоём 🤝`, `Call ${D.pal.name}! The giant clam opens only with two 🤝`)); }
-  else mgHint(L('Одной не открыть! Нужен напарник: сосед Пинг или папа по сети («Вместе» → 🤿) 🤝', 'Too heavy for one! You need a partner: Ping the neighbor, or Dad online (“Together” → 🤿) 🤝'));
+  else mgHint(dadOr(L('Одной не открыть! Нужен напарник: сосед Пинг или папа по сети («Вместе» → 🤿) 🤝', 'Too heavy for one! You need a partner: Ping the neighbor, or Dad online (“Together” → 🤿) 🤝'),
+    L(`${pg('Одному', 'Одной')} не открыть! Нужен напарник: сосед Пинг или друг по сети («Вместе» → 🤿) 🤝`, 'Too heavy for one! You need a partner: Ping the neighbor, or a friend online (“Together” → 🤿) 🤝')));
 }
 function dvBigStep(dt){
   const D = DV, c = D.bigC; if(!c) return;
@@ -1329,7 +1330,7 @@ async function dvBigOpen(){
 function dvPalMake(pal){
   const s = coSealOf(pal && pal.coat ? pal : null), sc = STAGES[Math.min(SHINY, Math.max(0, (pal && pal.stage) | 0))].sc;
   s.root.scale.setScalar(sc); s.swimming = true; if(s.bubble) s.bubble.visible = false; scene.add(s.root);
-  const name = (pal && pal.name) || L('Папа', 'Dad');
+  const name = (pal && pal.name) || palDefault();
   const lbl = textSprite(name, '#3E8DB8'); lbl.scale.set(0.3 + name.length*0.17, 0.36, 1); DV.grp.add(lbl);
   DV.pal = {s, sc, name, lbl, pos:new V3(0.2, -3, 0), tgt:new V3(0.2, -3, 0), v:new V3(), face:1, yaw:Math.PI/2, h:-1, hd:false, b:false, safe:false, at:now};
   dvTap({k:'pal', r:0.9, p:() => DV.pal ? DV.pal.pos.clone() : new V3(0, 99, 0), on:() => !!DV.pal && !DV.grab, go:() => {
@@ -1422,5 +1423,5 @@ async function dvNetIntro(){
 function diveNet(pal){ return petDive(null, {pal:pal || {}}); }
 if(typeof CO_GAMES !== 'undefined') CO_GAMES.dive = {ic:'🤿', name:() => L('Нырнуть', 'Dive'),
   say:() => L('Ныряем вдвоём в подводную бухту! Держитесь за ласты, открывайте большую раковину — и прячьтесь от акулы и Мглы.', 'Dive into the underwater bay together! Hold flippers, open the giant clam — and hide from the shark and the Gloom.'),
-  picks:() => `<button data-k="net" class="wide"><span class="ic">🌐</span><b>${L('По сети', 'Online')}</b><small>${L('с папой или другом', 'with Dad or a friend')}</small></button>
+  picks:() => `<button data-k="net" class="wide"><span class="ic">🌐</span><b>${L('По сети', 'Online')}</b><small>${palsWith()}</small></button>
     <p class="got small-note">${L('Одной или с Пингом — у малыша: ⚽ → 🤿 Нырнуть', 'On your own or with Ping — from the pup: ⚽ → 🤿 Dive')}</p>`};
