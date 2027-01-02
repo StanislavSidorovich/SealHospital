@@ -5,7 +5,7 @@
    vendor/ и иконки почти не меняются — «сначала кеш, потом сеть», это быстрее.
    Поменяй CACHE, если нужно один раз сбросить старый кеш у всех разом (например, после большой правки).
    На старом адресе (github.io) игры больше нет: воркер только удаляет свой кеш sh-v… и себя. */
-const CACHE = 'sh-v33';
+const CACHE = 'sh-v34';
 const MOVED = self.location.hostname === 'stanislavsidorovich.github.io';
 const CORE = [
   './', './manifest.json', './css/style.css', './js/move.js',
