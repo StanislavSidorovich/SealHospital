@@ -16,7 +16,7 @@ const SHOP = [
   {id:'garland', kind:'decor', name:L('Гирлянда', 'Garland'), price:35},
   {id:'snowman', kind:'decor', name:L('Снеговик', 'Snowman'), price:45},
   // подарки из папиных писем (js/letters.js, js/mail.js): в лавке не продаются, видны, когда уже есть
-  {id:'dadhat',  kind:'wear', slot:'head', name:L('Папина шапочка', 'Dad\'s beanie'), gift:true},
+  {id:'dadhat',  kind:'wear', slot:'head', get name(){ return dadOr(L('Папина шапочка', 'Dad\'s beanie'), L('Шапочка с помпоном', 'Bobble hat')); }, gift:true},
   {id:'hearts',  kind:'wear', slot:'face', name:L('Очки-сердечки', 'Heart glasses'),  gift:true}
 ];
 const shopItem = id => SHOP.find(x => x.id === id);
@@ -308,7 +308,7 @@ function renderShop(){
     b.className = 'item' + (have ? ' have' : '') + (shopSel === it.id ? ' sel' : '') + (it.kind === 'scarf' ? ' scarf' : '');
     const status = !have ? `<span class="price">🐚 ${it.price}</span>`
       : it.kind === 'decor' ? `<span class="price own">${save.decor.includes(it.id) ? L('Стоит ✓', 'On display ✓') : L('Убрано', 'Put away')}</span>`
-      : `<span class="price own">${it.gift ? L('От папы ♡', 'From Dad ♡') : L('Есть ✓', 'Owned ✓')}</span>`;
+      : `<span class="price own">${it.gift ? dadOr(L('От папы ♡', 'From Dad ♡'), L('Подарок ♡', 'A gift ♡')) : L('Есть ✓', 'Owned ✓')}</span>`;
     b.innerHTML = `<img src="${thumb(it.id)}" alt=""><span class="nm">${it.name}</span>${status}`;
     b.addEventListener('click', () => { sfx.tap(); shopSel = it.id; renderShop(); });
     grid.appendChild(b);

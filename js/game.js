@@ -568,7 +568,16 @@ function renderPlayers(){
   }
 }
 $('#btnPlayerAdd').addEventListener('click', () => { sfx.tap(); playerSwitch(null); });
-function renderWhoRow(){ $('#whoRow').hidden = isSabrinaPlayer(); $('#whoRowName').textContent = plName(); }
+function renderWhoRow(){ $('#whoRow').hidden = isSabrinaPlayer(); $('#whoRowName').textContent = plName(); dadTexts(); }
+// надписи из index.html: в разметке — «друг», у Сабрины — «папа» (зовём из renderWhoRow: при запуске и смене имени)
+function dadTexts(){
+  $('#freeNote').textContent = dadOr(L('«Все открыты» — любая игра и любой уровень, даже до своей главы (удобно играть с папой). Книга острова идёт своим чередом.', '“All open” — play any game and any level, even before its chapter (great for playing with Dad). The story book still goes on as usual.'),
+    L('«Все открыты» — любая игра и любой уровень, даже до своей главы (удобно играть с другом). Книга острова идёт своим чередом.', '“All open” — play any game and any level, even before its chapter (great for playing with a friend). The story book still goes on as usual.'));
+  $('#doorLbl').textContent = dadOr(L('🚪 Дверь для папы', '🚪 Door for Dad'), L('🚪 Дверь для друга', '🚪 Door for a friend'));
+  $('#doorSeg').setAttribute('aria-label', dadOr(L('Дверь для папы', 'Door for Dad'), L('Дверь для друга', 'Door for a friend')));
+  $('#btnDoorShare').textContent = dadOr(L('📤 Отправить папе ссылку', '📤 Send Dad the link'), L('📤 Отправить другу ссылку', '📤 Send a friend the link'));
+  $('#statSum').textContent = dadOr(L('📊 Для папы: где играем', '📊 For Dad: where we play'), L('📊 Для взрослых: где играем', '📊 For grown-ups: where we play'));
+}
 for(const b of document.querySelectorAll('#whoGenderRow button')) b.addEventListener('click', () => { sfx.tap(); whoDraftG = b.dataset.g; whoRenderGender(); });
 $('#btnWhoGo').addEventListener('click', () => { sfx.tap(); whoFinish($('#whoName').value.trim().slice(0, 12), whoDraftG); });
 $('#whoName').addEventListener('keydown', e => { if(e.key === 'Enter') $('#btnWhoGo').click(); });

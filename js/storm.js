@@ -1643,6 +1643,6 @@ async function stormGame(mode, pal0 = null){
 if(typeof CO_GAMES !== 'undefined') CO_GAMES.storm = {ic:'🌪️', name:() => L('Шторм', 'Storm'),
   say:() => { const st = save.storm.st;
     if(!smOn()) return L('Тренировка шторма: выбери любую часть! Настоящий шторм придёт в главе 8 📖', 'Storm practice: pick any part! The real storm comes in chapter 8 📖');
-    return st >= 4 ? L('Шторм позади — но можно сыграть любую часть ещё раз, с Пингом или с папой!', 'The storm is over — but you can play any part again, with Ping or with Dad!')
+    return st >= 4 ? dadOr(L('Шторм позади — но можно сыграть любую часть ещё раз, с Пингом или с папой!', 'The storm is over — but you can play any part again, with Ping or with Dad!'), L('Шторм позади — но можно сыграть любую часть ещё раз, с Пингом или с другом!', 'The storm is over — but you can play any part again, with Ping or with a friend!'))
       : L(`Идёт Великий шторм! Все друзья вместе спасают остров. Часть ${st + 1} из 4: ${SM_PARTS[st].ic} ${SM_PARTS[st].name}`, `The Great Storm is coming! All the friends save the island together. Part ${st + 1} of 4: ${SM_PARTS[st].ic} ${SM_PARTS[st].name}`); },
   wins:() => save.storm.st ? SM_PARTS.map((p, i) => i < save.storm.st ? p.ic : '▫️').join(' ') : ''};

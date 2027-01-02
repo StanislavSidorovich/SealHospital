@@ -410,7 +410,7 @@ async function adopt(){
     <p class="ttl display">${L(`Как зовут ${draft.f ? 'малышку' : 'малыша'}?`, `What is ${draft.f ? 'her' : 'his'} name?`)}</p>
     <input id="petNameIn" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="${L('Имя', 'Name')}" aria-label="${L('Имя малыша', 'Name of the pup')}">
     <div class="chips" id="nameChips"></div>
-    <p class="tip">${L('Придумай вместе с папой ♡', 'Think of one together with Dad ♡')}</p>
+    <p class="tip">${dadOr(L('Придумай вместе с папой ♡', 'Think of one together with Dad ♡'), L('Придумай самое милое имя ♡', 'Think of the sweetest name ♡'))}</p>
     <button class="btn" id="nameDone">${L('Готово ✓', 'Done ✓')}</button>`);
   const input = nm.querySelector('#petNameIn'), chips = nm.querySelector('#nameChips');
   const deal = () => {

@@ -139,7 +139,7 @@ async function funMenu(s){
       ${typeof chaseGame === 'function' ? `<button data-k="chase"><span class="ic">🦈</span><b>${L('Салки', 'Tag')}</b><small>${L(`с акулой · ${chTheme().ic} ${chTheme().name}`, `with the shark · ${chTheme().ic} ${chTheme().name}`)}</small></button>` : ''}
       ${typeof bdGo === 'function' ? `<button data-k="build" class="wide"><span class="ic">🧱</span><b>${L('Стройка', 'Builder')}</b><small>${L(`своя полоса препятствий · ✅ ${save.lv.my.filter(l => l.ok).length}`, `your own obstacle course · ✅ ${save.lv.my.filter(l => l.ok).length}`)}</small></button>` : ''}
       ${typeof nbHere === 'function' && nbHere() ? `<button data-k="ping" class="wide"><span class="ic">🐧</span><b>${L('Мяч с Пингом', 'Ball with Ping')}</b><small>${L('втроём', 'all three')}</small></button>` : ''}
-      ${typeof coopFromPet === 'function' ? `<button data-k="coop" class="wide"><span class="ic">☁️</span><b>${L('Вместе', 'Together')}</b><small>${L('с папой, другом или Пингом', 'with Dad, a friend or Ping')}</small></button>` : ''}
+      ${typeof coopFromPet === 'function' ? `<button data-k="coop" class="wide"><span class="ic">☁️</span><b>${L('Вместе', 'Together')}</b><small>${dadOr(L('с папой, другом или Пингом', 'with Dad, a friend or Ping'), L('с другом, с папой или Пингом', 'with a friend, Dad or Ping'))}</small></button>` : ''}
     </div>
     <div class="row"><button class="btn ghost small" data-k="dice">🎲 ${L('Любая', 'Surprise me')}</button><button class="btn ghost small" data-k="no">${L('Потом', 'Later')}</button></div>`);
   if(newFind) panel.querySelector('[data-k="walk"]').classList.add('new');

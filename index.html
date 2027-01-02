@@ -170,12 +170,12 @@
       <div class="seg" id="musicSeg" role="group" aria-label="Музыка" data-en-aria="Music"><button data-m="1" data-en="🎵 On">🎵 Вкл</button><button data-m="0" data-en="Off">Выкл</button></div>
       <p class="set-lbl display" data-en="Games">Игры</p>
       <div class="seg" id="freeSeg" role="group" aria-label="Игры" data-en-aria="Games"><button data-f="0" data-en="📖 By chapter">📖 По главам</button><button data-f="1" data-en="🔓 All open">🔓 Все открыты</button></div>
-      <p class="set-note" data-en="“All open” — play any game and any level, even before its chapter (great for playing with Dad). The story book still goes on as usual.">«Все открыты» — любая игра и любой уровень, даже до своей главы (удобно играть с папой). Книга острова идёт своим чередом.</p>
+      <p class="set-note" data-en="“All open” — play any game and any level, even before its chapter (great for playing with a friend). The story book still goes on as usual." id="freeNote">«Все открыты» — любая игра и любой уровень, даже до своей главы (удобно играть с другом). Книга острова идёт своим чередом.</p>
       <div id="doorBlock" hidden>
-        <p class="set-lbl display" data-en="🚪 Door for Dad">🚪 Дверь для папы</p>
-        <div class="seg" id="doorSeg" role="group" aria-label="Дверь для папы" data-en-aria="Door for Dad"><button data-d="0" data-en="Off">Выкл</button><button data-d="1" data-en="🔔 On">🔔 Вкл</button></div>
+        <p class="set-lbl display" id="doorLbl" data-en="🚪 Door for a friend">🚪 Дверь для друга</p>
+        <div class="seg" id="doorSeg" role="group" aria-label="Дверь для друга" data-en-aria="Door for a friend"><button data-d="0" data-en="Off">Выкл</button><button data-d="1" data-en="🔔 On">🔔 Вкл</button></div>
         <p class="set-note" id="doorNote"></p>
-        <button class="btn ghost small" id="btnDoorShare" hidden data-en="📤 Send Dad the link">📤 Отправить папе ссылку</button>
+        <button class="btn ghost small" id="btnDoorShare" hidden data-en="📤 Send a friend the link">📤 Отправить другу ссылку</button>
       </div>
       <div id="familyBlock" hidden>
         <p class="set-lbl display" data-en="🔑 Family code">🔑 Семейный код</p>
@@ -214,7 +214,7 @@
       </div>
       <p class="store-note" id="storeNote"></p>
       <details class="dad-stats" id="dadStats">
-        <summary data-en="📊 For Dad: where we play">📊 Для папы: где играем</summary>
+        <summary id="statSum" data-en="📊 For grown-ups: where we play">📊 Для взрослых: где играем</summary>
         <div id="statBody"></div>
       </details>
     </div>

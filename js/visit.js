@@ -71,7 +71,8 @@ async function vsMenu(){
   mgOpen('');
   const panel = mgNode('div', 'mg-panel fun-pick vs-menu', `
     <p class="ttl display">🏝️ ${L('Остров в гостях', 'Island visit')}</p>
-    <p class="got">${L('Позови папу или друга: он приплывёт к тебе на остров, поможет с малышом — а потом выберете игру вместе.', 'Invite Dad or a friend: they swim over to your island, help with your pup — and then you pick a game together.')}</p>
+    <p class="got">${dadOr(L('Позови папу или друга: он приплывёт к тебе на остров, поможет с малышом — а потом выберете игру вместе.', 'Invite Dad or a friend: they swim over to your island, help with your pup — and then you pick a game together.'),
+      L('Позови друга или папу: гость приплывёт к тебе на остров, поможет с малышом — а потом выберете игру вместе.', 'Invite a friend or Dad: they swim over to your island, help with your pup — and then you pick a game together.'))}</p>
     <div class="picks">
       <button data-k="vhost" class="wide"><span class="ic">🏝️</span><b>${L('Позвать к себе', 'Invite over')}</b><small>${L('создать комнату — и сказать код', 'make a room and tell the code')}</small></button>
       <button data-k="vjoin" class="wide"><span class="ic">⛵</span><b>${L('Поплыть в гости', 'Go visiting')}</b><small>${L('у меня есть код', 'I have a code')}</small></button>
@@ -284,7 +285,7 @@ function vsEnd(why){
     if(why === 'lost' && v.door && !v.game){ vsRejoin(v.door, v.done); return; }   // пришли по «двери» — сами стучимся снова
     if(!v.game && v.done) v.done();
   }
-  toast(why === 'bye' ? L(`${v.name} ${v.went} домой. Приплывай ещё! 👋`, `${v.name} went home. Come again! 👋`)
+  toast(why === 'bye' ? L(v.went ? `${v.name} ${v.went} домой. Приплывай ещё! 👋` : `${v.name}: пока-пока! Приплывай ещё 👋`, `${v.name} went home. Come again! 👋`)
     : why === 'lost' ? L('Связь потерялась… Можно позвать ещё раз 🌊', 'Lost the connection… You can invite again 🌊') : L('Пока-пока! 👋', 'Bye-bye! 👋'), 3200);
 }
 async function vsSwimAway(s){
@@ -297,7 +298,7 @@ async function vsSwimAway(s){
   await tween(1.4, k => { s.root.position.lerpVectors(e, sea, k); s.inner.position.y = Math.sin(now*4)*0.06; }, ease.io);
   vsDrop(s);
 }
-/* ---------- 🚪 «Дверь для папы» (Спринт 8, просьба папы 30.09: «мне всегда просто присоединиться, продолжить вместе в любой момент») ----------
+/* ---------- 🚪 «Дверь для друга» (у Сабрины — «для папы»; Спринт 8, просьба папы 30.09: «мне всегда просто присоединиться, продолжить вместе в любой момент») ----------
    Включает папа в ⚙️ на устройстве Сабрины. У игрока появляется постоянный код двери (5 картинок) и одна ссылка навсегда:
    …/?room=КОД&g=visit — папа держит её в закладках. Пока игра открыта, дверь слушает (свой Peer с id NET_PREFIX + код);
    папа открыл ссылку → «Тук-тук!» → у Сабрины в спокойную минуту сцена «Стучится Папа. Пустить?» (talk в beats.js) →
@@ -364,7 +365,7 @@ function doorNope(busy){
 }
 async function doorAsk(){
   const P = DR.pend; P.asked = true;
-  const who = P.name || L('Доктор', 'Doctor');
+  const who = P.name || palDefault();
   const k = await talk([{who:'gull', t:L(`Тук-тук! 🚪 К тебе в гости стучится ${who}. Пустить?`, `Knock knock! 🚪 ${who} is at your door. Let them in?`)}],
     {btns:[{k:'yes', t:`🚪 ${L('Пустить!', 'Let them in!')}`}, {k:'no', t:L('Не сейчас', 'Not now'), ghost:true}]});
   if(DR.pend !== P) return toast(L('Гость ушёл — можно позвать ещё раз 🌊', 'The guest left — you can invite again 🌊'));
@@ -412,22 +413,25 @@ function doorBadge(){
     el.addEventListener('click', () => {
       sfx.tap(); const Q = DR.pend; if(!Q || Q.asked || V) return;
       if(typeof btCalm === 'function' && btCalm()) return Q.back ? doorLetIn(Q, true) : doorAsk();
-      toast(L(`${Q.name || 'Доктор'} подождёт у двери — закончи, и сразу откроем 🚪`, `${Q.name || 'Doctor'} will wait at the door — finish up and we will open right away 🚪`), 3200);
+      const who = Q.name || palDefault();
+      toast(L(`${who} подождёт у двери — закончи, и сразу откроем 🚪`, `${who} will wait at the door — finish up and we will open right away 🚪`), 3200);
     });
     document.body.appendChild(el);
   }
-  const t = `🚪 ${P.name || L('Доктор', 'Doctor')} ${P.back ? L('возвращается', 'is coming back') : L('у двери', 'at the door')}`;
+  const t = `🚪 ${P.name || palDefault()} ${P.back ? L('возвращается', 'is coming back') : L('у двери', 'at the door')}`;
   if(el.textContent !== t) el.textContent = t;
 }
-// ⚙️: дверь вкл/выкл, код и «📤 Отправить папе ссылку»
+// ⚙️: дверь вкл/выкл, код и «📤 Отправить ссылку»
 function doorRender(){
   const blk = $('#doorBlock'); if(!blk) return;
   blk.hidden = !netAvail();
   const c = doorCfg();
   blk.querySelectorAll('#doorSeg button').forEach(b => b.classList.toggle('on', (b.dataset.d === '1') === c.on));
   $('#doorNote').textContent = c.on
-    ? L(`Дверь открыта ${netCodeText(c.code)} Пока игра открыта, папа может постучаться по своей ссылке — ты увидишь «Тук-тук!» и ${pg('сам решишь', 'сама решишь')}, пустить ли.`, `The door is open ${netCodeText(c.code)} While the game is open, Dad can knock with his link — you'll see “Knock knock!” and decide whether to let him in.`)
-    : L('Включи — и папа сможет в любой момент постучаться к тебе в гости по одной постоянной ссылке.', 'Turn it on and Dad can knock and visit you any time with one permanent link.');
+    ? dadOr(L(`Дверь открыта ${netCodeText(c.code)} Пока игра открыта, папа может постучаться по своей ссылке — ты увидишь «Тук-тук!» и ${pg('сам решишь', 'сама решишь')}, пустить ли.`, `The door is open ${netCodeText(c.code)} While the game is open, Dad can knock with his link — you'll see “Knock knock!” and decide whether to let him in.`),
+      L(`Дверь открыта ${netCodeText(c.code)} Пока игра открыта, по твоей ссылке можно постучаться — ты увидишь «Тук-тук!» и ${pg('сам решишь', 'сама решишь')}, пускать ли гостя.`, `The door is open ${netCodeText(c.code)} While the game is open, a friend can knock with your link — you'll see “Knock knock!” and decide whether to let them in.`))
+    : dadOr(L('Включи — и папа сможет в любой момент постучаться к тебе в гости по одной постоянной ссылке.', 'Turn it on and Dad can knock and visit you any time with one permanent link.'),
+      L('Включи — и друг сможет в любой момент постучаться к тебе в гости по одной постоянной ссылке.', 'Turn it on and a friend can knock and visit you any time with one permanent link.'));
   $('#btnDoorShare').hidden = !c.on;
 }
 (function doorWire(){
@@ -435,7 +439,8 @@ function doorRender(){
   seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     const on = b.dataset.d === '1', c = doorCfg(); if(on === c.on) return;
     sfx.tap(); doorSet({on, code:c.code || doorNewCode()}); doorRender();
-    if(on) toast(L('🚪 Дверь открыта! Отправь папе ссылку — она не меняется', '🚪 The door is open! Send Dad the link — it never changes'), 3400);
+    if(on) toast(dadOr(L('🚪 Дверь открыта! Отправь папе ссылку — она не меняется', '🚪 The door is open! Send Dad the link — it never changes'),
+      L('🚪 Дверь открыта! Отправь другу ссылку — она не меняется', '🚪 The door is open! Send a friend the link — it never changes')), 3400);
   }));
   $('#btnDoorShare').addEventListener('click', () => {
     sfx.tap(); const c = doorCfg(); if(!c.on) return;
@@ -502,8 +507,9 @@ async function vsRejoin(code, done){
 
 /* =================== у хозяйки острова =================== */
 function visitHost(pal){
-  const name = (pal && pal.name) || L('Папа', 'Dad');
-  V = {role:'host', pal, name, went:pal && pal.f ? 'уплыла' : 'уплыл', s:vsSeal(pal, name), p:VS_SEA.clone(), r:Math.PI/2, sw:true, hy:0,
+  const name = (pal && pal.name) || palDefault();
+  const anon = !(pal && pal.name) && !isSabrinaPlayer();   // имя по умолчанию, род неизвестен: went = '' → фразы без рода
+  V = {role:'host', pal, name, went:anon ? '' : pal && pal.f ? 'уплыла' : 'уплыл', s:vsSeal(pal, name), p:VS_SEA.clone(), r:Math.PI/2, sw:true, hy:0,
     seen:-9, fish:0, ball:0, xp:0, sendT:0, photoT:0, photo:false, hugCd:0, landed:false};
   V.s.root.visible = false; V.s.swimming = true;
   net.keep = true;
@@ -584,7 +590,7 @@ async function vsHostFx(k){
   if(p !== save.pet) return setBusy(false);
   p.needs[need] = Math.min(1, p.needs[need] + 0.25); s.happyUntil = now + 3; setMood(s, 'happy');
   petGive(2); persist(); renderPetBar();
-  toast(k === 'fish' ? L(`${V.name} ${V.pal && V.pal.f ? 'угостила' : 'угостил'} рыбкой! 🐟`, `${V.name} gave a fish! 🐟`) : L(`Мяч с гостем — вот весело! ⚽`, 'Ball with a guest — such fun! ⚽'), 2600);
+  toast(k === 'fish' ? L(V.went ? `${V.name} ${V.pal && V.pal.f ? 'угостила' : 'угостил'} рыбкой! 🐟` : `${V.name}: вот рыбка! 🐟`, `${V.name} gave a fish! 🐟`) : L(`Мяч с гостем — вот весело! ⚽`, 'Ball with a guest — such fun! ⚽'), 2600);
   setBusy(false); petRefresh();
 }
 // касание хозяйки по гостю — обнять (зовёт petTap в pet.js)

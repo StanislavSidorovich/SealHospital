@@ -440,7 +440,7 @@ async function cloudRoad(mode, pal0){
   const meLn = host ? 1 : 2, palLn = host ? 2 : 1;
   CR.me = crSeal(coSealOf(coPetDesc()), save.pet ? save.pet.name : L('Ты', 'You'), 'me', meLn);
   if(mode === 'ping'){ const m = makePenguin(PENG); CR.pal = crSeal(m, L('Пинг', 'Ping'), 'ping', palLn); m.root.scale.setScalar(CR_SC*0.95); }
-  if(mode === 'net') CR.pal = crSeal(coSealOf(pal0), (pal0 && pal0.name) || L('Папа', 'Dad'), 'net', palLn);
+  if(mode === 'net') CR.pal = crSeal(coSealOf(pal0), (pal0 && pal0.name) || palDefault(), 'net', palLn);
   const c = makeCloud(); cloudKind(c, false); c.scale.setScalar(0.8); CR.grp.add(c); CR.cloud = c;
   CR.onBye = null;
   mgOpen('', {hintBottom:true});

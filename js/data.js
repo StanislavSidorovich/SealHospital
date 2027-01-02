@@ -335,6 +335,10 @@ const plName = () => pname() || L('Доктор', 'Doctor');       // подпи
 const drName = low => (low ? L('доктор', 'Doctor') : L('Доктор', 'Doctor')) + (pname() ? ' ' + pname() : '');
 const pg = (m, f) => save.who.g === 'm' ? m : f;             // род игрока: pg('вылечил', 'вылечила')
 const isSabrinaPlayer = () => ['сабрина', 'sabrina'].includes(save.who.name.trim().toLowerCase()) && save.who.g === 'f';   // папины письма и записки — только у неё (имя могли записать на другом языке)
+// Игра открыта всем: тексты «про папу» — только у Сабрины, у остальных гость — друг. Каждый такой текст берём через dadOr() (lazily, имя меняется без перезагрузки)
+const dadOr = (dad, other) => isSabrinaPlayer() ? dad : other;
+const palDefault = () => dadOr(L('Папа', 'Dad'), L('Друг', 'Friend'));   // имя напарника по сети, если он его не прислал
+const palsWith = () => dadOr(L('с папой или другом', 'with Dad or a friend'), L('с другом или с папой', 'with a friend or Dad'));
 
 // Просим браузер не стирать сохранение, когда ему не хватает места (Chrome решает сам, Firefox спросит, Safari даёт установленным на экран).
 // Зовём после нажатия, а не при загрузке: так браузеру проще согласиться. Ответ нужен только для подсказки в настройках.

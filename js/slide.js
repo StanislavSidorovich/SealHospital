@@ -730,7 +730,7 @@ async function slideRun(mode, pal0){
   if(mode === 'race'){
     slFriends().forEach((f, i) => { const b = slRider('bot', f.name, f.look); b.s = 4.6 + (i === 2 ? 1.2 : 0); b.u = b.ut = [-1.3, 1.3, 0][i]; b.ai = {pace:f.pace, skill:f.skill, show:f.show, mult:0, line:[-0.5, 0.5, 0][i], ph:i*2, lead:[3, 0, -2][i], did:new Set()}; SL.bots.push(b); });
   }
-  if(mode === 'net'){ const p = SL.pal = slRider('net', (pal0 && pal0.name) || L('Папа', 'Dad'), {pal:pal0}); p.s = p.ns = 2.5; p.u = p.nu = net.host ? 1.2 : -1.2; me.u = me.ut = net.host ? -1.2 : 1.2; p.nh = 0; p.nf = -1; }
+  if(mode === 'net'){ const p = SL.pal = slRider('net', (pal0 && pal0.name) || palDefault(), {pal:pal0}); p.s = p.ns = 2.5; p.u = p.nu = net.host ? 1.2 : -1.2; me.u = me.ut = net.host ? -1.2 : 1.2; p.nh = 0; p.nf = -1; }
   for(const r of slAll()) r.y = slSurfY(r.s, r.u);
   mgOpen('', {hintBottom:true});
   SL.hud = mgNode('div', 'run-hud sl-hud', `<span class="pill">🐚 <b class="sh">0</b></span><span class="pill">⭐ <b class="fl">0</b></span><span class="pill">⏱️ <b class="tm">0.0</b></span>${mode !== 'time' ? '<span class="pill pl-pill"><b class="pl">1</b></span>' : ''}<span class="bar"><i></i><span class="flag" aria-hidden="true">🏁</span></span>`);

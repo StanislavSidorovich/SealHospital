@@ -586,7 +586,7 @@ function grHint(sec, role){
     case 1: return GRW.rope.tied ? L('Верёвка привязана — подойди и нажми 🧗', 'The rope is tied — walk up to it and press 🧗')
       : J ? L(`Запрыгни на уступ: прыжок и ещё раз в воздухе ⬆️⬆️. Там верёвка — нажми 🪢 и держи, пока ${nS} лезет`, `Jump up the ledge: jump, then once more in the air ⬆️⬆️. There's a rope — press 🪢 and hold it while ${nS} climbs`)
       : L(`Высоко! ${nJ} запрыгнет наверх и подержит верёвку 🪢 — тогда подойди к ней и нажми 🧗`, `Too high! ${nJ} jumps up and holds the rope 🪢 — then walk up to it and press 🧗`);
-    case 2: return J ? L(`Снежные комы! Перепрыгивай ⬆️ — или иди за ${solo ? 'Силачом' : n}: о него комы разбиваются 💪`, `Snowballs! Jump over them ⬆️ — or walk behind ${nS}: they smash against the strong one 💪`)
+    case 2: return J ? L(`Снежные комы! Перепрыгивай ⬆️ — или иди за ${ruBy(nS)}: о него комы разбиваются 💪`, `Snowballs! Jump over them ⬆️ — or walk behind ${nS}: they smash against the strong one 💪`)
       : L('Снежные комы! Ты сильный — они о тебя разбиваются. Иди первым 💪', 'Snowballs! You\'re strong — they smash against you. Go first 💪');
     case 3: return L('Наверху рычаг 🔧 — он закроет снежный жёлоб и откроет дверь', 'The lever up here 🔧 closes the snow chute and opens the door');
     case 4: return L('Плот-льдина! Встаньте на него оба — и поплывём по реке 🛶', 'An ice raft! Both of you stand on it — and off we float down the river 🛶');

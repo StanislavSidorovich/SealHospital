@@ -123,7 +123,7 @@ async function iceBoard(sec, say){
 async function iceMake(){
   const P = mgNode('div', 'mg-panel ice-panel ice-make', `
     <p class="ttl display">✉️ ${L('Загадай код', 'Make a code')}</p>
-    <p class="got ice-say">${L('Выбери 4 разных предмета по порядку. Папа (или друг) будет угадывать!', 'Pick 4 different items in order. Dad (or a friend) will guess!')}</p>
+    <p class="got ice-say">${dadOr(L('Выбери 4 разных предмета по порядку. Папа (или друг) будет угадывать!', 'Pick 4 different items in order. Dad (or a friend) will guess!'), L('Выбери 4 разных предмета по порядку. Друг (или папа) будет угадывать!', 'Pick 4 different items in order. A friend (or Dad) will guess!'))}</p>
     <div class="ice-cur">${iceSlots()}</div>
     <div class="ice-pal">${icePalette()}</div>
     <label class="ice-sign">${L('Подпись', 'Sign it')}: <input maxlength="16" placeholder="${L('кто загадал', 'who made it')}" value=""></label>
@@ -258,7 +258,7 @@ CO_GAMES.code = {ic:'🧊', name:() => L('Код', 'Code'),
   picks:() => {
     const ping = typeof pengMet === 'function' && pengMet();
     return `<button data-k="rand"><span class="ic">${ping ? '🐧' : '🌊'}</span><b>${ping ? L('Загадка Пинга', 'Ping\'s puzzle') : L('Загадка', 'Puzzle')}</b><small>${L('угадай 4 предмета', 'guess 4 items')}</small></button>
-      <button data-k="make"><span class="ic">✉️</span><b>${L('Загадать', 'Make one')}</b><small>${L('для папы или друга', 'for Dad or a friend')}</small></button>
+      <button data-k="make"><span class="ic">✉️</span><b>${L('Загадать', 'Make one')}</b><small>${dadOr(L('для папы или друга', 'for Dad or a friend'), L('для друга или для папы', 'for a friend or Dad'))}</small></button>
       <button data-k="solve" class="wide"><span class="ic">🔑</span><b>${L('Отгадать код', 'Crack a code')}</b><small>${L('который прислали', 'that you were sent')}</small></button>`;
   }};
 // ссылка …/?ice=КОД&from=Имя: сразу загадка (поверх первого экрана)

@@ -153,7 +153,7 @@ function hdeHostStep(dt){
   }
   if(!V.hdeD){
     V.hdeD = {gSig:'', gT:0, gSend:0, gDrag:null, gl:null};
-    toast(L(`${V.name} помогает обустраивать! 💙 Что ${V.pal && V.pal.f ? 'она' : 'он'} передвинет — отменишь ↩️, если не нравится`, `${V.name} is helping you decorate! 💙 Don't like a change? Undo it ↩️`), 4200);
+    toast(L(`${V.name} помогает обустраивать! 💙 ${V.went ? `Что ${V.pal && V.pal.f ? 'она' : 'он'} передвинет — отменишь ↩️, если не нравится` : 'Не понравится перестановка — отмени ↩️'}`, `${V.name} is helping you decorate! 💙 Don't like a change? Undo it ↩️`), 4200);
   }
   if(V.hdeQ && !(ED && (ED.drag || ED.anim || ED.dn))){ const q = V.hdeQ; V.hdeQ = null; hdeHostApply(q); }   // папина правка ждала, пока Сабрина дотащит своё
   hdeSync(dt);

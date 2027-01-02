@@ -655,7 +655,8 @@ function rsNetWire(){
   net.onBack = () => { if(Q && Q.pal){ Q.pal.lost = false; mgHint(''); toast(L('Снова вместе! 💗', 'Together again! 💗')); } };
 }
 // имя напарника в винительном и родительном падеже («веди Пинга», «луч от Прыгуна»); своё имя друга не склоняем
-const ruOf = n => /^(Пинг|Прыгун|Силач)$/.test(n) ? n + 'а' : n;
+const ruOf = n => n === 'Папа' ? 'Папы' : /^(Пинг|Прыгун|Силач|Друг)$/.test(n) ? n + 'а' : n;   // «от кого»
+const ruBy = n => n === 'Папа' ? 'Папой' : /^(Пинг|Прыгун|Силач|Друг)$/.test(n) ? n + 'ом' : n;   // «за кем»
 function rsPalGone(){   // напарник ушёл: его тюлень остаётся — теперь им управляешь ты (🔄)
   if(!Q || !Q.pal || Q.mode !== 'net') return;
   toast(L('Напарник уплыл домой 👋 Теперь ты ведёшь обоих — 🔄', 'Your partner went home 👋 Now you lead both — 🔄'), 3600);
@@ -982,7 +983,7 @@ async function rsRolePick(mode, palName){
 
 /* ---------- сама игра ---------- */
 async function rescueGame(mode, pal0 = null){
-  const palName = mode === 'net' ? (pal0 && pal0.name) || L('Папа', 'Dad') : mode === 'ping' ? L('Пинг', 'Ping') : '';
+  const palName = mode === 'net' ? (pal0 && pal0.name) || palDefault() : mode === 'ping' ? L('Пинг', 'Ping') : '';
   if(mode === 'net') netOn('bye', () => {});
   let again = true, res = null;
   const fog = scene.fog;

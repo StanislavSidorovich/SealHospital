@@ -585,7 +585,7 @@ async function coopMenu(){
       <p class="got co-say"></p>
       <div class="picks co-own" hidden></div>
       <div class="picks co-std">
-        ${netAvail() ? `<button data-k="net" class="wide"><span class="ic">🌐</span><b>${L('По сети', 'Online')}</b><small>${L('с папой или другом', 'with Dad or a friend')}</small></button>` : ''}
+        ${netAvail() ? `<button data-k="net" class="wide"><span class="ic">🌐</span><b>${L('По сети', 'Online')}</b><small>${palsWith()}</small></button>` : ''}
         ${pingOk ? `<button data-k="ping"><span class="ic">🐧</span><b>${L('С Пингом', 'With Ping')}</b><small>${L('он поможет', 'he\'ll help')}</small></button>`
           : `<button class="st-lock co-pinglock"><span class="ic">🐧</span><b>${L('С Пингом', 'With Ping')} 🔒</b><small>${L('сначала вылечи ▶', 'treat him first ▶')}</small></button>`}
         <button data-k="solo"><span class="ic">🦭</span><b>${L('Без напарника', 'Solo')}</b><small>${L('полегче', 'a bit easier')}</small></button>
@@ -694,7 +694,7 @@ async function coopFight(mode, pal0 = null){   // по сети зовёт coopN
     const meName = save.pet ? save.pet.name : L('Ты', 'You');
     CO.me = coPlayer(coSealOf(coPetDesc()), meName, 'me');
     if(mode === 'ping'){ const m = makePenguin(PENG); m.root.scale.setScalar(CO_SC*0.95); CO.pal = coPlayer(m, L('Пинг', 'Ping'), 'ping'); }
-    if(mode === 'net'){ CO.pal = coPlayer(coSealOf(pal0), (pal0 && pal0.name) || L('Папа', 'Dad'), 'net'); coNetWire(); }
+    if(mode === 'net'){ CO.pal = coPlayer(coSealOf(pal0), (pal0 && pal0.name) || palDefault(), 'net'); coNetWire(); }
     // хозяин стоит слева, гость справа
     const left = mode !== 'net' || net.host;
     CO.me.x = left ? -1.2 : 1.2; if(CO.pal){ CO.pal.x = CO.pal.nx = -CO.me.x; }
